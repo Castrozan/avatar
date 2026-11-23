@@ -1,6 +1,7 @@
 use avatar_floor::agent_pane::{HERDR_PANE_VARIABLE, as_the_caller};
 
 pub const PANE_VARIABLE: &str = HERDR_PANE_VARIABLE;
+pub const CALLER_HOLDS_INPUT_VARIABLE: &str = "AVATAR_CALLER_HOLDS_INPUT";
 const TALK_COMMAND: &str = "avatar";
 
 #[derive(Debug, Clone, PartialEq, Eq)]

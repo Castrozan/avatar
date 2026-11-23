@@ -4,6 +4,7 @@ mod entries;
 mod fake;
 mod floor;
 mod properties;
+mod reach;
 mod scenarios;
 
 use serde_json::Value;

@@ -1,3 +1,5 @@
+mod elsewhere;
+
 use avatar_mac::failure::Failure;
 use avatar_mac::talk::{HostTalk, LiveOpening, LiveStageHooks, TalkRequest, carry_out, run};
 use serde_json::{Value, json};
@@ -15,6 +17,15 @@ impl HostTalk for Host {
             .as_i64()
             .and_then(|code| i32::try_from(code).ok())
     }
+
+    fn forwarded_to_the_conversation_opened_elsewhere(
+        &mut self,
+        _arguments: &[String],
+    ) -> Option<i32> {
+        None
+    }
+
+    fn remember_the_conversation_at_the_host(&mut self) {}
 
     fn with_the_agent_that_receives_live_tasks(&mut self, arguments: &[String]) -> Vec<String> {
         self.0.push(json!(["with_agent", arguments]));
@@ -79,13 +90,16 @@ fn check_failure_exit(case: &Value) {
 
 #[test]
 fn the_talk_dispatch_behaves_as_python_mac_talk_in_every_world() {
-    each(&parse(include_str!("fixtures/talk.json")), check_dispatch);
+    each(
+        &parse(include_str!("../fixtures/talk.json")),
+        check_dispatch,
+    );
 }
 
 #[test]
 fn a_failure_is_printed_and_exits_one() {
     each(
-        &parse(include_str!("fixtures/talk.json")),
+        &parse(include_str!("../fixtures/talk.json")),
         check_failure_exit,
     );
 }
