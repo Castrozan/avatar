@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use avatar_adapters::commands::{Herdr, Programs};
+use avatar_adapters::commands::{Herdr, ListedPane, Programs};
 use avatar_adapters::process::run_captured;
 use avatar_routing::names::session::Session;
 use avatar_wake::panes::{LivePane, live_sessions};
@@ -28,17 +28,18 @@ fn servant_of(session: &Value) -> Option<(String, String)> {
     Some((pane.to_owned(), servant.to_owned()))
 }
 
+fn live_pane(servants: &HashMap<String, String>, pane: ListedPane) -> LivePane {
+    LivePane {
+        servant: servants.get(&pane.pane_id).cloned(),
+        pane_id: pane.pane_id,
+        focused: pane.focused,
+    }
+}
+
 pub(crate) fn local_sessions() -> Vec<Session> {
     let servants = servants_by_pane();
-    let panes: Vec<LivePane> = Herdr::new(Programs::on_path())
-        .live_panes()
-        .into_iter()
-        .map(|pane| LivePane {
-            servant: servants.get(&pane.pane_id).cloned(),
-            pane_id: pane.pane_id,
-            focused: pane.focused,
-        })
-        .collect();
+    let listed = Herdr::new(Programs::on_path()).live_panes().into_iter();
+    let panes: Vec<LivePane> = listed.map(|pane| live_pane(&servants, pane)).collect();
     live_sessions(&panes)
 }
 

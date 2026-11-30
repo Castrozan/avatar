@@ -50,14 +50,15 @@ fn pane_of(pane: &Value) -> Option<ListedPane> {
     Some(ListedPane {
         pane_id: pane.get("pane_id")?.as_str()?.to_owned(),
         harness_session: session.and_then(harness_session),
-        directory: pane
-            .get("cwd")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned(),
+        directory: text_of(pane, "cwd"),
         focused: pane.get("focused").and_then(Value::as_bool) == Some(true),
         runs_agent: pane.get("agent").is_some_and(Value::is_string),
     })
+}
+
+fn text_of(pane: &Value, key: &str) -> String {
+    let text = pane.get(key).and_then(Value::as_str);
+    text.unwrap_or_default().to_owned()
 }
 
 fn harness_session(session: &Value) -> Option<String> {
