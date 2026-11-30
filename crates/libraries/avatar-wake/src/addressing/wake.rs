@@ -6,7 +6,7 @@ use avatar_routing::hearing::wake_phrase::{
 use avatar_routing::names::session::Session;
 
 use super::decide::{chosen, decided};
-use super::utterance::{Utterance, by_called_name, holds_the_floor};
+use super::utterance::{Utterance, answers_as_the_holder, by_called_name};
 use super::voice::VoiceAddressing;
 
 pub(super) fn wake_match(addressing: &VoiceAddressing, heard: &str) -> Option<WakeMatch> {
@@ -47,7 +47,7 @@ pub(super) fn greeted_in_conversation(
         return None;
     }
     let found = addressed(addressing, text)?;
-    if holds_the_floor(holder_of().as_ref(), &found.session) {
+    if answers_as_the_holder(holder_of().as_ref(), &found.session) {
         return None;
     }
     Some(found)

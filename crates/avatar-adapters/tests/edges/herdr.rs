@@ -4,15 +4,18 @@ use crate::fakes::{TestResult, Tools};
 
 const LISTING: &str = r#"{"result":{"panes":[
 {"pane_id":"w1-1","cwd":"/work","agent_session":{"kind":"id","agent":"claude","value":"abc"}},
-{"pane_id":"w1-2","cwd":"/work","agent_session":{"kind":"name","agent":"claude","value":"x"}},
+{"pane_id":"w1-2","cwd":"/work","focused":true,"agent_session":{"kind":"name","agent":"claude","value":"x"}},
 {"pane_id":"w1-3"},
 "stray"]}}"#;
+
+const FOCUSED_PANE: &str = "w1-2";
 
 fn pane(id: &str, directory: &str, harness: Option<&str>) -> ListedPane {
     ListedPane {
         pane_id: id.to_owned(),
         directory: directory.to_owned(),
         harness_session: harness.map(str::to_owned),
+        focused: id == FOCUSED_PANE,
     }
 }
 

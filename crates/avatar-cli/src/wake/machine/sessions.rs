@@ -36,6 +36,7 @@ pub(crate) fn local_sessions() -> Vec<Session> {
         .map(|pane| LivePane {
             servant: servants.get(&pane.pane_id).cloned(),
             pane_id: pane.pane_id,
+            focused: pane.focused,
         })
         .collect();
     live_sessions(&panes)

@@ -12,6 +12,7 @@ pub struct ListedPane {
     pub pane_id: String,
     pub harness_session: Option<String>,
     pub directory: String,
+    pub focused: bool,
 }
 
 pub struct Herdr {
@@ -53,6 +54,7 @@ fn pane_of(pane: &Value) -> Option<ListedPane> {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
+        focused: pane.get("focused").and_then(Value::as_bool) == Some(true),
     })
 }
 

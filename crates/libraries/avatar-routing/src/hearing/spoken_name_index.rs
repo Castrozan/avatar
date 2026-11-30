@@ -5,13 +5,6 @@ use crate::text::folding::folded;
 
 #[must_use]
 pub fn sessions_by_spoken_name(sessions: &[Session]) -> Vec<(String, Session)> {
-    grouped_by_spoken_name(sessions)
-        .into_iter()
-        .filter_map(|(name, group)| sole_session(name, &group))
-        .collect()
-}
-
-fn grouped_by_spoken_name(sessions: &[Session]) -> Vec<(String, Vec<Session>)> {
     sessions
         .iter()
         .flat_map(|session| {
@@ -19,25 +12,17 @@ fn grouped_by_spoken_name(sessions: &[Session]) -> Vec<(String, Vec<Session>)> {
                 .into_iter()
                 .map(move |name| (name, session))
         })
-        .fold(Vec::new(), add_to_group)
+        .fold(Vec::new(), keep_the_first_listed)
 }
 
-fn sole_session(name: String, group: &[Session]) -> Option<(String, Session)> {
-    match group {
-        [only] => Some((name, only.clone())),
-        _ => None,
-    }
-}
-
-fn add_to_group(
-    mut grouped: Vec<(String, Vec<Session>)>,
+fn keep_the_first_listed(
+    mut named: Vec<(String, Session)>,
     (name, session): (String, &Session),
-) -> Vec<(String, Vec<Session>)> {
-    match grouped.iter_mut().find(|(existing, _)| *existing == name) {
-        Some((_, group)) => group.push(session.clone()),
-        None => grouped.push((name, vec![session.clone()])),
+) -> Vec<(String, Session)> {
+    if named.iter().all(|(known, _)| *known != name) {
+        named.push((name, session.clone()));
     }
-    grouped
+    named
 }
 
 fn spoken_names_of(servant: &str) -> Vec<String> {

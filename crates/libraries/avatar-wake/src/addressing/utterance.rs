@@ -50,6 +50,20 @@ pub fn holds_the_floor(holder: Option<&Addressee>, session: &Session) -> bool {
     holder.is_some_and(|held| held.pane == session.pane && held.host == session.host)
 }
 
+pub(super) fn answers_as_the_holder(holder: Option<&Addressee>, session: &Session) -> bool {
+    let held_name = holder.and_then(|held| called_name(&held.servant));
+    let shares_the_name = held_name.is_some() && held_name == called_name(&session.servant);
+    shares_the_name || holds_the_floor(holder, session)
+}
+
+pub(super) fn unheld(named: &[Session], holder: Option<&Addressee>) -> Vec<Session> {
+    named
+        .iter()
+        .filter(|session| !answers_as_the_holder(holder, session))
+        .cloned()
+        .collect()
+}
+
 #[must_use]
 pub fn by_called_name(sessions: &[Session]) -> Vec<(String, Session)> {
     sessions.iter().fold(Vec::new(), with_called_name)

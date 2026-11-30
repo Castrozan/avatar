@@ -4,11 +4,14 @@ use avatar_routing::names::session::Session;
 pub struct LivePane {
     pub pane_id: String,
     pub servant: Option<String>,
+    pub focused: bool,
 }
 
 #[must_use]
 pub fn live_sessions(panes: &[LivePane]) -> Vec<Session> {
-    panes.iter().filter_map(live_session).collect()
+    let focused = panes.iter().filter(|pane| pane.focused);
+    let unfocused = panes.iter().filter(|pane| !pane.focused);
+    focused.chain(unfocused).filter_map(live_session).collect()
 }
 
 fn live_session(pane: &LivePane) -> Option<Session> {

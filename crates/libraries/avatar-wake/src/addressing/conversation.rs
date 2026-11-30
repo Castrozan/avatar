@@ -5,7 +5,7 @@ use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
 use super::decide::{chosen, decided};
-use super::utterance::{ConversationEntry, Phase, Utterance, by_called_name, holds_the_floor};
+use super::utterance::{ConversationEntry, Phase, Utterance, by_called_name, unheld};
 use super::voice::VoiceAddressing;
 use super::wake::{greeted_in_conversation, live_sessions_named};
 
@@ -98,12 +98,4 @@ fn decided_or_greeted(
         }
         Some(verdict) => chosen(addressing, &verdict, candidates, &utterance.text),
     }
-}
-
-fn unheld(named: &[Session], holder: Option<&Addressee>) -> Vec<Session> {
-    named
-        .iter()
-        .filter(|session| !holds_the_floor(holder, session))
-        .cloned()
-        .collect()
 }

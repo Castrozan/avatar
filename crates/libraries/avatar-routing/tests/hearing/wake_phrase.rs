@@ -29,7 +29,7 @@ anywhere | ねえシュテン、聞こえる？ | y |
 greeting | Hey Astolfo | - | true
 greeting | Ishtar | - | false
 greeting |  | - | false
-twin | Hey Astolfo | y | -
+twin | Hey Astolfo | y | p-astolfo|
 twin | Hey Anastasia, hey Astolfo? | y | p-anastasia|hey Astolfo
 named | Hey | y | -
 named | Can you check the build, Astolfo? | y | p-astolfo|Can you check the build, Astolfo
