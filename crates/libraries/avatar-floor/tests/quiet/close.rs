@@ -1,4 +1,6 @@
-use avatar_floor::quiet::{ListenerPurpose, Seat, close_when_quiet, close_when_the_call_ended};
+use avatar_floor::quiet::{
+    ListenerPurpose, Seat, close_when_quiet, close_when_the_call_ended, close_when_the_holder_left,
+};
 
 use super::fakes::FakeBoundaries;
 
@@ -85,4 +87,46 @@ fn a_dry_run_never_closes_on_a_call_ending() -> Outcome {
     assert!(!close_when_the_call_ended(&boundaries, true));
     assert!(boundaries.recorded()?.is_empty());
     Ok(())
+}
+
+fn held_by_a_gone_session(seconds: Option<f64>, purpose: ListenerPurpose) -> FakeBoundaries {
+    FakeBoundaries {
+        holder_gone_seconds: seconds,
+        ..FakeBoundaries::new(0.0, purpose, Seat::Room, false)
+    }
+}
+
+#[test]
+fn a_holder_gone_for_half_a_minute_closes_the_conversation() -> Outcome {
+    let boundaries = held_by_a_gone_session(Some(30.0), ListenerPurpose::Live);
+    assert!(close_when_the_holder_left(&boundaries, false));
+    let report = "report:closing the conversation because the session holding it is gone";
+    let calls = [
+        "holder_gone_seconds",
+        "listening_purpose",
+        report,
+        "close_conversation",
+    ];
+    assert_eq!(boundaries.recorded()?, calls);
+    Ok(())
+}
+
+#[test]
+fn a_holder_present_or_briefly_gone_or_in_a_meeting_keeps_the_conversation() {
+    let conversation = ListenerPurpose::Conversation;
+    let kept = [
+        (None, conversation),
+        (Some(29.9), conversation),
+        (Some(60.0), ListenerPurpose::Meeting),
+    ];
+    for (seconds, purpose) in kept {
+        assert!(!close_when_the_holder_left(
+            &held_by_a_gone_session(seconds, purpose),
+            false
+        ));
+    }
+    assert!(!close_when_the_holder_left(
+        &held_by_a_gone_session(Some(60.0), conversation),
+        true
+    ));
 }

@@ -14,7 +14,7 @@ use serde_json::Value;
 use super::Machine;
 use super::claims::claim_here;
 use super::commands::{Shell, exit_status, on_host, unavailable};
-use super::sessions::local_sessions;
+use super::sessions::{agent_panes, local_sessions};
 use super::transcriber::transcribed;
 use crate::support::wake_log::{report_to_log, room_name, utc_timestamp};
 
@@ -84,6 +84,10 @@ impl WakeEffects for Machine {
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()> {
         let words = ["a2a", "notify", "--sender", "voice", pane, text];
         agent_command(host, &words).map(|_| ())
+    }
+
+    fn agent_panes(&self) -> Option<Vec<String>> {
+        agent_panes()
     }
 
     fn close_conversation(&self) {

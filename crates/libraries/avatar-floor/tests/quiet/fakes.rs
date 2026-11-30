@@ -7,6 +7,7 @@ pub(crate) struct FakeBoundaries {
     pub(crate) purpose: ListenerPurpose,
     pub(crate) seat: Seat,
     pub(crate) call_ended: bool,
+    pub(crate) holder_gone_seconds: Option<f64>,
     pub(crate) calls: RefCell<Vec<String>>,
 }
 
@@ -22,6 +23,7 @@ impl FakeBoundaries {
             purpose,
             seat,
             call_ended,
+            holder_gone_seconds: None,
             calls: RefCell::new(Vec::new()),
         }
     }
@@ -54,6 +56,11 @@ impl QuietBoundaries for FakeBoundaries {
     fn discord_call_ended(&self) -> bool {
         self.record("discord_call_ended");
         self.call_ended
+    }
+
+    fn holder_gone_seconds(&self) -> Option<f64> {
+        self.record("holder_gone_seconds");
+        self.holder_gone_seconds
     }
 
     fn report(&self, message: &str) {

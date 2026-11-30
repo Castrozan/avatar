@@ -17,6 +17,7 @@ pub trait WakeEffects {
     fn claim_wake(&self, session: &Session) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
+    fn agent_panes(&self) -> Option<Vec<String>>;
     fn close_conversation(&self);
     fn report(&self, line: &str);
     fn room_name(&self) -> Option<String>;

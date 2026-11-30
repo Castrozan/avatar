@@ -4,20 +4,13 @@ use avatar_wake::addressing::DecisionUnavailable;
 use avatar_wake::listener::{Boundary, WakeEffects};
 use serde_json::{Value, json};
 
-use super::outcome::{failure_of, outcome, scrubbed, seat_of, sessions_of, summary};
+use super::outcome::{
+    decision_of, failure_of, outcome, panes_of, scrubbed, seat_of, sessions_of, summary,
+};
 use super::world::World;
 
 fn as_text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_owned()
-}
-
-fn decision_of(response: &Value) -> Result<Value, DecisionUnavailable> {
-    match response["error"].as_bool() {
-        Some(true) => Err(DecisionUnavailable {
-            reason: response["message"].as_str().unwrap_or_default().to_owned(),
-        }),
-        _ => Ok(response["answers"].clone()),
-    }
 }
 
 impl WakeEffects for World {
@@ -74,6 +67,10 @@ impl WakeEffects for World {
             vec![json!(pane), summary(text), json!(host)],
         );
         failure_of(&self.script.next("notify_at_idle")).map_or(Ok(()), Err)
+    }
+
+    fn agent_panes(&self) -> Option<Vec<String>> {
+        panes_of(&self.answer("agent_panes"))
     }
 
     fn close_conversation(&self) {

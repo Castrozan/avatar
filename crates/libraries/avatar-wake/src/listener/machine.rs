@@ -7,6 +7,7 @@ use super::bridge::{SessionCache, armed};
 use super::capture::Capture;
 use super::{following, hearing, steps};
 use crate::addressing::AddressingState;
+use crate::arbitration::holder_presence::HolderAbsence;
 
 #[derive(Debug)]
 pub enum Phase {
@@ -21,6 +22,7 @@ pub struct WakeListener {
     pub(super) cache: RefCell<SessionCache>,
     pub(super) conversation: ConversationTranscript,
     pub(super) addressing: AddressingState,
+    pub(super) holder_absence: HolderAbsence,
     pub(super) phase: Phase,
 }
 
@@ -32,6 +34,7 @@ impl WakeListener {
             cache: RefCell::new(SessionCache::default()),
             conversation: ConversationTranscript::default(),
             addressing,
+            holder_absence: HolderAbsence::default(),
             phase: Phase::Choosing,
         }
     }

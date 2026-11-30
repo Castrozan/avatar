@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::programs::Programs;
-use crate::process::{Captured, run_captured};
+use crate::process::run_captured;
 
 const PANE_LIST_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -13,6 +13,7 @@ pub struct ListedPane {
     pub harness_session: Option<String>,
     pub directory: String,
     pub focused: bool,
+    pub runs_agent: bool,
 }
 
 pub struct Herdr {
@@ -27,21 +28,21 @@ impl Herdr {
 
     #[must_use]
     pub fn live_panes(&self) -> Vec<ListedPane> {
+        self.listed_panes().unwrap_or_default()
+    }
+
+    #[must_use]
+    pub fn listed_panes(&self) -> Option<Vec<ListedPane>> {
         let command = self.programs.words(&["herdr", "pane", "list"]);
-        run_captured(&command, &[], PANE_LIST_TIMEOUT)
-            .ok()
-            .filter(Captured::succeeded)
-            .map(|captured| parse_panes(&captured.stdout))
-            .unwrap_or_default()
+        let captured = run_captured(&command, &[], PANE_LIST_TIMEOUT).ok()?;
+        parse_panes(&captured.stdout).filter(|_| captured.succeeded())
     }
 }
 
-fn parse_panes(stdout: &[u8]) -> Vec<ListedPane> {
-    let Ok(document) = serde_json::from_slice::<Value>(stdout) else {
-        return Vec::new();
-    };
-    let panes = document.pointer("/result/panes").and_then(Value::as_array);
-    panes.map_or_else(Vec::new, |panes| panes.iter().filter_map(pane_of).collect())
+fn parse_panes(stdout: &[u8]) -> Option<Vec<ListedPane>> {
+    let document = serde_json::from_slice::<Value>(stdout).ok()?;
+    let panes = document.pointer("/result/panes")?.as_array()?;
+    Some(panes.iter().filter_map(pane_of).collect())
 }
 
 fn pane_of(pane: &Value) -> Option<ListedPane> {
@@ -55,6 +56,7 @@ fn pane_of(pane: &Value) -> Option<ListedPane> {
             .unwrap_or_default()
             .to_owned(),
         focused: pane.get("focused").and_then(Value::as_bool) == Some(true),
+        runs_agent: pane.get("agent").is_some_and(Value::is_string),
     })
 }
 

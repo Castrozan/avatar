@@ -41,3 +41,9 @@ pub(crate) fn local_sessions() -> Vec<Session> {
         .collect();
     live_sessions(&panes)
 }
+
+pub(crate) fn agent_panes() -> Option<Vec<String>> {
+    let panes = Herdr::new(Programs::on_path()).listed_panes()?;
+    let running = panes.into_iter().filter(|pane| pane.runs_agent);
+    Some(running.map(|pane| pane.pane_id).collect())
+}

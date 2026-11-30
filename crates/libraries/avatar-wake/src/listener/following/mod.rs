@@ -1,13 +1,15 @@
 use avatar_floor::quiet::{
     ARM_CHECK_SECONDS, Entry, TRANSCRIPT_POLL_SECONDS, close_when_quiet, close_when_the_call_ended,
+    close_when_the_holder_left,
 };
-use closing::QuietView;
+use closing::{QuietView, holder_gone_seconds};
 
 use super::boundaries::Boundaries;
 use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::{Phase, WakeListener};
 use super::records::report_conversation;
+use crate::arbitration::holder_presence::HolderAbsence;
 
 mod closing;
 mod delivery;
@@ -20,6 +22,7 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     let entries = boundaries.seat.transcript_entries().unwrap_or_default();
     listener.conversation.start(&entries);
     listener.addressing.recent_turns.clear();
+    listener.holder_absence = HolderAbsence::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
     }
@@ -30,14 +33,19 @@ pub(super) fn follow(listener: &mut WakeListener, boundaries: Boundaries, check_
         poll(listener, boundaries);
         return Phase::Following { check_at };
     }
-    check(listener.dry_run, boundaries)
+    check(listener, boundaries)
 }
 
-fn check(dry_run: bool, boundaries: Boundaries) -> Phase {
+fn check(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
     if !boundaries.seat.conversation_listening() {
         return Phase::Choosing;
     }
-    close_for_the_quiet_turn(dry_run, boundaries);
+    let holder_gone_seconds = holder_gone_seconds(&mut listener.holder_absence, boundaries);
+    let quiet = QuietView {
+        boundaries,
+        holder_gone_seconds,
+    };
+    close_for_the_quiet_turn(listener.dry_run, &quiet);
     next_check(boundaries)
 }
 
@@ -52,10 +60,10 @@ fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
     boundaries.effects.sleep(TRANSCRIPT_POLL_SECONDS);
 }
 
-fn close_for_the_quiet_turn(dry_run: bool, boundaries: Boundaries) {
-    let quiet = QuietView { boundaries };
-    if !close_when_the_call_ended(&quiet, dry_run) {
-        let _closed = close_when_quiet(&quiet, dry_run);
+fn close_for_the_quiet_turn(dry_run: bool, quiet: &QuietView) {
+    let closed = close_when_the_call_ended(quiet, dry_run);
+    if !closed && !close_when_the_holder_left(quiet, dry_run) {
+        let _closed = close_when_quiet(quiet, dry_run);
     }
 }
 

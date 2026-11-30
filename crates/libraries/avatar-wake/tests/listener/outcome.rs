@@ -1,6 +1,7 @@
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_routing::names::session::Session;
+use avatar_wake::addressing::DecisionUnavailable;
 use avatar_wake::listener::{Boundary, BoundaryFailure};
 use serde_json::{Value, json};
 
@@ -79,4 +80,17 @@ pub(super) fn scrubbed(line: &str) -> Value {
     };
     shortened(&mut record);
     record
+}
+
+pub(super) fn decision_of(response: &Value) -> Result<Value, DecisionUnavailable> {
+    match response["error"].as_bool() {
+        Some(true) => Err(DecisionUnavailable {
+            reason: response["message"].as_str().unwrap_or_default().to_owned(),
+        }),
+        _ => Ok(response["answers"].clone()),
+    }
+}
+
+pub(super) fn panes_of(value: &Value) -> Option<Vec<String>> {
+    serde_json::from_value(value.clone()).ok()
 }

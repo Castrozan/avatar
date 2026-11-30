@@ -45,6 +45,10 @@ impl QuietBoundaries for Recording {
         self.call_ended
     }
 
+    fn holder_gone_seconds(&self) -> Option<f64> {
+        None
+    }
+
     fn report(&self, message: &str) {
         self.reports.borrow_mut().push(message.to_owned());
     }
