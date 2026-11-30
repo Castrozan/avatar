@@ -13,14 +13,17 @@ permissions:
 jobs:
   build:
     runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
     strategy:
       fail-fast: true
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-latest
+            container: rust:1-bookworm
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
+            container: rust:1-bookworm
           - target: x86_64-apple-darwin
             runner: macos-15-intel
           - target: aarch64-apple-darwin

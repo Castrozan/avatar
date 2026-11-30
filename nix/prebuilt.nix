@@ -23,5 +23,11 @@ stdenv.mkDerivation {
     install -Dm755 avatar $out/bin/avatar
     runHook postInstall
   '';
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    $out/bin/avatar --help > /dev/null
+    runHook postInstallCheck
+  '';
   meta.mainProgram = "avatar";
 }
