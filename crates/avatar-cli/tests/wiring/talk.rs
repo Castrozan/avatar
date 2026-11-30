@@ -39,7 +39,7 @@ fn hearing_with_no_conversation_open_is_refused_with_status_one() -> TestResult 
     let machine = idle_machine()?;
     let output = machine.run(&["talk", "hear"])?;
     assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("No conversation is open; run avatar-talk open"));
+    assert!(text(&output.stderr).contains("No conversation is open; run avatar open"));
     Ok(())
 }
 
@@ -48,7 +48,7 @@ fn an_unknown_talk_subcommand_is_a_usage_error_with_status_two() -> TestResult {
     let machine = idle_machine()?;
     let output = machine.run(&["talk", "juggle"])?;
     assert_eq!(output.status.code(), Some(2));
-    assert!(text(&output.stderr).contains("avatar-talk"));
+    assert!(text(&output.stderr).contains("avatar"));
     Ok(())
 }
 

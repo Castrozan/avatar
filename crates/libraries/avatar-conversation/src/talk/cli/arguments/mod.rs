@@ -18,7 +18,7 @@ pub const HEAR_WAIT_SECONDS: f64 = 100.0;
 
 #[derive(Debug, Clone, PartialEq, Parser)]
 #[command(
-    name = "avatar-talk",
+    name = "avatar",
     about = "Open, drive and close the avatar voice conversation",
     infer_long_args = true
 )]
@@ -39,5 +39,5 @@ impl TalkArguments {
 
 pub fn parse_talk_arguments(arguments: &[String]) -> Result<TalkArguments, clap::Error> {
     negative_numbers::reject_unclassifiable_numbers(arguments)?;
-    TalkArguments::try_parse_from(once("avatar-talk".to_owned()).chain(arguments.iter().cloned()))
+    TalkArguments::try_parse_from(once("avatar".to_owned()).chain(arguments.iter().cloned()))
 }

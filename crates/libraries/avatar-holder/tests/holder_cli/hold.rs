@@ -42,7 +42,7 @@ fn holding_matches_the_python_oracle() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn a_refused_opening_ends_without_holding() {
-    let refusal = "Command 'avatar-talk' returned non-zero exit status 1.";
+    let refusal = "Command 'avatar' returned non-zero exit status 1.";
     let mut commands = RecordingCommands {
         failure: Some(refusal.to_owned()),
         ..RecordingCommands::default()

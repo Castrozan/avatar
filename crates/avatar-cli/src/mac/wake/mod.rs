@@ -23,7 +23,7 @@ use nix::unistd::getuid;
 const AVATAR_HOST: &str = "AVATAR_HOST";
 
 fn open_command() -> Vec<String> {
-    let talk = std::iter::once("avatar-talk".to_owned());
+    let talk = std::iter::once("avatar".to_owned());
     talk.chain(opening_where_the_wake_was_heard()).collect()
 }
 

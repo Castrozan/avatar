@@ -6,8 +6,8 @@ use super::{Machine, TestResult, text};
 
 const STATUS: &str = "{\"open\": true, \"live\": false, \"seat\": \"room\", \"last_heard\": 0}";
 const FORWARDED: &str =
-    "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env HERDR_PANE_ID=p1 avatar-talk say hi";
-const OPENED: &str = "-o BatchMode=yes -o ConnectTimeout=10 chise avatar-talk open --seat remote";
+    "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env HERDR_PANE_ID=p1 avatar say hi";
+const OPENED: &str = "-o BatchMode=yes -o ConnectTimeout=10 chise avatar open --seat remote";
 
 fn configured(machine: &Machine, arguments: &[&str]) -> Command {
     let mut command = machine.command(&["mac", "talk"]);

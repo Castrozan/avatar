@@ -91,7 +91,7 @@ impl WakeEffects for Machine {
     }
 
     fn close_conversation(&self) {
-        drop(agent_command(None, &["avatar-talk", "close"]));
+        drop(agent_command(None, &["avatar", "close"]));
     }
 
     fn report(&self, line: &str) {

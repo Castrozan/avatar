@@ -32,7 +32,7 @@ pub trait CommandRunner {
 
 #[must_use]
 pub fn open_command(holder: &DefaultHolder) -> Vec<String> {
-    let mut command = ["avatar-talk", "open", "--seat", "discord", "--holder"]
+    let mut command = ["avatar", "open", "--seat", "discord", "--holder"]
         .map(str::to_owned)
         .to_vec();
     command.push(holder.profile().to_owned());
@@ -49,5 +49,5 @@ fn character_flag(holder: &DefaultHolder) -> Vec<String> {
 
 #[must_use]
 pub fn close_command() -> Vec<String> {
-    ["avatar-talk", "close"].map(str::to_owned).to_vec()
+    ["avatar", "close"].map(str::to_owned).to_vec()
 }

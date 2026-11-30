@@ -31,7 +31,7 @@
   "name": "calledprocess",
   "exit": 1,
   "error_kind": null,
-  "stderr": "Command 'avatar-talk' returned non-zero exit status 1.\n",
+  "stderr": "Command 'avatar' returned non-zero exit status 1.\n",
   "closed": false
  },
  {

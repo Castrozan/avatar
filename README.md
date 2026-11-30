@@ -67,7 +67,7 @@ Castrozan/avatar`, then `codex plugin add avatar@avatar`. [`plugin.json`](plugin
 [Agent Plugins](https://agent-plugins.org/specification) package, which spec loaders such as Pi's and Hermes' read from
 its directory. A Nix consumer can register the pinned flake source as a local marketplace instead, so the skill and the
 runtime move with one pin. The plugin carries the instructions only: the commands the skill calls, such as
-`avatar-talk`, still come from the modules above.
+`avatar`, still come from the modules above.
 
 ## Setup
 

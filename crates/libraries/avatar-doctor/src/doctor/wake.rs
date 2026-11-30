@@ -31,7 +31,7 @@ fn silent_page_detail(listening: bool) -> &'static str {
 }
 
 fn conversation_open(runner: &impl CommandRunner) -> Result<bool, DoctorError> {
-    let output = runner.run(&["avatar-talk", "status"], &[])?;
+    let output = runner.run(&["avatar", "status"], &[])?;
     let status: Value = serde_json::from_slice(&output.stdout)?;
     Ok(status.get("open").and_then(Value::as_bool).unwrap_or(false))
 }

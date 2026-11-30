@@ -3,7 +3,7 @@
   "name": "open with character",
   "expected": {
    "command": [
-    "avatar-talk",
+    "avatar",
     "open",
     "--seat",
     "discord",
@@ -19,7 +19,7 @@
   "name": "open without character",
   "expected": {
    "command": [
-    "avatar-talk",
+    "avatar",
     "open",
     "--seat",
     "discord",
@@ -33,7 +33,7 @@
   "name": "close",
   "expected": {
    "command": [
-    "avatar-talk",
+    "avatar",
     "close"
    ],
    "timeout": 120

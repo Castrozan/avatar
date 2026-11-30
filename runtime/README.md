@@ -30,27 +30,27 @@ when any link is broken, and `--json` prints the findings for another program. T
 
 `avatar-switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
 from the end of the speech that named the agent to the first audio of its reply, then p50 and p95 per stage. The
-listener, the wake, `avatar-talk` and the control server each log the moment they own to
+listener, the wake, `avatar` and the control server each log the moment they own to
 `~/.local/state/avatar/wake.log`. Each run, and a daily timer, keeps the newest thousand switches in
 `switch-latency.jsonl` beside it, so the baseline outlives log rotation.
 
 ## Desktop conversation
 
-`avatar-talk` is the interface for talking with the avatar at the desk, with no meeting, virtual camera or virtual
+`avatar` is the interface for talking with the avatar at the desk, with no meeting, virtual camera or virtual
 device selected anywhere. It needs only a shell, so every harness reaches it the same way. On a Mac the same command
 holds a voice conversation on that Mac alone, described under [conversation on a Mac](#conversation-on-a-mac).
 
 | Command | Result |
 | --- | --- |
-| `avatar-talk open [--language CODE] [--character NAME] [--seat room\|remote]` | Opens the microphone with no renderer or window running; repeating it keeps the conversation |
-| `avatar-talk open --live [--character NAME]` | Opens the conversation on the live duplex voice instead of the local listener and ElevenLabs |
-| `avatar-talk ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
-| `avatar-talk hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
-| `avatar-talk follow` | Prints each utterance as a line, for harnesses with a background watcher; only one of `follow`, `hear` and `ask` listens at a time |
-| `avatar-talk say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply |
-| `avatar-talk status` | Reports whether a conversation is open |
-| `avatar-talk show` / `hide` | Starts the renderer and brings its window to the current workspace once it renders, failing after 45 seconds; `hide` closes it, or only tucks it away while a meeting holds it |
-| `avatar-talk close` | Hides or stops the avatar and closes the microphone; a running meeting keeps its services and a meeting transcription keeps running |
+| `avatar open [--language CODE] [--character NAME] [--seat room\|remote]` | Opens the microphone with no renderer or window running; repeating it keeps the conversation |
+| `avatar open --live [--character NAME]` | Opens the conversation on the live duplex voice instead of the local listener and ElevenLabs |
+| `avatar ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
+| `avatar hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
+| `avatar follow` | Prints each utterance as a line, for harnesses with a background watcher; only one of `follow`, `hear` and `ask` listens at a time |
+| `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply |
+| `avatar status` | Reports whether a conversation is open |
+| `avatar show` / `hide` | Starts the renderer and brings its window to the current workspace once it renders, failing after 45 seconds; `hide` closes it, or only tucks it away while a meeting holds it |
+| `avatar close` | Hides or stops the avatar and closes the microphone; a running meeting keeps its services and a meeting transcription keeps running |
 
 `avatar-conversation.target` owns the control server and `avatar-room-microphone`. `show` starts `avatar-window.target`,
 part of the conversation and bound to `avatar-browser`, the one renderer window whether or not the virtual camera is
@@ -92,7 +92,7 @@ over ssh carries no `HYPRLAND_INSTANCE_SIGNATURE`. This module is NixOS only bec
 
 ## Conversation on a Mac
 
-Every `avatar-talk` verb on a Mac runs on that Mac and needs no other machine. `open` starts two launch agents:
+Every `avatar` verb on a Mac runs on that Mac and needs no other machine. `open` starts two launch agents:
 `com.dotfiles.avatar-control`, the same control server the avatar host runs, and `com.dotfiles.avatar-conversation`, the
 same listener the host runs. `show` adds `com.dotfiles.avatar-renderer`, which serves the avatar page on
 `127.0.0.1:3000`, and `close` stops all three. The listener captures through a headless Chrome page served on
@@ -147,7 +147,7 @@ The seat page fails with the name of the missing device when `BlackHole 2ch` or 
 A Discord call is a conversation with the `discord` seat: the bridge on chise carries the call's audio to the same
 listener, floor and voices as the room, so a Servant answers in its own character voice. Joining the `silver` voice
 channel starts a call with Silver, who answers only there. To talk to another agent, join any voice channel and ask it
-to join you: it runs `avatar-talk open --seat discord`, and the bot enters your channel once and stays there.
+to join you: it runs `avatar open --seat discord`, and the bot enters your channel once and stays there.
 
 Naming a Servant in the call gives it the floor, as in the room; when it is dismissed, the floor returns to Silver in the
 `silver` channel. Leaving the channel ends the call, deletes its transcript and sends the bot out. No agent joins a
@@ -157,9 +157,9 @@ channel by itself or follows you between channels.
 
 A conversation has a seat: the machine whose microphone and speakers it uses. The `room` seat is chise. The `remote`
 seat is a Mac, so the avatar on chise can be talked to from that Mac with its window, one floor, one transcript and one
-set of voices. `avatar-talk open --seat remote` on a Mac seats the host's conversation at that Mac and `--seat room`
-opens it in the room; while such a conversation is seated, every `avatar-talk` verb on that Mac goes to the host.
-`avatar-talk status` reports the seat.
+set of voices. `avatar open --seat remote` on a Mac seats the host's conversation at that Mac and `--seat room`
+opens it in the room; while such a conversation is seated, every `avatar` verb on that Mac goes to the host.
+`avatar status` reports the seat.
 
 | Piece | Runs on | Does |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ live voice hears `AvatarRemoteMicrophone` and plays only into `AvatarLipSync`.
 
 ## Live voice
 
-`avatar-talk open --live` puts the conversation on a cloud speech-to-speech agent: the
+`avatar open --live` puts the conversation on a cloud speech-to-speech agent: the
 [ElevenLabs Agents Platform](https://elevenlabs.io/docs/agents-platform/overview) hears the room microphone and answers
 within about a second, so it can listen and speak while work runs. The bridge creates its ElevenLabs agent and hand-off
 tool by name on first use and patches them back when their settings drift. It speaks in the ElevenLabs voice of the
@@ -238,17 +238,17 @@ overnight. A rebuild that finds it unloaded loads it again. Its machine effects 
 default input, or the built-in microphone when the default is Bluetooth, which would otherwise force call-quality sound
 on everything the Mac plays. Each utterance is transcribed by Hex on the Mac itself, with Parakeet v3 when that Mac has
 it and otherwise a model Hex has installed, so the wake hears whether or not the avatar host is reachable. A wake opens
-the conversation with `avatar-talk open --seat remote`, then `ssh chise avatar-claim-floor --agent HOST:PANE` gives the
+the conversation with `avatar open --seat remote`, then `ssh chise avatar-claim-floor --agent HOST:PANE` gives the
 woken session the floor. While the Mac holds the seat, its wake reads that conversation's transcript from chise with
 `avatar-listen read` instead of the microphone, so a session on the Mac named mid-conversation gets the floor as one on
 chise does.
 
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the
-avatar runtime directory names the session now addressed, its `avatar-talk follow` starts after the words that named it,
+avatar runtime directory names the session now addressed, its `avatar follow` starts after the words that named it,
 and the previous session's `follow` prints that the room turned and exits. Only lines from the room's own microphone
 prompt a session; a voice from a meeting moves the room without prompting anyone. A session the room turned away
-from cannot end it: its `avatar-talk close` leaves the conversation open and names the holder, while a close from
+from cannot end it: its `avatar close` leaves the conversation open and names the holder, while a close from
 outside any pane still ends it. The wake judges a turn once it ends:
 at a line Smart Turn marks finished, or, after an unfinished line, once the same 2.5 seconds that hold the reply pass
 with no newer line and no speech in progress, so a sentence left unfinished before silence is still judged, once. A Mac
@@ -291,7 +291,7 @@ level state.
 When PipeWire restarts, `avatar-audio-recovery.service` starts with `pipewire-pulse.service` and runs
 `avatar-audio recover`, which rebuilds a mix the restart removed and builds nothing when no mix was started, then
 restarts the room microphone. The rebuilt inputs return muted with no microphone attached, so run `avatar-audio open`
-again during a meeting. An open `avatar-talk follow`, `hear` or `ask` treats the conversation as closed only after it
+again during a meeting. An open `avatar follow`, `hear` or `ask` treats the conversation as closed only after it
 stays closed for 20 seconds. Speech meant for `AvatarLipSync` or `AvatarMic` fails when that sink is missing instead of
 playing on the default output. The Mac owns no PipeWire mix and gets only the 20 second rule.
 

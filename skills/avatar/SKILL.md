@@ -49,21 +49,21 @@ confidential into cloud speech unless the user asked for it.
 ### Talking with the user
 
 Every agent on every host runs the same commands; the avatar itself always runs on chise. A conversation takes three
-verbs: 1) `avatar-talk open`, which opens the microphone with no avatar window; 2) `avatar-talk ask "TEXT"
+verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2) `avatar ask "TEXT"
 EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
-printing nothing on silence; 3) `avatar-talk close` when the user says goodbye or dismisses you, as in "you can go
+printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go
 now", which hands the room back to the wake. When `follow` reports that the room turned to another session, the user
 is talking to that session: stop replying.
 
-Talking over the avatar stops it by itself, so the reply still arrives. `avatar-talk hear` keeps waiting without
-speaking, and `avatar-talk say "TEXT" EMOTION` speaks without waiting. Leave the language unpinned, as the user chose:
+Talking over the avatar stops it by itself, so the reply still arrives. `avatar hear` keeps waiting without
+speaking, and `avatar say "TEXT" EMOTION` speaks without waiting. Leave the language unpinned, as the user chose:
 each line is detected on its own, so Portuguese, English and Japanese all work. A harness with a background output
-watcher runs `avatar-talk follow` instead of repeated `hear`; it prints one line per utterance. While `follow` runs,
+watcher runs `avatar follow` instead of repeated `hear`; it prints one line per utterance. While `follow` runs,
 speak with `say`: `ask` and `hear` refuse, because only one command listens at a time.
 
-The user wants no avatar window by default. Run `avatar-talk show` only when seeing the avatar helps: it starts the
-window and waits a few seconds for it to render. Run `avatar-talk hide` once it no longer helps. Closing the window ends
-only the picture; the conversation stays open until `avatar-talk close`.
+The user wants no avatar window by default. Run `avatar show` only when seeing the avatar helps: it starts the
+window and waits a few seconds for it to render. Run `avatar hide` once it no longer helps. Closing the window ends
+only the picture; the conversation stays open until `avatar close`.
 
 A spoken request in the room is the user's go-ahead: carry it out without asking to confirm it, since a confirmation
 question makes the user switch the avatar off. Other agents share the same floor and transcript, so one agent holds the
@@ -82,7 +82,7 @@ microphone heard speech: listen and answer only what was said to you, never rese
 
 ### Where the conversation sits
 
-`avatar-talk open` on a Mac seats the conversation at that Mac when its keyboard or mouse was used in the last five
+`avatar open` on a Mac seats the conversation at that Mac when its keyboard or mouse was used in the last five
 minutes: the Mac's default microphone and output carry both voices, with the built-in microphone in place of Bluetooth
 earbuds. Otherwise it sits in chise's room, like every conversation opened on chise; `--seat room` forces the room. The
 printed `seat` says which one you got: with `room` from a Mac, the user hears you only beside chise.
@@ -97,21 +97,21 @@ Mac too: its tasks reach your session there, and the seat rule above decides whe
 
 ### Discord calls
 
-A Discord call is an avatar conversation with seat `discord`. Run `avatar-talk open --seat discord` only when the user
+A Discord call is an avatar conversation with seat `discord`. Run `avatar open --seat discord` only when the user
 asks for it, on the machine that runs the Discord bridge; from another machine it forwards there. The bot joins the
 user's current voice channel once and never follows them, and the call closes by itself when the user leaves the
-channel. Speak with `avatar-talk say` and hear with `avatar-talk follow` exactly as in the room, with
+channel. Speak with `avatar say` and hear with `avatar follow` exactly as in the room, with
 `AVATAR_ROOM=MACHINE` when the turn prompt says so.
 
 Silver answers only in the `silver` voice channel and only when the user enters it. When a Servant is named in that call
-and later runs `avatar-talk close`, the floor returns to Silver and the call stays open.
+and later runs `avatar close`, the floor returns to Silver and the call stays open.
 
 ### Live voice
 
-Run `avatar-talk open --live` only when the user asks for the live voice: it streams the room microphone to a cloud
+Run `avatar open --live` only when the user asks for the live voice: it streams the room microphone to a cloud
 duplex voice for as long as it stays open. Then end your turn. Each spoken task reaches the session holding the floor
 as an `[avatar-live]` a2a turn whose last line is read aloud, so close that turn with one short spoken sentence. `ask`,
-`hear`, `follow` and `say` refuse while it runs; `avatar-talk close` ends it.
+`hear`, `follow` and `say` refuse while it runs; `avatar close` ends it.
 
 Pass `--brief` with two to four plain sentences saying what your session is working on and what was just decided, so
 the live voice starts informed.
@@ -154,5 +154,5 @@ keeps its microphone and speaker on the system default and the camera on `OBS Vi
 once, so ask when the call shows no avatar or hears nothing. `avatar-command speak TEXT EMOTION` plays into the call.
 
 The camera and composite modes open that Mac's webcam. A conversation and a meeting refuse each other on a Mac: run
-`avatar-talk close` before `avatar-start`, and `avatar-stop` before `avatar-talk`. `avatar-controls` opens while the
+`avatar close` before `avatar-start`, and `avatar-stop` before `avatar`. `avatar-controls` opens while the
 meeting runs on that Mac and offers that Mac's cameras.

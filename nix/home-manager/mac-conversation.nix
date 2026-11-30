@@ -48,7 +48,7 @@ in
   renderer = pkgs.writeShellScriptBin "avatar-renderer-server" ''
     exec ${programs.serve}
   '';
-  talk = pkgs.writeShellScriptBin "avatar-talk" ''
+  talk = pkgs.writeShellScriptBin "avatar" ''
     export PATH=${
       lib.makeBinPath [
         programs.unclaimedCommand

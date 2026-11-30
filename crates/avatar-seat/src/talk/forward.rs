@@ -4,7 +4,7 @@ use crate::edges::EdgeFailure;
 use crate::local::LocalSeat;
 
 pub(crate) fn forward_command(local: &LocalSeat<'_>, arguments: &[String]) -> Vec<String> {
-    let remote = [vec!["avatar-talk".to_owned()], arguments.to_vec()].concat();
+    let remote = [vec!["avatar".to_owned()], arguments.to_vec()].concat();
     let reach = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"].map(str::to_owned);
     let host = local.config.avatar_host.clone();
     reach

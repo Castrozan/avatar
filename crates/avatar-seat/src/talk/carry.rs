@@ -6,7 +6,7 @@ use super::actions::carry_out;
 use crate::edges::EdgeFailure;
 use crate::local::{LocalSeat, SeatFailure};
 
-const LIVE_NEEDS_A_PANE: &str = "avatar-talk open --live must run from an agent's herdr pane: the live voice hands the room's tasks to that agent";
+const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane: the live voice hands the room's tasks to that agent";
 
 pub type Environment = HashMap<String, String>;
 

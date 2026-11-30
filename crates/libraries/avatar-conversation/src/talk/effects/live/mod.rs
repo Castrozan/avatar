@@ -15,7 +15,7 @@ use crate::talk::ports::{AgentPane, Boundaries, ListeningRequest};
 use crate::talk::state::seat::{microphone_source, seat_name};
 use crate::talk::surfaces::seat_preparation::prepare;
 
-const LIVE_NEEDS_A_PANE: &str = "avatar-talk open --live must run from an agent's herdr pane: the live voice hands the room's tasks to that agent";
+const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane: the live voice hands the room's tasks to that agent";
 const LIVE_HAS_NO_DISCORD_SEAT: &str =
     "The live voice has no Discord seat; open a conversation instead";
 const LIVE_NEEDS_A_SERVANT: &str = "The live voice could not give the floor to this pane: only a session with a Servant name can hold it and receive the room's tasks";

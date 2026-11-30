@@ -12,7 +12,7 @@ use crate::listener::session::{SessionDirectory, SessionRequest, begin_listening
 
 const CONVERSATION_TARGET: &str = "avatar-conversation.target";
 const CONVERSATION_OPEN: &str =
-    "A conversation is open; run avatar-talk close before transcribing a meeting";
+    "A conversation is open; run avatar close before transcribing a meeting";
 
 type Fields = Map<String, Value>;
 

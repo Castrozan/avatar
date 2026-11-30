@@ -8,7 +8,7 @@ use avatar_conversation::talk::ports::ConsumerLock;
 use crate::failure::message_of;
 use crate::tools::TestResult;
 
-const BUSY: &str = "Another avatar-talk hear, ask or follow is already listening";
+const BUSY: &str = "Another avatar hear, ask or follow is already listening";
 
 fn mode(path: &Path) -> Result<u32, std::io::Error> {
     Ok(fs::metadata(path)?.permissions().mode() & 0o777)

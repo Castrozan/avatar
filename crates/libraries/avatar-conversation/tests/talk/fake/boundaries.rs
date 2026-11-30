@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::World;
 
-const BUSY_MESSAGE: &str = "Another avatar-talk hear, ask or follow is already listening";
+const BUSY_MESSAGE: &str = "Another avatar hear, ask or follow is already listening";
 
 fn purpose_name(purpose: ListenerPurpose) -> &'static str {
     match purpose {

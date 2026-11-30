@@ -17,4 +17,4 @@ pub const SEAT: &str = "room";
 pub const ATTACH_WAIT_SECONDS: f64 = 25.0;
 pub const HOST_OPTIONS: [&str; 1] = ["--seat"];
 pub const NOT_HERE: &str = "This Mac cannot do that in its own conversation";
-pub const CLOSED_MESSAGE: &str = "No conversation is open; run avatar-talk open";
+pub const CLOSED_MESSAGE: &str = "No conversation is open; run avatar open";

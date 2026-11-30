@@ -13,7 +13,7 @@ fn end_for(scenario: &str) -> Option<HolderEnd> {
         "runtime" => Some(HolderEnd::Failed("runtime boom".to_owned())),
         "os" => Some(HolderEnd::Failed("disk".to_owned())),
         "calledprocess" => Some(HolderEnd::Failed(
-            "Command 'avatar-talk' returned non-zero exit status 1.".to_owned(),
+            "Command 'avatar' returned non-zero exit status 1.".to_owned(),
         )),
         _ => None,
     }

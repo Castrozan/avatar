@@ -47,7 +47,7 @@ impl ConversationSeat for Machine {
     }
 
     fn open_conversation(&self) -> Boundary<bool> {
-        let command = on_host(None, &["avatar-talk", "open"]);
+        let command = on_host(None, &["avatar", "open"]);
         exit_status(&command, OPEN_SECONDS)
             .map(|code| code == 0)
             .map_err(|error| unavailable(&error))

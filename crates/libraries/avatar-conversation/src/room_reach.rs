@@ -1,5 +1,5 @@
 pub const PANE_VARIABLE: &str = "HERDR_PANE_ID";
-const TALK_COMMAND: &str = "avatar-talk";
+const TALK_COMMAND: &str = "avatar";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForwardedCommand {

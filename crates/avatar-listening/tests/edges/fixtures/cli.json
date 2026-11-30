@@ -618,7 +618,7 @@
    "code": 1,
    "stdout": [],
    "stderr_present": true,
-   "stderr": "A conversation is open; run avatar-talk close before transcribing a meeting",
+   "stderr": "A conversation is open; run avatar close before transcribing a meeting",
    "events": [],
    "configuration": {
     "purpose": "conversation"
@@ -650,7 +650,7 @@
    "code": 1,
    "stdout": [],
    "stderr_present": true,
-   "stderr": "A conversation is open; run avatar-talk close before transcribing a meeting",
+   "stderr": "A conversation is open; run avatar close before transcribing a meeting",
    "events": [],
    "configuration": {
     "purpose": "live"
@@ -728,7 +728,7 @@
    "code": 1,
    "stdout": [],
    "stderr_present": true,
-   "stderr": "A conversation is open; run avatar-talk close before transcribing a meeting",
+   "stderr": "A conversation is open; run avatar close before transcribing a meeting",
    "events": [],
    "configuration": null
   },

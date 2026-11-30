@@ -124,7 +124,7 @@ let
     export AVATAR_SEAT_PAGE=${../runtime/scripts/conversation/remote_seat/page}
     exec ${avatarExecutable} remote-seat
   '';
-  talk = pkgs.writeShellScriptBin "avatar-talk" ''
+  talk = pkgs.writeShellScriptBin "avatar" ''
     export PATH=${
       lib.makeBinPath [
         audio

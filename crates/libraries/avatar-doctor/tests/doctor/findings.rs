@@ -19,7 +19,7 @@ fn seat_with(extra: Answers, serves: bool) -> Vec<Finding> {
 }
 
 fn talk(status: &str) -> Answers {
-    vec![answer("avatar-talk", answered(0, status, ""))]
+    vec![answer("avatar", answered(0, status, ""))]
 }
 
 #[test]

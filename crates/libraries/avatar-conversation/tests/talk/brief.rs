@@ -5,7 +5,7 @@ use super::fake::World;
 
 const BRIEF: &str = "The nightly build is flaky; retrying twice was just decided.";
 const PANE: &str = "wW:pPT";
-const REFUSAL: &str = "avatar-talk open --brief needs --live: only the live voice takes a brief\n";
+const REFUSAL: &str = "avatar open --brief needs --live: only the live voice takes a brief\n";
 
 fn holder(host: Option<&str>) -> String {
     json!({"pane": PANE, "servant": "Suzuka", "heard_through": 0, "host": host}).to_string()

@@ -9,7 +9,7 @@ use avatar_conversation::talk::ports::ConsumerLock;
 const LOCK_FILE: &str = "heard.lock";
 const DIRECTORY_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;
-const BUSY_MESSAGE: &str = "Another avatar-talk hear, ask or follow is already listening";
+const BUSY_MESSAGE: &str = "Another avatar hear, ask or follow is already listening";
 
 pub struct FlockConsumerLock {
     directory: PathBuf,
