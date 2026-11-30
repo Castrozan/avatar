@@ -2,6 +2,8 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -40,6 +42,7 @@ jobs:
           name="avatar-${{ matrix.target }}"
           mkdir -p "dist/$name"
           cp target/release/avatar LICENSE README.md "dist/$name/"
+          printf '%s\n' "$GITHUB_SHA" > "dist/$name/revision"
           cp -R skills/avatar/avatars "dist/$name/avatars"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
@@ -65,7 +68,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes
+          else
+            gh release create "build-$GITHUB_SHA" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Build ${GITHUB_SHA:0:7}" \
+              --notes "Binaries built from $GITHUB_SHA." \
+              --prerelease
+          fi

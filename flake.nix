@@ -51,7 +51,15 @@
               self.packages.${pkgs.stdenv.hostPlatform.system}.avatar;
         };
       skillSourceDirectory = ./skills;
-      lib.browserWindowClass = "avatar-browser";
+      lib = {
+        browserWindowClass = "avatar-browser";
+        prebuiltPackage =
+          { pkgs, release }:
+          import ./nix/prebuilt.nix {
+            inherit pkgs release;
+            revision = self.rev or null;
+          };
+      };
 
       packages = forAllSystems (
         system:

@@ -31,7 +31,8 @@ Each release at [Castrozan/avatar releases](https://github.com/Castrozan/avatar/
 platform, `avatar-<target>.tar.gz`, with a matching `.sha256` file. Each holds the `avatar` binary, `LICENSE`, this
 README and the `avatars/` portraits. Targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
 `x86_64-apple-darwin` and `aarch64-apple-darwin`. Pushing a tag `v*` builds and publishes them
-([`release.yml`](.github/workflows/release.yml)).
+([`release.yml`](.github/workflows/release.yml)). Every commit on `main` also publishes the same archives as the
+prerelease `build-<commit>`, each carrying a `revision` file naming that commit.
 
 ### Nix
 
@@ -50,6 +51,9 @@ inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
 - `darwinModules.default` adds `services.avatar.callDevices.enable`, the BlackHole call drivers, installed by `avatar mac install-call-audio-drivers`, and OBS.
 - `skillSourceDirectory` is the agent skill directory, and `lib.browserWindowClass` is the window class a compositor
   should hide.
+- `lib.prebuiltPackage { pkgs; release; }` wraps an unpacked `build-<commit>` archive as the package, so a machine
+  installs the published binary instead of compiling the workspace. Pass it to `services.avatar.rustPackage`, with the
+  archive as a `flake = false` input for the same commit as the flake; evaluation fails when the two differ.
 
 The machine also has to provide what the avatar calls but does not own: a `hex.service` user unit serving local
 transcription, `hermes` and `discord-voice` on the profile PATH, `ssh <machine>` in BatchMode for every topology machine,
