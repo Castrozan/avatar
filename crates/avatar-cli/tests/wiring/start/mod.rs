@@ -1,3 +1,5 @@
+mod notes;
+
 use std::fs;
 
 use super::{Machine, TestResult, text};

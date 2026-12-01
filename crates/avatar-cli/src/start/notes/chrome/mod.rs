@@ -1,0 +1,88 @@
+mod connection;
+
+use std::io;
+use std::mem;
+
+use avatar_seat::meetings::notes::observation::PageObservation;
+use avatar_seat::meetings::notes::ports::{MeetingPage, Pace};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use serde_json::Value;
+use tokio::runtime::Runtime;
+
+use super::pages::PageRequest;
+use connection::{Connection, attach_to_a_meeting, open_browser};
+
+const CONNECT_SLICE_SECONDS: f64 = 0.1;
+const STOPPED_FIRST: &str = "stopped before Chrome allowed the connection";
+
+pub(super) struct ChromeMeetingPage {
+    runtime: Runtime,
+    connection: Connection,
+}
+
+impl ChromeMeetingPage {
+    pub(super) fn connect(pace: &mut dyn Pace) -> io::Result<Self> {
+        let runtime = browser_runtime()?;
+        let connection = opened(&runtime, pace)?;
+        Ok(Self {
+            runtime,
+            connection,
+        })
+    }
+
+    pub(super) fn unavailable_reason(&self) -> Option<&str> {
+        match &self.connection {
+            Connection::Unavailable(reason) => Some(reason),
+            _ => None,
+        }
+    }
+
+    fn attach_when_needed(&mut self) {
+        let parked = Connection::Unavailable(String::new());
+        let connection = match mem::replace(&mut self.connection, parked) {
+            Connection::Browser(session) => self.runtime.block_on(attach_to_a_meeting(session)),
+            other => other,
+        };
+        self.connection = connection;
+    }
+}
+
+impl MeetingPage for ChromeMeetingPage {
+    fn observe(&mut self) -> Option<PageObservation> {
+        self.attach_when_needed();
+        let observed = evaluate(&self.runtime, &self.connection, PageRequest::Observe)?;
+        serde_json::from_value(observed).ok()
+    }
+
+    fn capture_screen(&mut self) -> Option<Vec<u8>> {
+        let captured = evaluate(&self.runtime, &self.connection, PageRequest::Capture)?;
+        let (_, encoded) = captured.as_str()?.split_once(',')?;
+        STANDARD.decode(encoded).ok()
+    }
+}
+
+fn opened(runtime: &Runtime, pace: &mut dyn Pace) -> io::Result<Connection> {
+    let opening = runtime.spawn(open_browser());
+    while !opening.is_finished() && pace.wait(CONNECT_SLICE_SECONDS) {}
+    if opening.is_finished() {
+        return Ok(runtime.block_on(opening)?);
+    }
+    opening.abort();
+    Ok(Connection::Unavailable(STOPPED_FIRST.to_owned()))
+}
+
+fn evaluate(runtime: &Runtime, connection: &Connection, request: PageRequest) -> Option<Value> {
+    let Connection::Attached(reader, application) = connection else {
+        return None;
+    };
+    let expression = application.expression(request);
+    runtime.block_on(reader.evaluate(&expression)).ok()
+}
+
+fn browser_runtime() -> io::Result<Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+}

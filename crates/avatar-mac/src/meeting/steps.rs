@@ -11,7 +11,9 @@ use crate::session::ListeningPlan;
 use crate::stage::{RENDERER_PORT, set_up, show_window};
 use crate::waiting::wait_until;
 
-fn refuse_while_a_conversation_is_open(room: &mut impl MeetingRoom) -> Result<(), Failure> {
+pub(super) fn refuse_while_a_conversation_is_open(
+    room: &mut impl MeetingRoom,
+) -> Result<(), Failure> {
     let phase: ConversationPhase = room.phase();
     match decide(phase, ConversationCommand::TranscribeMeeting, None, None) {
         ConversationAction::RefuseConversation => Err(Failure::runtime(CONVERSATION_OPEN)),
@@ -19,7 +21,10 @@ fn refuse_while_a_conversation_is_open(room: &mut impl MeetingRoom) -> Result<()
     }
 }
 
-fn begin_listening(room: &mut impl MeetingRoom, language: Option<&str>) -> Result<(), Failure> {
+pub(super) fn begin_listening(
+    room: &mut impl MeetingRoom,
+    language: Option<&str>,
+) -> Result<(), Failure> {
     room.begin_listening(&ListeningPlan {
         purpose: ListenerPurpose::Meeting,
         sources: vec![
@@ -64,7 +69,7 @@ fn bring_up(room: &mut impl MeetingRoom) -> Result<(), Failure> {
     room.route_defaults_to_the_call()
 }
 
-fn wait_for_the_seat(room: &mut impl MeetingRoom) -> Result<(), Failure> {
+pub(super) fn wait_for_the_seat(room: &mut impl MeetingRoom) -> Result<(), Failure> {
     let message = room.no_page_message();
     wait_until(
         room,

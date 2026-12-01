@@ -1,9 +1,11 @@
 mod ending;
+mod notes;
 mod ports;
 mod steps;
 mod usage;
 
 pub use ending::end;
+pub use notes::{NOTES_MEETING_OPEN, begin_note_taking, end_note_taking, hears_the_call};
 pub use ports::{CallDefaults, MeetingCamera, MeetingRoom, SeatHealth};
 pub use steps::{controls, listen_to_the_call, start, stop};
 pub use usage::{ListenCommand, carry_out_verb, listen_command};

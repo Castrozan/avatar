@@ -38,6 +38,7 @@ in
       controls
       floor
       listen
+      notes
       start
       stop
       talk

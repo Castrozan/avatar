@@ -1,3 +1,5 @@
+mod notes;
+
 use avatar_mac::failure::Failure;
 use avatar_mac::meeting::{
     ListenCommand, MeetingRoom, SeatHealth, carry_out_verb, controls, end, listen_command,
@@ -71,7 +73,7 @@ fn check_listen(case: &Value) {
 }
 
 fn fixture() -> Value {
-    parse(include_str!("fixtures/meeting.json"))
+    parse(include_str!("../fixtures/meeting.json"))
 }
 
 #[test]

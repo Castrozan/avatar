@@ -108,6 +108,7 @@ in
             (conversation.meetingCommand "avatar-stop" "meeting stop")
             (conversation.meetingCommand "avatar-controls" "meeting controls")
             (conversation.meetingCommand "avatar-listen" "listen")
+            (conversation.meetingCommand "avatar-notes" "notes")
           ];
           launchd.agents.avatar-switch-latency = {
             enable = true;
