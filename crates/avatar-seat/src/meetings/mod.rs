@@ -1,5 +1,6 @@
 pub mod camera;
 pub mod drivers;
+pub mod notes;
 mod output;
 pub mod readiness;
 mod run;

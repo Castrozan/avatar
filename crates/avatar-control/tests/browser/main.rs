@@ -1,6 +1,7 @@
 mod bridges;
 mod cdp;
 mod locator;
+mod page_reader;
 mod properties;
 mod selection;
 mod session;

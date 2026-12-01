@@ -28,6 +28,7 @@ avatar-seat = { version = "0.1.0", path = "../avatar-seat" }
 avatar-transcript = { version = "0.1.0", path = "../libraries/avatar-transcript" }
 avatar-transcription = { version = "0.1.0", path = "../avatar-transcription" }
 avatar-wake = { version = "0.1.0", path = "../libraries/avatar-wake" }
+base64.workspace = true
 clap.workspace = true
 futures-util.workspace = true
 jiff = { workspace = true, features = ["tz-system"] }

@@ -15,6 +15,7 @@ mod serving;
 mod talk;
 mod wake;
 
+pub(crate) use room::room;
 pub(crate) use wake::LaunchdCapture;
 
 #[derive(Args)]
@@ -38,10 +39,8 @@ enum MacAction {
     SeatHolder(seat_holder::HolderOptions),
     #[command(about = "Start, stop or open the controls of the meeting on this Mac")]
     Meeting(meeting::MeetingOptions),
-    #[command(
-        about = "Listen to the call of the meeting on this Mac, or delegate to avatar listen"
-    )]
-    Listen(meeting::ListenCallOptions),
+    #[command(flatten)]
+    Call(meeting::CallAction),
     #[command(about = "Open, drive and close the avatar voice conversation of this Mac")]
     Talk(talk::TalkOptions),
     #[command(about = "Listen for wake phrases on this Mac, or answer a wake query")]
@@ -55,7 +54,7 @@ pub(crate) fn run(options: &MacOptions) -> io::Result<ExitCode> {
         MacAction::Audio(audio) => Ok(audio::run(audio)),
         MacAction::SeatHolder(holder) => seat_holder::run(holder),
         MacAction::Meeting(meeting) => meeting::run(meeting),
-        MacAction::Listen(listen) => meeting::listen(listen),
+        MacAction::Call(call) => meeting::follow_the_call(call),
         MacAction::Talk(talk) => talk::run(talk),
         MacAction::Wake(wake) => wake::run(wake),
     }

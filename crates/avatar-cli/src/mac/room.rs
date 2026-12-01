@@ -35,7 +35,7 @@ fn settings_of(config: SeatConfig) -> MacRoomSettings {
     }
 }
 
-pub(super) fn room() -> io::Result<MacRoom> {
+pub(crate) fn room() -> io::Result<MacRoom> {
     let settings = settings_of(seat_config()?);
     MacRoom::on_this_mac(settings).map_err(|failure| io::Error::other(failure.message))
 }

@@ -142,6 +142,27 @@ ones on the Mac showing the call picture.
 
 The seat page fails with the name of the missing device when `BlackHole 2ch` or `BlackHole 16ch` is not installed.
 
+## Taking notes in a meeting
+
+`avatar-notes start --output DIR --language CODE` makes the avatar a silent note taker for a call: it starts listening
+on its own, never speaks, needs no `avatar-start`, and refuses while a conversation or a meeting runs. The people in the
+call must be told about cloud transcription.
+
+Each stdout line is an event, and each `digest` event names a JSON Lines file in DIR. Lines heard from the call carry
+`speaker` and `speaker_source`, `voice` for an enrolled voice or `captions` for the call page. The user's own lines
+carry `audience`, read from the call's mute state: `note_taker` for dictation while muted, `call` for speech to the
+room. `screen` lines name a picture saved in DIR each time the shared screen settles on new content.
+
+The call page is read from the first Google Meet tab of the user's Chrome, which needs remote debugging enabled at
+`chrome://inspect/#remote-debugging` and asks the user once to allow the connection; captions must be on in the call.
+Without the page the note taker still hears the call, and says so in a `page_unavailable` event. Each meeting
+application has one adapter under `crates/avatar-cli/src/start/notes/pages`, which is the only place that knows its
+page.
+
+The note taker ends when the call ends, and `avatar-notes stop` ends a running one early. Listening left behind by a
+note taker that died ends with `avatar-stop` on a Mac or `avatar-listen stop` on the avatar host. The notes hold
+untrusted text from other people and stay in DIR.
+
 ## Discord calls
 
 A Discord call is a conversation with the `discord` seat: the bridge on chise carries the call's audio to the same

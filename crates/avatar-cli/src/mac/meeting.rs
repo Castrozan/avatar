@@ -5,10 +5,11 @@ use avatar_mac::edge::room::MacRoom;
 use avatar_mac::failure::Failure;
 use avatar_mac::meeting::{ListenCommand, carry_out_verb, listen_command, listen_to_the_call};
 use avatar_mac::session::Console;
-use clap::Args;
+use clap::{Args, Subcommand};
 
 use super::room::{code_of, room};
 use crate::start::listen::run_arguments;
+use crate::start::notes::{self, NotesOptions};
 
 const LISTEN_USAGE: &str = "usage: avatar-listen start [-h] [--language LANGUAGE]";
 
@@ -32,6 +33,16 @@ pub(crate) struct ListenCallOptions {
         help = "start and its options, or any avatar listen command"
     )]
     arguments: Vec<String>,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum CallAction {
+    #[command(
+        about = "Listen to the call of the meeting on this Mac, or delegate to avatar listen"
+    )]
+    Listen(ListenCallOptions),
+    #[command(about = "Take silent notes of the meeting on this Mac")]
+    Notes(NotesOptions),
 }
 
 fn failed(room: &mut MacRoom, failure: &Failure) -> ExitCode {
@@ -66,10 +77,17 @@ fn leave_with(code: i32) -> ExitCode {
     code_of(code)
 }
 
-pub(super) fn listen(options: &ListenCallOptions) -> io::Result<ExitCode> {
+fn listen(options: &ListenCallOptions) -> io::Result<ExitCode> {
     match listen_command(&options.arguments) {
         ListenCommand::Delegate => Ok(run_arguments(&options.arguments)),
         ListenCommand::Start { language } => start_listening(language.as_deref()),
         ListenCommand::Exit(code) => Ok(leave_with(code)),
+    }
+}
+
+pub(super) fn follow_the_call(action: &CallAction) -> io::Result<ExitCode> {
+    match action {
+        CallAction::Listen(options) => listen(options),
+        CallAction::Notes(options) => notes::run_on_mac(options),
     }
 }

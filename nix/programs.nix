@@ -95,6 +95,16 @@ let
     }:$PATH
     exec ${avatarExecutable} listen "$@"
   '';
+  notes = pkgs.writeShellScriptBin "avatar-notes" ''
+    export PATH=${
+      lib.makeBinPath [
+        listen
+        pkgs.pulseaudio
+        pkgs.systemd
+      ]
+    }:$PATH
+    exec ${avatarExecutable} notes "$@"
+  '';
   listener = pkgs.writeShellScript "avatar-listener" ''
     export PATH=${lib.makeBinPath [ pkgs.pulseaudio ]}:$PATH${userProfilePath}
     export AVATAR_SPEAKER_MODEL=${speakerModel}
@@ -165,6 +175,7 @@ in
     listen
     listener
     live
+    notes
     ordinaryWords
     remoteSeat
     serve
