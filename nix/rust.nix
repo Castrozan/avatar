@@ -3,6 +3,7 @@ let
   craneLib = crane.mkLib pkgs;
   inherit (pkgs) lib;
   crateFixtureData = path: _type: builtins.match ".*/crates/.*\\.(json|log)$" path != null;
+  cratePageScript = path: _type: builtins.match ".*/crates/.*\\.js$" path != null;
   embeddedAsset =
     path: _type:
     builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/[^/]+|skills/avatar/avatars/jarvis\\.jpeg)$" path
@@ -11,7 +12,10 @@ let
     src = ../.;
     filter =
       path: type:
-      crateFixtureData path type || embeddedAsset path type || craneLib.filterCargoSources path type;
+      crateFixtureData path type
+      || cratePageScript path type
+      || embeddedAsset path type
+      || craneLib.filterCargoSources path type;
     name = "source";
   };
   commonArguments = {
