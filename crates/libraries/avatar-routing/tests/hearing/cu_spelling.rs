@@ -36,9 +36,9 @@ fn panes(sessions: Vec<Session>) -> Vec<String> {
 #[test]
 fn greeting_with_the_k_spelling_wakes_cu() {
     let found = addressed_session("Hey Ku, move the window", &roster(), Some(&vocabulary()));
-    let found = found.expect("Hey Ku wakes a session");
-    assert_eq!(found.session.pane, "p-cu");
-    assert_eq!(found.message, "move the window");
+    let woken = found.map(|wake| (wake.session.pane, wake.message));
+    let expected = ("p-cu".to_owned(), "move the window".to_owned());
+    assert_eq!(woken, Some(expected));
 }
 
 #[test]
@@ -55,6 +55,10 @@ fn naming_in_the_middle_of_a_conversation_reaches_cu() {
         Some(&vocabulary()),
     );
     assert_eq!(found.map(|wake| wake.session.pane).as_deref(), Some("p-cu"));
+}
+
+#[test]
+fn calling_ku_as_a_vocative_reaches_cu() {
     let vocative = vocative_session(
         "Ku, can you check the build?",
         &roster(),
