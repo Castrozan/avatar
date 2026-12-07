@@ -2,10 +2,10 @@ use std::fs;
 
 use crate::{Machine, TestResult, text};
 
-use super::follower::{
-    PANES, PANES_LISTING, SERVANTS_LISTING, follow_as, follow_everywhere, open_conversation,
-    transcribe,
-};
+use super::follower::{PANES, follow_as, follow_everywhere, open_conversation, transcribe};
+
+const PANES_LISTING: &str = r#"echo '{"result": {"panes": [{"pane_id": "w1:p1", "cwd": "/x"}, {"pane_id": "w1:p2", "cwd": "/y"}]}}'"#;
+const SERVANTS_LISTING: &str = r#"echo '{"a": {"paneId": "w1:p1", "servant": "Circe"}, "b": {"paneId": "w1:p2", "servant": "Medea"}}'"#;
 
 const CIRCE_HOLDS: &str =
     r#"{"pane": "w1:p1", "servant": "Circe", "heard_through": 0, "host": null}"#;
@@ -67,5 +67,26 @@ fn a_second_follower_for_the_same_session_is_refused() -> TestResult {
         .output()?;
     assert_eq!(output.status.code(), Some(1));
     assert!(!text(&output.stderr).is_empty());
+    Ok(())
+}
+
+fn close_as(machine: &Machine, pane: &str) -> Result<String, Box<dyn std::error::Error>> {
+    let output = machine
+        .command(&["talk", "close"])
+        .env("HERDR_PANE_ID", pane)
+        .output()?;
+    assert_eq!(output.status.code(), Some(0));
+    Ok(text(&output.stdout))
+}
+
+#[test]
+fn a_session_that_leaves_ends_its_own_follow_while_the_others_keep_hearing() -> TestResult {
+    let machine = open_conversation()?;
+    let mut leaving = follow_as(&machine, PANES[0])?;
+    let staying = follow_as(&machine, PANES[1])?;
+    assert!(close_as(&machine, PANES[0])?.contains("\"left\": true"));
+    leaving.ends_within_the_wait()?;
+    transcribe(&machine, "carry on")?;
+    assert_eq!(staying.heard()?, "[voice] [to: unknown] carry on");
     Ok(())
 }

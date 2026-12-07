@@ -9,7 +9,7 @@ use super::watch::ListeningWatch;
 use crate::talk::effects::CLOSED_MESSAGE;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::Boundaries;
-use crate::talk::state::channel::{last_heard, remember};
+use crate::talk::state::channel::{ensure_member, last_heard, remember};
 use crate::utterances::{HeardEntry, consumed_utterance, still_listening};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +32,7 @@ fn first_entries_round(
     watch: &mut ListeningWatch,
 ) -> Result<ControlFlow<Vec<HeardEntry>>, TalkFailure> {
     ensure_open(boundary, watch)?;
+    ensure_member(boundary)?;
     let slice = (deadline - boundary.monotonic()).clamp(0.0, 1.0);
     let heard = last_heard(boundary)?;
     let entries = wait_since(boundary, heard, slice)?;

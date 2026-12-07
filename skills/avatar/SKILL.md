@@ -53,7 +53,7 @@ verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2) `a
 EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
 printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go
 now". The conversation is a channel: `avatar open` while one is already open joins it, every joined session hears
-every line the user says, and `avatar close` leaves it. The conversation ends, and the room goes back to the wake,
+every line the user says, and `avatar close` leaves it, which also ends that session's own `follow`. The conversation ends, and the room goes back to the wake,
 when the last session leaves or the user says goodbye. Each heard line says whom it was addressed to, as
 `[voice] [to: NAME] TEXT`, with `everyone` or `unknown` in place of a name: answer lines addressed to you or to
 everyone, and stay silent on a line addressed to another Servant.

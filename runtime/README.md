@@ -272,7 +272,7 @@ and every joined session's `avatar follow` prints every later line at the same t
 `addressed.jsonl` records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`;
 a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac
 wake records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
-`avatar close` from a session only leaves: the floor goes to the default holder or is freed, and the conversation ends
+`avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the default holder or is freed, and the conversation ends
 when the last session leaves. A session that dies without closing stays in `members.json` until the conversation ends.
 Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without prompting
 anyone. The wake judges a turn once it ends:

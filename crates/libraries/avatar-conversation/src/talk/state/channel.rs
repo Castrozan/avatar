@@ -5,6 +5,8 @@ use crate::talk::ports::{Channel, Environment, Files};
 use crate::talk::state::this_pane;
 use crate::utterances;
 
+const LEFT_MESSAGE: &str = "This session left the conversation";
+
 #[must_use]
 pub fn member_of(environment: &impl Environment) -> String {
     this_pane(environment).unwrap_or_default()
@@ -14,6 +16,14 @@ fn named_through(boundary: &mut (impl Files + Environment)) -> Result<Option<u64
     let member = member_of(boundary);
     let named = current(boundary)?.filter(|addressee| addressee.pane == member);
     Ok(named.and_then(|addressee| u64::try_from(addressee.heard_through).ok()))
+}
+
+pub fn ensure_member(boundary: &mut (impl Channel + Environment)) -> Result<(), TalkFailure> {
+    let member = member_of(boundary);
+    let present = boundary.cursor(&member)?.is_some();
+    present
+        .then_some(())
+        .ok_or_else(|| TalkFailure::new(LEFT_MESSAGE))
 }
 
 pub fn last_heard(boundary: &mut (impl Channel + Files + Environment)) -> Result<u64, TalkFailure> {
