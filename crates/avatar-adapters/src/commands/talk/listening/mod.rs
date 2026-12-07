@@ -8,6 +8,7 @@ use avatar_conversation::talk::ports::exec::run_checked;
 use avatar_conversation::talk::ports::{ListenerSession, ListeningRequest, Units};
 use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
 use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_listening::listener::session::{CONFIGURATION_FILE, SESSION_RECORDS};
 
 use configuration::{LISTENER_SERVICE, LIVE_SERVICE, configuration_text, service_of};
 
@@ -16,14 +17,6 @@ use super::units::SystemdUnits;
 
 mod configuration;
 
-const CONFIGURATION_FILE: &str = "listener.json";
-const SESSION_RECORDS: [&str; 5] = [
-    "transcript.jsonl",
-    "embeddings.jsonl",
-    "members.json",
-    "addressed.jsonl",
-    "spoken",
-];
 const SYSTEMCTL_SECONDS: f64 = 120.0;
 const DIRECTORY_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;

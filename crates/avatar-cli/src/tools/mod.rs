@@ -10,7 +10,7 @@ pub(crate) mod audio;
 mod browser;
 mod control;
 mod dispatch;
-mod hosts;
+pub(crate) mod hosts;
 pub(crate) mod interruption;
 mod stop;
 mod transcribe;

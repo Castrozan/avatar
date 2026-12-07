@@ -1,11 +1,13 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    AgentPane, Channel, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness, Units,
+    AgentPane, Channel, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness,
+    RoomClaim, RoomClaims, Units,
 };
 use avatar_floor::channel::AddressedTo;
 use avatar_listening::conversation_addressee::Addressee;
 
 use super::boundaries::TalkBoundaries;
+use crate::tools::hosts::claim_floor::claim_the_room;
 
 impl<Booted: Units, Listening> Units for TalkBoundaries<Booted, Listening> {
     fn unit_active(&mut self, unit: &str) -> bool {
@@ -82,5 +84,12 @@ impl<Booted, Listening> Channel for TalkBoundaries<Booted, Listening> {
 
     fn addressed_to(&mut self, sequence: u64) -> Result<Option<AddressedTo>, TalkFailure> {
         self.channel.addressed_to(sequence)
+    }
+}
+
+impl<Booted, Listening> RoomClaims for TalkBoundaries<Booted, Listening> {
+    fn claim_the_room(&mut self, pane: &str) -> Result<RoomClaim, TalkFailure> {
+        claim_the_room(self.files.directory(), pane)
+            .map_err(|error| TalkFailure::new(error.to_string()))
     }
 }

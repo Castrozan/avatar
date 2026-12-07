@@ -267,18 +267,23 @@ chise does.
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the
 avatar runtime directory names the session now addressed and gives it the floor. The conversation is a channel:
-`members.json` there holds one cursor per joined session, `avatar open` from a session joins it at the latest line,
-and every joined session's `avatar follow` prints every later line at the same time, as `[voice] [to: NAME] TEXT`.
+`members.json` there holds one cursor per joined session, `avatar open` from a session joins it at the latest line, and
+every joined session's `avatar follow` prints every later line at the same time, as `[voice] [to: NAME] TEXT`.
 `addressed.jsonl` records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`;
-a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac
-wake records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
-`avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the default holder or is freed, and the conversation ends
-when the last session leaves. A session that dies without closing stays in `members.json` until the conversation ends.
-Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without prompting
-anyone. The wake judges a turn once it ends:
-at a line Smart Turn marks finished, or, after an unfinished line, once the same 2.5 seconds that hold the reply pass
-with no newer line and no speech in progress, so a sentence left unfinished before silence is still judged, once. A Mac
-following chise's conversation leaves that quiet ending to chise's wake, which sees the listener's speech marker.
+a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac wake
+records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
+`avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the
+default holder or is freed, and the conversation ends when the last session leaves. A close from outside any herdr pane
+ends the conversation outright, on a Mac as on chise. A member counts as alive while its `follow` holds its
+`heard-NAME.lock` or while herdr lists its pane; joining and leaving drop the members that are neither, so a session
+whose harness died never keeps the microphone open, and every member counts as alive when herdr cannot list panes. A
+session outside any herdr pane cannot be told from another, so all of them share one member. `NAME` in the lock file
+name keeps letters, digits and `-` and writes every other byte as `_` and two hex digits, so no two members share a
+lock. Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without
+prompting anyone. The wake judges a turn once it ends: at a line Smart Turn marks finished, or, after an unfinished
+line, once the same 2.5 seconds that hold the reply pass with no newer line and no speech in progress, so a sentence
+left unfinished before silence is still judged, once. A Mac following chise's conversation leaves that quiet ending to
+chise's wake, which sees the listener's speech marker.
 
 Several machines can hear the same words, and only one room acts on them. A wake that matched a name first asks every
 machine that answers its session listings whether a conversation open there heard its own room speak during the
@@ -296,17 +301,20 @@ conversation for an unverified voice, so without the word lists only an exact na
 A Brazilian R at the start of a word sounds like an H, so the key hears "Hama" as Rama. A name heard as ordinary words,
 as "Hey Rama" once came out "her mom", still wakes nobody.
 
-A Servant with a long or hard name also answers to the nicknames `NICKNAMES` in `crates/libraries/avatar-routing/src/names/spoken_names.rs` gives it, such as
-"Shera" for Scheherazade. A short name only matches exactly, so its list also holds the spelling Parakeet writes for it,
-"Shira" for Scheherazade and "Ku" for Cu, but never an ordinary word such as "Sara", which would wake that Servant on
-ordinary speech.
+A Servant with a long or hard name also answers to the nicknames `NICKNAMES` in
+`crates/libraries/avatar-routing/src/names/spoken_names.rs` gives it, such as "Shera" for Scheherazade. A short name
+only matches exactly, so its list also holds the spelling Parakeet writes for it, "Shira" for Scheherazade and "Ku" for
+Cu, but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
 
-`addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike. `avatar-command
-speak` from a herdr pane first runs `avatar-claim-floor` under a lock: the holder speaks at once, a live holder silences
-everyone else, and otherwise the first live Servant to claim takes it. A refused claim stops the speech and names the
-holder. A Mac session speaking through chise first runs `avatar-claim-floor --speaker HOST:PANE`, which refuses it
-while another session holds the floor and shows its character otherwise.
-Starting a listener frees the floor, and without one anyone may speak.
+`addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike.
+`avatar-command speak` from a herdr pane first runs `avatar-claim-floor` under a lock: the holder speaks at once, a live
+holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim stops the speech
+and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself before speaking, under
+the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks and the other gets
+`{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. A session outside any
+herdr pane is held to no floor. A Mac session speaking through chise first runs
+`avatar-claim-floor --speaker HOST:PANE`, which refuses it while another session holds the floor and shows its character
+otherwise. Starting a listener frees the floor, and without one anyone may speak.
 
 ## Meetings
 

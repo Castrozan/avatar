@@ -4,7 +4,7 @@ use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-const ADDRESSED_FILE: &str = "addressed.jsonl";
+pub const ADDRESSED_FILE: &str = "addressed.jsonl";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "servant", rename_all = "snake_case")]

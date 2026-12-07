@@ -4,7 +4,7 @@ use std::process::ExitCode;
 use clap::Subcommand;
 
 mod camera;
-mod claim_floor;
+pub(crate) mod claim_floor;
 mod remote_seat;
 mod window_reveal;
 

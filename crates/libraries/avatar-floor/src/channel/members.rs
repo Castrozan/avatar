@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-const MEMBERS_FILE: &str = "members.json";
+pub const MEMBERS_FILE: &str = "members.json";
 const STAGED_FILE: &str = ".members.json";
 
 type Cursors = BTreeMap<String, u64>;
@@ -63,6 +63,13 @@ pub fn advance(directory: &Path, pane: &str, sequence: u64) -> io::Result<()> {
 pub fn leave(directory: &Path, pane: &str) -> io::Result<usize> {
     update(directory, |cursors| {
         cursors.remove(pane);
+        cursors.len()
+    })
+}
+
+pub fn prune(directory: &Path, is_live: impl Fn(&str) -> bool) -> io::Result<usize> {
+    update(directory, |cursors| {
+        cursors.retain(|member, _| is_live(member));
         cursors.len()
     })
 }

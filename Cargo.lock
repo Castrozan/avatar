@@ -269,6 +269,7 @@ dependencies = [
 name = "avatar-listening"
 version = "0.1.0"
 dependencies = [
+ "avatar-floor",
  "avatar-transcript",
  "axum",
  "clap",

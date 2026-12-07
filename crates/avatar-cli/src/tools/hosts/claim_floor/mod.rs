@@ -9,6 +9,8 @@ mod agent;
 mod character;
 mod lookup;
 mod pane;
+
+pub(crate) use pane::claim_the_room;
 mod parsing;
 mod speaker;
 

@@ -6,6 +6,7 @@ mod mock;
 mod tools;
 
 mod a2a;
+mod channel;
 mod floor;
 mod listening;
 mod lock;

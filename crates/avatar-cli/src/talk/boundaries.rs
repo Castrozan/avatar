@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use avatar_adapters::commands::{
-    Endpoints, FlockConsumerLock, HealthProbe, Programs, ReadinessTiming, RoomChannel, RoomFloor,
-    SystemdUnits, TalkListener, TalkProcess,
+    Endpoints, FlockConsumerLock, HealthProbe, Herdr, Programs, ReadinessTiming, RoomChannel,
+    RoomFloor, SystemdUnits, TalkListener, TalkProcess,
 };
 use avatar_assets::Asset;
 
@@ -30,6 +30,10 @@ fn floor(directory: &Path) -> RoomFloor {
     RoomFloor::new(directory, process, characters)
 }
 
+fn channel(directory: &Path) -> RoomChannel {
+    RoomChannel::new(directory, Herdr::new(Programs::on_path()))
+}
+
 impl<Booted, Listening> TalkBoundaries<Booted, Listening> {
     pub(crate) fn with_parts(directory: PathBuf, booted: Booted, listening: Listening) -> Self {
         Self {
@@ -37,7 +41,7 @@ impl<Booted, Listening> TalkBoundaries<Booted, Listening> {
             units: booted,
             listener: listening,
             floor: floor(&directory),
-            channel: RoomChannel::new(&directory),
+            channel: channel(&directory),
             lock: FlockConsumerLock::new(directory),
             process: TalkProcess::new(Programs::on_path()),
             pane: None,

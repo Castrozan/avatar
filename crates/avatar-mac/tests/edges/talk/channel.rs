@@ -28,3 +28,15 @@ fn joining_the_channel_adds_this_pane_once() -> TestResult {
     assert_eq!(room.leave_the_channel()?, 0);
     Ok(())
 }
+
+#[test]
+fn a_session_outside_any_pane_leaves_nobody_behind_so_its_close_ends_the_conversation() -> TestResult
+{
+    let directory = tempfile::tempdir()?;
+    let mut fake = Fake::default();
+    fake.members.insert("p1".to_owned(), 0);
+    fake.members.insert("p2".to_owned(), 0);
+    let mut room = room_with(directory.path(), fake)?;
+    assert_eq!(room.leave_the_channel()?, 0);
+    Ok(())
+}

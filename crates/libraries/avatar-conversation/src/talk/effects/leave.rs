@@ -6,7 +6,8 @@ use crate::talk::effects::report_lines::{floor_returned_line, left_line};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::Boundaries;
 use crate::talk::state::addressee::holder_other_than;
-use crate::talk::state::channel::{last_heard, leave_channel, member_of};
+use crate::talk::state::channel::{last_heard, leave_channel};
+use crate::talk::state::this_pane;
 
 fn hand_off_the_floor(
     boundary: &mut impl Boundaries,
@@ -35,8 +36,11 @@ fn leave_and_hand_off(
 }
 
 pub fn leave_the_channel(boundary: &mut impl Boundaries) -> Result<usize, TalkFailure> {
+    let Some(member) = this_pane(boundary) else {
+        return Ok(0);
+    };
     let heard = last_heard(boundary)?;
-    leave_and_hand_off(boundary, &member_of(boundary), heard)
+    leave_and_hand_off(boundary, &member, heard)
 }
 
 pub(super) fn leave_the_conversation(

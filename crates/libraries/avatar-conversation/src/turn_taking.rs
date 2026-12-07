@@ -10,6 +10,7 @@ pub enum WithheldReason {
     Queued,
     Speaking,
     Unheard,
+    Floor,
 }
 
 impl WithheldReason {
@@ -19,6 +20,7 @@ impl WithheldReason {
             Self::Queued => "queued",
             Self::Speaking => "speaking",
             Self::Unheard => "unheard",
+            Self::Floor => "floor",
         }
     }
 }

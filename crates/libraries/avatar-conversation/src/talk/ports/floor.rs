@@ -13,3 +13,13 @@ pub trait Floor {
     fn release_the_room(&mut self) -> Result<(), TalkFailure>;
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure>;
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoomClaim {
+    Granted,
+    HeldBy(String),
+}
+
+pub trait RoomClaims {
+    fn claim_the_room(&mut self, pane: &str) -> Result<RoomClaim, TalkFailure>;
+}

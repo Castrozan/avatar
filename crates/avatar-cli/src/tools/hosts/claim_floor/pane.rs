@@ -2,7 +2,8 @@ use std::io;
 use std::path::Path;
 use std::process::ExitCode;
 
-use avatar_floor::floor::{FloorBoundaries, Session, claim};
+use avatar_conversation::talk::ports::RoomClaim;
+use avatar_floor::floor::{FloorBoundaries, Session, claim, may_speak};
 use avatar_wake::floor_cli::pane_claim_outcome;
 
 use super::conclude;
@@ -60,6 +61,12 @@ fn servant_of_pane(pane: &str) -> Option<String> {
         .into_iter()
         .find(|session| session.pane == pane)
         .map(|session| session.servant)
+}
+
+pub(crate) fn claim_the_room(directory: &Path, pane: &str) -> io::Result<RoomClaim> {
+    let holder = claim(directory, pane, &LocalFloor::on_this_machine())?;
+    let other = holder.filter(|held| !may_speak(Some(held), pane));
+    Ok(other.map_or(RoomClaim::Granted, |held| RoomClaim::HeldBy(held.servant)))
 }
 
 fn claim_for(directory: &Path, pane: &str) -> io::Result<ExitCode> {

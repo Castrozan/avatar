@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+avatar-floor = { version = "0.1.0", path = "../libraries/avatar-floor" }
 avatar-transcript = { version = "0.1.0", path = "../libraries/avatar-transcript" }
 clap.workspace = true
 futures-util.workspace = true

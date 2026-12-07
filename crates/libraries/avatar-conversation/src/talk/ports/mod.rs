@@ -11,7 +11,7 @@ mod units;
 pub use activity::{ActivityLog, ConsumerLock};
 pub use channel::Channel;
 pub use files::Files;
-pub use floor::{AgentPane, Floor};
+pub use floor::{AgentPane, Floor, RoomClaim, RoomClaims};
 pub use listener::{ListenerSession, ListeningRequest};
 pub use process::{Invocation, ProcessFailure, ProcessOutput, Subprocess};
 pub use system::{Clock, Console, Environment};
@@ -29,6 +29,7 @@ pub trait Boundaries:
     + ActivityLog
     + ConsumerLock
     + Channel
+    + RoomClaims
 {
 }
 
@@ -44,5 +45,6 @@ impl<Candidate> Boundaries for Candidate where
         + ActivityLog
         + ConsumerLock
         + Channel
+        + RoomClaims
 {
 }

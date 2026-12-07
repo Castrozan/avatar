@@ -1,8 +1,9 @@
 use crate::talk::effects::report_lines::withheld_line;
 use crate::talk::failure::TalkFailure;
 use crate::talk::hearing::{POLL_SECONDS, read_since};
-use crate::talk::ports::{Boundaries, Clock, Files};
+use crate::talk::ports::{Boundaries, Clock, Environment, Files, RoomClaim, RoomClaims};
 use crate::talk::state::channel::last_heard;
+use crate::talk::state::this_pane;
 use crate::turn_taking::{WithheldReason, queued_behind_a_stopped_reply};
 
 const STOPPED_REPLY_FILE: &str = "stopped-reply";
@@ -37,9 +38,20 @@ fn unheard_words(boundary: &mut impl Boundaries) -> Result<bool, TalkFailure> {
     Ok(!read_since(boundary, heard)?.is_empty())
 }
 
+fn held_by_another(boundary: &mut (impl RoomClaims + Environment)) -> Result<bool, TalkFailure> {
+    let Some(pane) = this_pane(boundary).filter(|pane| !pane.is_empty()) else {
+        return Ok(false);
+    };
+    let claim = boundary.claim_the_room(&pane)?;
+    Ok(matches!(claim, RoomClaim::HeldBy(_)))
+}
+
 pub(super) fn withheld_reason(
     boundary: &mut impl Boundaries,
 ) -> Result<Option<WithheldReason>, TalkFailure> {
+    if held_by_another(boundary)? {
+        return Ok(Some(WithheldReason::Floor));
+    }
     if queued(boundary) {
         return Ok(Some(WithheldReason::Queued));
     }
@@ -54,6 +66,8 @@ pub(super) fn remember_stopped_reply(files: &mut impl Files) {
 }
 
 pub(super) fn withhold(files: &mut impl Files, reason: WithheldReason) -> String {
-    remember_stopped_reply(files);
+    if reason != WithheldReason::Floor {
+        remember_stopped_reply(files);
+    }
     withheld_line(reason)
 }

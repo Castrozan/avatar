@@ -27,16 +27,23 @@ impl FlockConsumerLock {
     }
 }
 
-fn safe_letter(letter: char) -> char {
-    if letter.is_ascii_alphanumeric() || letter == '-' {
-        return letter;
+fn encoded(byte: u8) -> String {
+    if byte.is_ascii_alphanumeric() || byte == b'-' {
+        return char::from(byte).to_string();
     }
-    '_'
+    format!("_{byte:02x}")
 }
 
 fn lock_file_name(member: &str) -> String {
-    let safe: String = member.chars().map(safe_letter).collect();
-    format!("{LOCK_PREFIX}{safe}{LOCK_SUFFIX}")
+    let name: String = member.bytes().map(encoded).collect();
+    format!("{LOCK_PREFIX}{name}{LOCK_SUFFIX}")
+}
+
+pub(super) fn is_held(directory: &Path, member: &str) -> bool {
+    let Ok(file) = File::open(directory.join(lock_file_name(member))) else {
+        return false;
+    };
+    matches!(file.try_lock(), Err(TryLockError::WouldBlock))
 }
 
 fn open_lock_file(directory: &Path, member: &str) -> io::Result<File> {

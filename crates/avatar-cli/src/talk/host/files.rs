@@ -20,6 +20,10 @@ impl RuntimeFiles {
         }
     }
 
+    pub(crate) fn directory(&self) -> &Path {
+        &self.directory
+    }
+
     fn open_for_writing(&self, name: &str, truncate: bool) -> io::Result<File> {
         create_directory(&self.directory)?;
         let mut options = OpenOptions::new();

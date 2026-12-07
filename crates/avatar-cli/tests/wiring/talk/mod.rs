@@ -6,6 +6,8 @@ use super::{Machine, TestResult, text};
 
 mod channel;
 mod follower;
+mod members;
+mod speaking;
 
 const INACTIVE_UNITS: &str = "exit 3";
 

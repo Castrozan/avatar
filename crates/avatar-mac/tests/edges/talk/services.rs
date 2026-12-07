@@ -1,7 +1,7 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
     ActivityLog, Channel, ConsumerLock, Floor, Invocation, ListenerSession, ListeningRequest,
-    ProcessFailure, ProcessOutput, Readiness, Subprocess, Units,
+    ProcessFailure, ProcessOutput, Readiness, RoomClaim, RoomClaims, Subprocess, Units,
 };
 use avatar_floor::channel::AddressedTo;
 use avatar_listening::conversation_addressee::Addressee;
@@ -68,6 +68,12 @@ impl Floor for Fake {
 
     fn hand_to_remote_agent(&mut self, _agent: &AgentPane) -> Result<bool, TalkFailure> {
         Ok(false)
+    }
+}
+
+impl RoomClaims for Fake {
+    fn claim_the_room(&mut self, _pane: &str) -> Result<RoomClaim, TalkFailure> {
+        Ok(RoomClaim::Granted)
     }
 }
 
