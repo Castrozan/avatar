@@ -1,4 +1,5 @@
 mod activity;
+mod channel;
 pub mod exec;
 mod files;
 mod floor;
@@ -8,6 +9,7 @@ mod system;
 mod units;
 
 pub use activity::{ActivityLog, ConsumerLock};
+pub use channel::Channel;
 pub use files::Files;
 pub use floor::{AgentPane, Floor};
 pub use listener::{ListenerSession, ListeningRequest};
@@ -26,6 +28,7 @@ pub trait Boundaries:
     + Floor
     + ActivityLog
     + ConsumerLock
+    + Channel
 {
 }
 
@@ -40,5 +43,6 @@ impl<Candidate> Boundaries for Candidate where
         + Floor
         + ActivityLog
         + ConsumerLock
+        + Channel
 {
 }

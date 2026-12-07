@@ -61,9 +61,8 @@ fn numbered_text(index: usize, text: &Value) -> Result<HeardEntry, Failure> {
 fn check_still_listening(case: &Value) -> TestResult {
     let input = &case["input"];
     let open = input["open"].as_bool().ok_or("open")?;
-    let addressed = input["addressed"].as_bool().ok_or("addressed")?;
-    let actual = match still_listening(open, addressed) {
-        Ok(listening) => json!(listening),
+    let actual = match still_listening(open) {
+        Ok(()) => json!(true),
         Err(_) => json!("closed"),
     };
     assert_eq!(actual, case["expected"], "{case}");

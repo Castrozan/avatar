@@ -19,10 +19,20 @@ fn a_second_consumer_is_refused_until_the_first_releases() -> TestResult {
     let directory = tempfile::tempdir()?;
     let mut first = FlockConsumerLock::new(directory.path());
     let mut second = FlockConsumerLock::new(directory.path());
-    assert!(first.acquire().is_ok());
-    assert_eq!(message_of(second.acquire().err()), BUSY);
+    assert!(first.acquire("wW:pPT").is_ok());
+    assert_eq!(message_of(second.acquire("wW:pPT").err()), BUSY);
     first.release();
-    assert!(second.acquire().is_ok());
+    assert!(second.acquire("wW:pPT").is_ok());
+    Ok(())
+}
+
+#[test]
+fn two_members_listen_at_the_same_time() -> TestResult {
+    let directory = tempfile::tempdir()?;
+    let mut first = FlockConsumerLock::new(directory.path());
+    let mut second = FlockConsumerLock::new(directory.path());
+    assert!(first.acquire("wW:pPT").is_ok());
+    assert!(second.acquire("wW:pQZ").is_ok());
     Ok(())
 }
 
@@ -30,8 +40,8 @@ fn a_second_consumer_is_refused_until_the_first_releases() -> TestResult {
 fn the_lock_file_is_private_and_created_on_demand() -> TestResult {
     let directory = tempfile::tempdir()?;
     let state = directory.path().join("runtime");
-    assert!(FlockConsumerLock::new(&state).acquire().is_ok());
-    assert_eq!(mode(&state.join("heard.lock"))?, 0o600);
+    assert!(FlockConsumerLock::new(&state).acquire("wW:pPT").is_ok());
+    assert_eq!(mode(&state.join("heard-wW_pPT.lock"))?, 0o600);
     assert_eq!(mode(&state)?, 0o700);
     Ok(())
 }

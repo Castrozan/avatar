@@ -14,10 +14,11 @@ mod configuration;
 
 pub(crate) const SYSTEMCTL: &str = "echo \"$@\" >> \"$0.log\"; case \"$*\" in \"--user is-active --quiet avatar-live.service\") exit 0;; \"--user is-active\"*) exit 3;; esac";
 const CALLS: &str = "--user is-active --quiet avatar-listener.service\n--user is-active --quiet avatar-live.service\n--user stop avatar-live.service\n--user start avatar-listener.service\n";
-const RECORDS: [&str; 5] = [
+const RECORDS: [&str; 6] = [
     "transcript.jsonl",
     "embeddings.jsonl",
-    "heard",
+    "members.json",
+    "addressed.jsonl",
     "spoken",
     "keep",
 ];
@@ -70,6 +71,7 @@ fn only_the_session_records_are_erased() -> TestResult {
         .iter()
         .try_for_each(|name| fs::write(state.path().join(name), "old"))?;
     assert_eq!(begin(&tools, state.path(), ListenerPurpose::Meeting), None);
-    assert_eq!(remaining(state.path()), [false, false, false, false, true]);
+    let erased = [false, false, false, false, false, true];
+    assert_eq!(remaining(state.path()), erased);
     Ok(())
 }

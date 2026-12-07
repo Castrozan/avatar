@@ -4,6 +4,7 @@ use avatar_adapters::clock::wall_seconds;
 use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::{Addressee, current};
+use avatar_floor::channel::{AddressedTo, note};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_addressee::Addressee as StoredAddressee;
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
@@ -76,5 +77,9 @@ impl ConversationSeat for Machine {
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {
         let handed = self.talk().give_the_room_to(&stored_of(addressee));
         handed.map_err(|failure| BoundaryFailure::Unavailable(failure.to_string()))
+    }
+
+    fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()> {
+        note(&self.directory, sequence, to).map_err(|error| unavailable(&error))
     }
 }

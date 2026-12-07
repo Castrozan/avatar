@@ -3,7 +3,7 @@ use avatar_listening::conversation_state::ConversationPhase;
 use super::report_lines::status_line;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::{Boundaries, Files, Units};
-use crate::talk::state::heard::last_heard;
+use crate::talk::state::channel::last_heard;
 use crate::talk::state::phase::phase;
 use crate::talk::state::seat::{configured, seat_name};
 

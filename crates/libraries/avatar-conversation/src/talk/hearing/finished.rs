@@ -1,8 +1,8 @@
 use super::watch::ListeningWatch;
 use super::{POLL_SECONDS, read_since};
 use crate::talk::failure::TalkFailure;
-use crate::talk::ports::{Clock, Files, Units};
-use crate::talk::state::heard::last_heard;
+use crate::talk::ports::Boundaries;
+use crate::talk::state::channel::last_heard;
 use crate::utterances::{HeardEntry, SpeechSettling, ThrottledCheck};
 
 const OPEN_CHECK_SECONDS: f64 = 1.0;
@@ -24,11 +24,7 @@ impl FinishedSpeech {
         }
     }
 
-    fn continues(
-        &mut self,
-        boundary: &mut (impl Units + Files + Clock),
-        watch: &mut ListeningWatch,
-    ) -> bool {
+    fn continues(&mut self, boundary: &mut impl Boundaries, watch: &mut ListeningWatch) -> bool {
         let now = boundary.monotonic();
         now < self.limit
             && self
@@ -36,7 +32,7 @@ impl FinishedSpeech {
                 .passes(boundary.monotonic(), || watch.still_open(boundary))
     }
 
-    fn settled(&mut self, boundary: &mut (impl Files + Clock)) -> Result<bool, TalkFailure> {
+    fn settled(&mut self, boundary: &mut impl Boundaries) -> Result<bool, TalkFailure> {
         let heard = last_heard(boundary)?;
         self.settling
             .refresh(read_since(boundary, heard)?, boundary.monotonic());
@@ -46,7 +42,7 @@ impl FinishedSpeech {
 }
 
 pub(super) fn wait_for_finished_speech(
-    boundary: &mut (impl Units + Files + Clock),
+    boundary: &mut impl Boundaries,
     entries: Vec<HeardEntry>,
     watch: &mut ListeningWatch,
 ) -> Result<Vec<HeardEntry>, TalkFailure> {

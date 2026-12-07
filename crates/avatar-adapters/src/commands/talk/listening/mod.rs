@@ -17,7 +17,13 @@ use super::units::SystemdUnits;
 mod configuration;
 
 const CONFIGURATION_FILE: &str = "listener.json";
-const SESSION_RECORDS: [&str; 4] = ["transcript.jsonl", "embeddings.jsonl", "heard", "spoken"];
+const SESSION_RECORDS: [&str; 5] = [
+    "transcript.jsonl",
+    "embeddings.jsonl",
+    "members.json",
+    "addressed.jsonl",
+    "spoken",
+];
 const SYSTEMCTL_SECONDS: f64 = 120.0;
 const DIRECTORY_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;

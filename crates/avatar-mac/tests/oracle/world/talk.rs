@@ -66,8 +66,8 @@ impl Reports for World {
         self.log.push(json!(["print_status", is_open, live, seat]));
     }
 
-    fn print_room_held_by(&mut self, servant: &str) {
-        self.log.push(json!(["print_room_held_by", servant]));
+    fn print_left(&mut self) {
+        self.log.push(json!(["print_left"]));
     }
 
     fn print_closed(&mut self) {
@@ -99,8 +99,16 @@ impl RoomCommands for World {
         Ok(())
     }
 
-    fn holder_other_than(&mut self, pane: Option<&str>) -> Option<String> {
-        self.log.push(json!(["holder_other_than", pane]));
-        text(&self.config["holder"])
+    fn join_the_channel(&mut self) -> Result<(), Failure> {
+        self.log.push(json!(["join_the_channel"]));
+        Ok(())
+    }
+
+    fn leave_the_channel(&mut self) -> Result<usize, Failure> {
+        self.log.push(json!(["leave_the_channel"]));
+        let remaining = self.config["remaining_members"]
+            .as_u64()
+            .unwrap_or_default();
+        Ok(usize::try_from(remaining).unwrap_or_default())
     }
 }

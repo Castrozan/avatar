@@ -56,6 +56,11 @@ pub fn room_held_by_line(servant: &str) -> String {
 }
 
 #[must_use]
+pub fn left_line() -> String {
+    line(vec![("open", Json::Bool(true)), ("left", Json::Bool(true))])
+}
+
+#[must_use]
 pub fn floor_returned_line(servant: &str) -> String {
     line(vec![
         ("open", Json::Bool(true)),

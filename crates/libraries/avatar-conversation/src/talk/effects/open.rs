@@ -8,6 +8,7 @@ use crate::talk::cli::arguments::OpenArguments;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::{Boundaries, ListeningRequest, Readiness, Units};
 use crate::talk::state::CONVERSATION_TARGET;
+use crate::talk::state::channel::join_channel;
 use crate::talk::state::seat::{microphone_source, seat_name};
 use crate::talk::surfaces::discord;
 use crate::talk::surfaces::seat_preparation::prepare;
@@ -41,7 +42,8 @@ fn start_conversation(
         purpose: ListenerPurpose::Conversation,
         human_source: microphone_source(seat).to_owned(),
         settings: conversation_settings(open, seat),
-    })
+    })?;
+    join_channel(boundary)
 }
 
 pub fn open_conversation(
@@ -68,5 +70,6 @@ pub fn keep_conversation_open(
     open: &OpenArguments,
 ) -> Result<(), TalkFailure> {
     show_chosen_character(boundary, open)?;
+    join_channel(boundary)?;
     status(boundary)
 }

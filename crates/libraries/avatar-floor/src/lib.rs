@@ -1,4 +1,5 @@
 pub mod addressee;
+pub mod channel;
 pub mod claim;
 pub mod floor;
 pub mod protocol;

@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use avatar_adapters::commands::{
-    Endpoints, FlockConsumerLock, HealthProbe, Programs, ReadinessTiming, RoomFloor, SystemdUnits,
-    TalkListener, TalkProcess,
+    Endpoints, FlockConsumerLock, HealthProbe, Programs, ReadinessTiming, RoomChannel, RoomFloor,
+    SystemdUnits, TalkListener, TalkProcess,
 };
 use avatar_assets::Asset;
 
@@ -15,6 +15,8 @@ pub(crate) struct TalkBoundaries<Booted = SystemdUnits, Listening = TalkListener
     pub(super) listener: Listening,
     pub(super) floor: RoomFloor,
     pub(super) lock: FlockConsumerLock,
+    pub(super) channel: RoomChannel,
+    pub(super) pane: Option<String>,
 }
 
 fn units(process: &TalkProcess) -> SystemdUnits {
@@ -22,22 +24,29 @@ fn units(process: &TalkProcess) -> SystemdUnits {
     SystemdUnits::new(process.clone(), health, ReadinessTiming::default())
 }
 
-fn floor(directory: &Path, process: &TalkProcess) -> RoomFloor {
+fn floor(directory: &Path) -> RoomFloor {
+    let process = TalkProcess::new(Programs::on_path());
     let characters = avatar_assets::resolve(Asset::ServantCharacters).ok();
-    RoomFloor::new(directory, process.clone(), characters)
+    RoomFloor::new(directory, process, characters)
 }
 
 impl<Booted, Listening> TalkBoundaries<Booted, Listening> {
     pub(crate) fn with_parts(directory: PathBuf, booted: Booted, listening: Listening) -> Self {
-        let process = TalkProcess::new(Programs::on_path());
         Self {
             files: RuntimeFiles::new(&directory),
             units: booted,
             listener: listening,
-            floor: floor(&directory, &process),
+            floor: floor(&directory),
+            channel: RoomChannel::new(&directory),
             lock: FlockConsumerLock::new(directory),
-            process,
+            process: TalkProcess::new(Programs::on_path()),
+            pane: None,
         }
+    }
+
+    pub(crate) fn speaking_as(mut self, pane: String) -> Self {
+        self.pane = Some(pane);
+        self
     }
 }
 

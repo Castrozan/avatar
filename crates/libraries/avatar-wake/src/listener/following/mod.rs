@@ -13,8 +13,10 @@ use crate::arbitration::holder_presence::HolderAbsence;
 
 mod closing;
 mod delivery;
+mod label;
 
 use delivery::{conversation_entry, hand_and_deliver};
+use label::note_the_addressee;
 
 pub(super) const MEETING_SOURCE: &str = "meeting";
 
@@ -102,6 +104,7 @@ fn decide_whom_it_addresses(
     let found = with_addressing(listener, boundaries, |addressing, _| {
         addressing.conversation_match(&entry)
     });
+    note_the_addressee(boundaries, &turn, found.as_ref())?;
     let Some(matched) = found else { return Ok(()) };
     hand_and_deliver(listener.dry_run, boundaries, (&matched, &turn))
 }

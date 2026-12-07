@@ -42,15 +42,15 @@ holds a voice conversation on that Mac alone, described under [conversation on a
 
 | Command | Result |
 | --- | --- |
-| `avatar open [--language CODE] [--character NAME] [--seat room\|remote]` | Opens the microphone with no renderer or window running; repeating it keeps the conversation |
+| `avatar open [--language CODE] [--character NAME] [--seat room\|remote]` | Opens the microphone with no renderer or window running; repeating it from another session joins the conversation |
 | `avatar open --live [--character NAME]` | Opens the conversation on the live duplex voice instead of the local listener and ElevenLabs |
 | `avatar ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
 | `avatar hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
-| `avatar follow` | Prints each utterance as a line, for harnesses with a background watcher; only one of `follow`, `hear` and `ask` listens at a time |
+| `avatar follow` | Prints each utterance as a line, for harnesses with a background watcher; each joined session hears every line, and only one of `follow`, `hear` and `ask` listens at a time per session |
 | `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply |
 | `avatar status` | Reports whether a conversation is open |
 | `avatar show` / `hide` | Starts the renderer and brings its window to the current workspace once it renders, failing after 45 seconds; `hide` closes it, or only tucks it away while a meeting holds it |
-| `avatar close` | Hides or stops the avatar and closes the microphone; a running meeting keeps its services and a meeting transcription keeps running |
+| `avatar close` | Leaves the conversation; when the last session leaves it hides or stops the avatar and closes the microphone, and a running meeting keeps its services and a meeting transcription keeps running |
 
 `avatar-conversation.target` owns the control server and `avatar-room-microphone`. `show` starts `avatar-window.target`,
 part of the conversation and bound to `avatar-browser`, the one renderer window whether or not the virtual camera is
@@ -266,11 +266,16 @@ chise does.
 
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the
-avatar runtime directory names the session now addressed, its `avatar follow` starts after the words that named it,
-and the previous session's `follow` prints that the room turned and exits. Only lines from the room's own microphone
-prompt a session; a voice from a meeting moves the room without prompting anyone. A session the room turned away
-from cannot end it: its `avatar close` leaves the conversation open and names the holder, while a close from
-outside any pane still ends it. The wake judges a turn once it ends:
+avatar runtime directory names the session now addressed and gives it the floor. The conversation is a channel:
+`members.json` there holds one cursor per joined session, `avatar open` from a session joins it at the latest line,
+and every joined session's `avatar follow` prints every later line at the same time, as `[voice] [to: NAME] TEXT`.
+`addressed.jsonl` records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`;
+a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac
+wake records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
+`avatar close` from a session only leaves: the floor goes to the default holder or is freed, and the conversation ends
+when the last session leaves. A session that dies without closing stays in `members.json` until the conversation ends.
+Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without prompting
+anyone. The wake judges a turn once it ends:
 at a line Smart Turn marks finished, or, after an unfinished line, once the same 2.5 seconds that hold the reply pass
 with no newer line and no speech in progress, so a sentence left unfinished before silence is still judged, once. A Mac
 following chise's conversation leaves that quiet ending to chise's wake, which sees the listener's speech marker.

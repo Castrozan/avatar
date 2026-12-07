@@ -65,14 +65,14 @@ pub(super) fn open_conversation(
         end_conversation(room)?;
         return Err(failure);
     }
+    room.join_the_channel()?;
     status(room);
     Ok(())
 }
 
 pub(super) fn close_conversation(room: &mut impl MacTalkRoom) -> Result<(), Failure> {
-    let pane = room.this_pane();
-    if let Some(servant) = room.holder_other_than(pane.as_deref()) {
-        room.print_room_held_by(&servant);
+    if room.leave_the_channel()? > 0 {
+        room.print_left();
         return Ok(());
     }
     end_conversation(room)?;

@@ -23,10 +23,10 @@ fn check_names(checks: &[Readiness]) -> Vec<&'static str> {
     checks.iter().map(|check| check.name()).collect()
 }
 
-fn acquire_consumer(world: &mut World) -> Result<(), TalkFailure> {
+fn acquire_consumer(world: &mut World, member: &str) -> Result<(), TalkFailure> {
     let busy = world.scenario_field("consumer_busy") == &Value::Bool(true);
     if !busy {
-        world.stamp(json!({"call": "consumer", "event": "acquire"}));
+        world.stamp(json!({"call": "consumer", "event": "acquire", "member": member}));
     }
     busy.then(|| TalkFailure::new(BUSY_MESSAGE))
         .map_or(Ok(()), Err)
@@ -82,6 +82,11 @@ impl Floor for World {
         self.scripted("calls", "give_the_room_to").map(|_| ())
     }
 
+    fn release_the_room(&mut self) -> Result<(), TalkFailure> {
+        self.stamp(json!({"call": "release_the_room"}));
+        self.scripted("calls", "release_the_room").map(|_| ())
+    }
+
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
         self.stamp(json!({"call": "hand_to_remote_agent", "host": agent.host, "pane": agent.pane}));
         self.scripted("calls", "hand_to_remote_agent").map(|_| true)
@@ -99,8 +104,8 @@ impl ActivityLog for World {
 }
 
 impl ConsumerLock for World {
-    fn acquire(&mut self) -> Result<(), TalkFailure> {
-        acquire_consumer(self)
+    fn acquire(&mut self, member: &str) -> Result<(), TalkFailure> {
+        acquire_consumer(self, member)
     }
 
     fn release(&mut self) {

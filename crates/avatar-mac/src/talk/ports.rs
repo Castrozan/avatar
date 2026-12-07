@@ -15,7 +15,7 @@ pub trait SeatProbe {
 
 pub trait Reports {
     fn print_status(&mut self, is_open: bool, live: bool, seat: Option<&str>);
-    fn print_room_held_by(&mut self, servant: &str);
+    fn print_left(&mut self);
     fn print_closed(&mut self);
 }
 
@@ -23,7 +23,8 @@ pub trait RoomCommands {
     fn parse_request(&mut self, arguments: &[String]) -> Result<TalkRequest, Failure>;
     fn hear(&mut self, request: &TalkRequest) -> Result<(), Failure>;
     fn follow(&mut self, request: &TalkRequest) -> Result<(), Failure>;
-    fn holder_other_than(&mut self, pane: Option<&str>) -> Option<String>;
+    fn join_the_channel(&mut self) -> Result<(), Failure>;
+    fn leave_the_channel(&mut self) -> Result<usize, Failure>;
 }
 
 pub trait HostTalk {

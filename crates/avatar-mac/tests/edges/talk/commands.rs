@@ -9,7 +9,6 @@ use super::{room_with, strings};
 use crate::fakes::TestResult;
 
 const TRANSCRIPT: &str = "{\"sequence\": 1, \"text\": \"hello there\", \"turn_finished\": true}\n";
-const HOLDER: &str = r#"{"pane": "p1", "servant": "Mara", "heard_through": 0}"#;
 
 pub(super) fn parsed(words: &[&str]) -> Result<TalkRequest, Box<dyn Error>> {
     let directory = tempfile::tempdir()?;
@@ -65,10 +64,14 @@ fn an_unknown_option_fails_with_the_usage_message() {
 #[test]
 fn hearing_prints_the_next_utterance_of_an_open_conversation() -> TestResult {
     let directory = tempfile::tempdir()?;
-    let mut room = room_with(directory.path(), open_conversation(TRANSCRIPT))?;
+    let mut fake = open_conversation(TRANSCRIPT);
+    fake.environment
+        .insert("HERDR_PANE_ID".to_owned(), "p1".to_owned());
+    fake.members.insert("p1".to_owned(), 0);
+    let mut room = room_with(directory.path(), fake)?;
     let request = room.parse_request(&strings(&["hear", "--wait", "1"]))?;
     room.hear(&request)?;
-    assert_eq!(room.talk.out, "[voice] hello there\n");
+    assert_eq!(room.talk.out, "[voice] [to: unknown] hello there\n");
     Ok(())
 }
 
@@ -82,17 +85,5 @@ fn hearing_in_a_closed_conversation_fails_as_closed() -> TestResult {
         failure.map(|found| found.kind),
         Some(FailureKind::ConversationClosed)
     );
-    Ok(())
-}
-
-#[test]
-fn the_holder_other_than_this_pane_is_named_by_its_servant() -> TestResult {
-    let directory = tempfile::tempdir()?;
-    let mut fake = Fake::default();
-    fake.files
-        .insert("addressee.json".to_owned(), HOLDER.to_owned());
-    let mut room = room_with(directory.path(), fake)?;
-    assert_eq!(room.holder_other_than(Some("p2")), Some("Mara".to_owned()));
-    assert_eq!(room.holder_other_than(Some("p1")), None);
     Ok(())
 }

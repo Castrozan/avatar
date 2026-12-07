@@ -4,6 +4,9 @@ use serde_json::Value;
 
 use super::{Machine, TestResult, text};
 
+mod channel;
+mod follower;
+
 const INACTIVE_UNITS: &str = "exit 3";
 
 fn idle_machine() -> Result<Machine, Box<dyn std::error::Error>> {

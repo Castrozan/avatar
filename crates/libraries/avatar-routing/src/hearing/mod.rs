@@ -1,3 +1,4 @@
+pub mod everyone;
 pub mod japanese_similarity;
 pub mod name_hearing;
 pub mod name_similarity;

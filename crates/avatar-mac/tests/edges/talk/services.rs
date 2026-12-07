@@ -1,8 +1,9 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    ActivityLog, ConsumerLock, Floor, Invocation, ListenerSession, ListeningRequest,
+    ActivityLog, Channel, ConsumerLock, Floor, Invocation, ListenerSession, ListeningRequest,
     ProcessFailure, ProcessOutput, Readiness, Subprocess, Units,
 };
+use avatar_floor::channel::AddressedTo;
 use avatar_listening::conversation_addressee::Addressee;
 use serde_json::{Map, Value};
 
@@ -61,6 +62,10 @@ impl Floor for Fake {
         Ok(())
     }
 
+    fn release_the_room(&mut self) -> Result<(), TalkFailure> {
+        Ok(())
+    }
+
     fn hand_to_remote_agent(&mut self, _agent: &AgentPane) -> Result<bool, TalkFailure> {
         Ok(false)
     }
@@ -73,9 +78,33 @@ impl ActivityLog for Fake {
 }
 
 impl ConsumerLock for Fake {
-    fn acquire(&mut self) -> Result<(), TalkFailure> {
+    fn acquire(&mut self, _member: &str) -> Result<(), TalkFailure> {
         Ok(())
     }
 
     fn release(&mut self) {}
+}
+
+impl Channel for Fake {
+    fn join(&mut self, member: &str, cursor: u64) -> Result<u64, TalkFailure> {
+        Ok(*self.members.entry(member.to_owned()).or_insert(cursor))
+    }
+
+    fn cursor(&mut self, member: &str) -> Result<Option<u64>, TalkFailure> {
+        Ok(self.members.get(member).copied())
+    }
+
+    fn advance(&mut self, member: &str, sequence: u64) -> Result<(), TalkFailure> {
+        self.members.insert(member.to_owned(), sequence);
+        Ok(())
+    }
+
+    fn leave(&mut self, member: &str) -> Result<usize, TalkFailure> {
+        self.members.remove(member);
+        Ok(self.members.len())
+    }
+
+    fn addressed_to(&mut self, _sequence: u64) -> Result<Option<AddressedTo>, TalkFailure> {
+        Ok(None)
+    }
 }

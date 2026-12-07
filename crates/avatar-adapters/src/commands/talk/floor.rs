@@ -89,6 +89,10 @@ impl Floor for RoomFloor {
         hand_over(self, addressee)
     }
 
+    fn release_the_room(&mut self) -> Result<(), TalkFailure> {
+        self.store.forget().map_err(|error| failure_of(&error))
+    }
+
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
         hand_to_servant(self, agent)
     }

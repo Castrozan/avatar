@@ -1,4 +1,5 @@
 use avatar_floor::addressee::Addressee;
+use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_routing::names::session::Session;
 use serde_json::Value;
@@ -37,6 +38,7 @@ pub trait ConversationSeat {
     fn addressee(&self) -> Boundary<Option<Addressee>>;
     fn quiet_seconds(&self) -> f64;
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()>;
+    fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
 }
 
 pub trait Microphone {

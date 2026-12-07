@@ -2,6 +2,7 @@ use avatar_conversation::talk::ports::{
     ActivityLog, Clock, Console, Environment, Files, Invocation, ProcessFailure, ProcessOutput,
     Subprocess,
 };
+use avatar_conversation::talk::state::PANE_VARIABLE;
 use serde_json::{Map, Value};
 
 use super::boundaries::TalkBoundaries;
@@ -39,7 +40,10 @@ impl<Booted, Listening> Console for TalkBoundaries<Booted, Listening> {
 
 impl<Booted, Listening> Environment for TalkBoundaries<Booted, Listening> {
     fn variable(&self, name: &str) -> Option<String> {
-        ProcessEnvironment.variable(name)
+        match (&self.pane, name == PANE_VARIABLE) {
+            (Some(pane), true) => Some(pane.clone()),
+            _ => ProcessEnvironment.variable(name),
+        }
     }
 
     fn hostname(&self) -> String {

@@ -1,11 +1,10 @@
 use avatar_floor::quiet::Seat;
-use avatar_holder::default_holder::DefaultHolder;
 use avatar_listening::conversation_addressee::Addressee;
 use avatar_listening::conversation_state::ConversationPhase;
 
 use super::COMMAND_TIMEOUT_SECONDS;
-use crate::talk::effects::default_holder::{floor_returns_to, take_the_floor};
-use crate::talk::effects::report_lines::{closed_line, floor_returned_line, room_held_by_line};
+use crate::talk::effects::leave::leave_the_conversation;
+use crate::talk::effects::report_lines::{closed_line, room_held_by_line};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::{run_checked, run_unchecked};
 use crate::talk::ports::{Boundaries, Console, Files};
@@ -51,43 +50,23 @@ pub fn leave_meeting(console: &mut impl Console) -> Result<(), TalkFailure> {
 pub fn close_or_return_the_floor(boundary: &mut impl Boundaries) -> Result<(), TalkFailure> {
     let pane = this_pane(boundary);
     let phase = phase(boundary);
-    if let Some(holder) = other_holder(boundary, phase, pane.as_deref())? {
+    if let Some(holder) = live_holder_other_than(boundary, phase, pane.as_deref())? {
         boundary.print_out(&format!("{}\n", room_held_by_line(&holder.servant)));
         return Ok(());
     }
-    match returning_holder(boundary, phase, pane.as_deref())? {
-        Some(holder) => return_the_floor(boundary, &holder),
+    match pane.filter(|_| phase == ConversationPhase::Open) {
+        Some(member) => leave_the_conversation(boundary, &member),
         None => close_conversation(boundary),
     }
 }
 
-fn other_holder(
+fn live_holder_other_than(
     files: &mut impl Files,
     phase: ConversationPhase,
     pane: Option<&str>,
 ) -> Result<Option<Addressee>, TalkFailure> {
-    if matches!(phase, ConversationPhase::Open | ConversationPhase::Live) {
+    if phase == ConversationPhase::Live {
         return holder_other_than(files, pane);
     }
     Ok(None)
-}
-
-fn returning_holder(
-    files: &mut impl Files,
-    phase: ConversationPhase,
-    pane: Option<&str>,
-) -> Result<Option<DefaultHolder>, TalkFailure> {
-    if phase == ConversationPhase::Open {
-        return floor_returns_to(files, pane);
-    }
-    Ok(None)
-}
-
-fn return_the_floor(
-    boundary: &mut impl Boundaries,
-    holder: &DefaultHolder,
-) -> Result<(), TalkFailure> {
-    take_the_floor(boundary, holder)?;
-    boundary.print_out(&format!("{}\n", floor_returned_line(&holder.servant())));
-    Ok(())
 }

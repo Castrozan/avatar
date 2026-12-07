@@ -1,4 +1,5 @@
 mod boundaries;
+mod channel;
 mod files;
 mod process;
 mod script;
@@ -25,6 +26,7 @@ pub(super) struct World {
     now: f64,
     log: Vec<Value>,
     files: BTreeMap<String, FileState>,
+    members: BTreeMap<String, u64>,
     events: Vec<Value>,
     counters: HashMap<String, usize>,
     out: String,
@@ -40,6 +42,7 @@ impl World {
             ..Self::default()
         };
         world.load_initial_files();
+        world.load_initial_members();
         world
     }
 

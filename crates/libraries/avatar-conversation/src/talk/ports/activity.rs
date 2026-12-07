@@ -8,6 +8,6 @@ pub trait ActivityLog {
 }
 
 pub trait ConsumerLock {
-    fn acquire(&mut self) -> Result<(), TalkFailure>;
+    fn acquire(&mut self, member: &str) -> Result<(), TalkFailure>;
     fn release(&mut self);
 }

@@ -21,6 +21,7 @@ fn hear_scenario(texts: &[String]) -> Value {
     json!({
         "entry": "talk", "argv": ["hear", "--wait", "5"], "env": {"HERDR_PANE_ID": "wW:pPT"},
         "units": {TARGET: [[0, true]], LISTENER: [[0, true]]},
+        "members": {"wW:pPT": 0},
         "files": {"listener.json": "{\"purpose\": \"conversation\"}",
                   "transcript.jsonl": transcript_of(texts)},
     })
@@ -34,10 +35,10 @@ fn heard(texts: &[String]) -> Value {
     world.outcome(exit, None, &Value::Null)
 }
 
-fn written_cursor(outcome: &Value) -> Option<String> {
+fn advanced_cursor(outcome: &Value) -> Option<u64> {
     let entries = outcome["log"].as_array()?;
-    let write = entries.iter().find(|entry| entry["call"] == "write")?;
-    write["content"].as_str().map(str::to_owned)
+    let advance = entries.iter().find(|entry| entry["event"] == "advance")?;
+    advance["sequence"].as_u64()
 }
 
 proptest! {
@@ -47,9 +48,9 @@ proptest! {
     ) {
         let outcome = heard(&texts);
         prop_assert_eq!(outcome["exit"].as_i64(), Some(0));
-        let expected = format!("[voice] {}\n", texts.join(" "));
+        let expected = format!("[voice] [to: unknown] {}\n", texts.join(" "));
         prop_assert_eq!(outcome["stdout"].as_str(), Some(expected.as_str()));
-        prop_assert_eq!(written_cursor(&outcome), Some(texts.len().to_string()));
+        prop_assert_eq!(advanced_cursor(&outcome), Some(texts.len() as u64));
     }
 
     #[test]

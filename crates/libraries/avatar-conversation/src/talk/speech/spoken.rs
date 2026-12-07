@@ -4,7 +4,7 @@ use super::SPEECH_TIMEOUT_SECONDS;
 use super::turn::{remember_stopped_reply, withheld_reason, withhold};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::{check_status, run_unchecked};
-use crate::talk::ports::{ActivityLog, Clock, Environment, Files, Subprocess};
+use crate::talk::ports::{ActivityLog, Boundaries, Environment, Files, Subprocess};
 use crate::talk::state::this_pane;
 use crate::turn_taking::{WITHHELD_STATUS, WithheldReason, outcome_stops_reply};
 use crate::voice_turns::{acknowledgement, speech_moments};
@@ -96,7 +96,7 @@ fn withheld_speech(
 }
 
 pub fn spoken_in_turn(
-    boundary: &mut (impl Subprocess + ActivityLog + Environment + Files + Clock),
+    boundary: &mut impl Boundaries,
     argv: Vec<String>,
 ) -> Result<CompletedSpeech, TalkFailure> {
     let invoked = boundary.wall();

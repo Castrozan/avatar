@@ -1,31 +1,37 @@
 use std::ops::ControlFlow;
 
+use avatar_floor::channel::AddressedTo;
+
 use super::finished::wait_for_finished_speech;
+use super::label::addressee_of_line;
 use super::transcript::wait_since;
 use super::watch::ListeningWatch;
 use crate::talk::effects::CLOSED_MESSAGE;
 use crate::talk::failure::TalkFailure;
-use crate::talk::ports::{Clock, Files, Units};
-use crate::talk::state::heard::{last_heard, remember};
+use crate::talk::ports::Boundaries;
+use crate::talk::state::channel::{last_heard, remember};
 use crate::utterances::{HeardEntry, consumed_utterance, still_listening};
 
-fn listening(
-    boundary: &mut (impl Units + Files + Clock),
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeardLine {
+    pub text: String,
+    pub addressee: AddressedTo,
+}
+
+fn ensure_open(
+    boundary: &mut impl Boundaries,
     watch: &mut ListeningWatch,
-) -> Result<bool, TalkFailure> {
+) -> Result<(), TalkFailure> {
     let open = watch.still_open(boundary);
-    let addressed = watch.still_addressed(boundary)?;
-    still_listening(open, addressed).map_err(|_| TalkFailure::new(CLOSED_MESSAGE))
+    still_listening(open).map_err(|_| TalkFailure::new(CLOSED_MESSAGE))
 }
 
 fn first_entries_round(
-    boundary: &mut (impl Units + Files + Clock),
+    boundary: &mut impl Boundaries,
     deadline: f64,
     watch: &mut ListeningWatch,
 ) -> Result<ControlFlow<Vec<HeardEntry>>, TalkFailure> {
-    if !listening(boundary, watch)? {
-        return Ok(ControlFlow::Break(Vec::new()));
-    }
+    ensure_open(boundary, watch)?;
     let slice = (deadline - boundary.monotonic()).clamp(0.0, 1.0);
     let heard = last_heard(boundary)?;
     let entries = wait_since(boundary, heard, slice)?;
@@ -36,7 +42,7 @@ fn first_entries_round(
 }
 
 fn wait_for_first_entries(
-    boundary: &mut (impl Units + Files + Clock),
+    boundary: &mut impl Boundaries,
     wait_seconds: f64,
     watch: &mut ListeningWatch,
 ) -> Result<Vec<HeardEntry>, TalkFailure> {
@@ -48,22 +54,29 @@ fn wait_for_first_entries(
     Ok(flow.break_value().unwrap_or_default())
 }
 
-fn consume(boundary: &mut (impl Units + Files + Clock), entries: &[HeardEntry]) -> Option<String> {
-    let consumed = consumed_utterance(entries)?;
-    remember(boundary, consumed.last_sequence);
-    Some(consumed.text)
+fn consume(
+    boundary: &mut impl Boundaries,
+    entries: &[HeardEntry],
+) -> Result<Option<HeardLine>, TalkFailure> {
+    let Some(consumed) = consumed_utterance(entries) else {
+        return Ok(None);
+    };
+    let addressee = addressee_of_line(boundary, consumed.last_sequence)?;
+    let delivered_by_the_wake = last_heard(boundary)? >= consumed.last_sequence;
+    remember(boundary, consumed.last_sequence)?;
+    let text = consumed.text;
+    Ok((!delivered_by_the_wake).then_some(HeardLine { text, addressee }))
 }
 
 pub fn next_utterance(
-    boundary: &mut (impl Units + Files + Clock),
+    boundary: &mut impl Boundaries,
     wait_seconds: f64,
     watch: &mut ListeningWatch,
-) -> Result<Option<String>, TalkFailure> {
+) -> Result<Option<HeardLine>, TalkFailure> {
     let first = wait_for_first_entries(boundary, wait_seconds, watch)?;
     if first.is_empty() {
         return Ok(None);
     }
     let entries = wait_for_finished_speech(boundary, first, watch)?;
-    let addressed = watch.still_addressed(boundary)?;
-    Ok(addressed.then(|| consume(boundary, &entries)).flatten())
+    consume(boundary, &entries)
 }

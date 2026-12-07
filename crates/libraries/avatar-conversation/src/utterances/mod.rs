@@ -36,12 +36,9 @@ pub fn settle_seconds_after(turn_finished: bool) -> f64 {
     UNFINISHED_TURN_SETTLE_SECONDS
 }
 
-pub fn still_listening(
-    still_open: bool,
-    still_addressed: bool,
-) -> Result<bool, ConversationClosed> {
+pub fn still_listening(still_open: bool) -> Result<(), ConversationClosed> {
     if still_open {
-        return Ok(still_addressed);
+        return Ok(());
     }
     Err(ConversationClosed)
 }

@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 
 use avatar_floor::addressee::Addressee;
+use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_holder::floor_holder::ThrottledCheck;
 
@@ -67,5 +68,9 @@ impl ConversationSeat for MacConversation<'_> {
 
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {
         routing::hand_to(self, addressee)
+    }
+
+    fn note_addressee(&self, _sequence: u64, _to: &AddressedTo) -> Boundary<()> {
+        Ok(())
     }
 }

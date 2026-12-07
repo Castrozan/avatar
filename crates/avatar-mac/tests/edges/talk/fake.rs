@@ -7,6 +7,7 @@ const GRANTED: &str = r#"{"pane": "p1", "servant": "Mara", "heard_through": 0}"#
 #[derive(Default)]
 pub(crate) struct Fake {
     pub(crate) files: BTreeMap<String, String>,
+    pub(crate) members: BTreeMap<String, u64>,
     pub(crate) environment: BTreeMap<String, String>,
     pub(crate) active: BTreeSet<String>,
     pub(crate) outputs: BTreeMap<String, (i32, String)>,

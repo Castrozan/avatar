@@ -1,4 +1,5 @@
 use avatar_floor::addressee::Addressee;
+use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_wake::listener::{Boundary, ConversationSeat};
 
@@ -38,6 +39,10 @@ impl ConversationSeat for Here<'_> {
 
     fn hand_to(&self, _addressee: &Addressee) -> Boundary<()> {
         self.0.logged("here_hand");
+        Ok(())
+    }
+
+    fn note_addressee(&self, _sequence: u64, _to: &AddressedTo) -> Boundary<()> {
         Ok(())
     }
 }

@@ -6,7 +6,6 @@ use crate::talk::ports::exec::run_checked;
 use crate::talk::ports::{Boundaries, Files, Subprocess};
 use crate::talk::state::addressee::current;
 use crate::talk::state::configuration::read_configuration;
-use crate::talk::state::heard::last_heard;
 
 const SWITCH_TIMEOUT_SECONDS: f64 = 30.0;
 
@@ -41,8 +40,9 @@ pub fn show_character(process: &mut impl Subprocess, character: Option<&str>) {
 pub fn take_the_floor(
     boundary: &mut impl Boundaries,
     holder: &DefaultHolder,
+    heard: u64,
 ) -> Result<(), TalkFailure> {
-    let heard_through = i64::try_from(last_heard(boundary)?).unwrap_or(i64::MAX);
+    let heard_through = i64::try_from(heard).unwrap_or(i64::MAX);
     boundary.give_the_room_to(&Addressee {
         pane: holder.pane(),
         servant: holder.servant(),

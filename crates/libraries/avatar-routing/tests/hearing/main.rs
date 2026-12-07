@@ -1,4 +1,5 @@
 mod cu_spelling;
+mod everyone;
 mod greetings;
 mod japanese_names;
 mod japanese_names_table;

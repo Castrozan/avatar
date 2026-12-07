@@ -52,22 +52,27 @@ Every agent on every host runs the same commands; the avatar itself always runs 
 verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2) `avatar ask "TEXT"
 EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
 printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go
-now", which hands the room back to the wake. When `follow` reports that the room turned to another session, the user
-is talking to that session: stop replying.
+now". The conversation is a channel: `avatar open` while one is already open joins it, every joined session hears
+every line the user says, and `avatar close` leaves it. The conversation ends, and the room goes back to the wake,
+when the last session leaves or the user says goodbye. Each heard line says whom it was addressed to, as
+`[voice] [to: NAME] TEXT`, with `everyone` or `unknown` in place of a name: answer lines addressed to you or to
+everyone, and stay silent on a line addressed to another Servant.
 
 Talking over the avatar stops it by itself, so the reply still arrives. `avatar hear` keeps waiting without
 speaking, and `avatar say "TEXT" EMOTION` speaks without waiting. Leave the language unpinned, as the user chose:
 each line is detected on its own, so Portuguese, English and Japanese all work. A harness with a background output
-watcher runs `avatar follow` instead of repeated `hear`; it prints one line per utterance. While `follow` runs,
-speak with `say`: `ask` and `hear` refuse, because only one command listens at a time.
+watcher runs `avatar follow` instead of repeated `hear`; it prints one line per utterance and keeps running when the
+room turns to another session. While `follow` runs, speak with `say`: `ask` and `hear` refuse, because only one command
+listens at a time for a session. Other sessions follow the same room at the same time.
 
 The user wants no avatar window by default. Run `avatar show` only when seeing the avatar helps: it starts the
 window and waits a few seconds for it to render. Run `avatar hide` once it no longer helps. Closing the window ends
 only the picture; the conversation stays open until `avatar close`.
 
 A spoken request in the room is the user's go-ahead: carry it out without asking to confirm it, since a confirmation
-question makes the user switch the avatar off. Other agents share the same floor and transcript, so one agent holds the
-conversation at a time. Never leave a conversation open after it ends.
+question makes the user switch the avatar off. Every joined session hears the user, but only one speaks at a time:
+the floor passes to the Servant the room named last, stays with its holder through unnamed lines, and otherwise a
+`say` from another session is `withheld`. Joining never takes the floor. Never leave a conversation open after it ends.
 
 ### Speaking a turn
 

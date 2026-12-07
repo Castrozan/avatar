@@ -1,7 +1,8 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    AgentPane, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness, Units,
+    AgentPane, Channel, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness, Units,
 };
+use avatar_floor::channel::AddressedTo;
 use avatar_listening::conversation_addressee::Addressee;
 
 use super::boundaries::TalkBoundaries;
@@ -43,17 +44,43 @@ impl<Booted, Listening> Floor for TalkBoundaries<Booted, Listening> {
         self.floor.give_the_room_to(addressee)
     }
 
+    fn release_the_room(&mut self) -> Result<(), TalkFailure> {
+        self.floor.release_the_room()
+    }
+
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
         self.floor.hand_to_remote_agent(agent)
     }
 }
 
 impl<Booted, Listening> ConsumerLock for TalkBoundaries<Booted, Listening> {
-    fn acquire(&mut self) -> Result<(), TalkFailure> {
-        self.lock.acquire()
+    fn acquire(&mut self, member: &str) -> Result<(), TalkFailure> {
+        self.lock.acquire(member)
     }
 
     fn release(&mut self) {
         self.lock.release();
+    }
+}
+
+impl<Booted, Listening> Channel for TalkBoundaries<Booted, Listening> {
+    fn join(&mut self, member: &str, cursor: u64) -> Result<u64, TalkFailure> {
+        self.channel.join(member, cursor)
+    }
+
+    fn cursor(&mut self, member: &str) -> Result<Option<u64>, TalkFailure> {
+        self.channel.cursor(member)
+    }
+
+    fn advance(&mut self, member: &str, sequence: u64) -> Result<(), TalkFailure> {
+        self.channel.advance(member, sequence)
+    }
+
+    fn leave(&mut self, member: &str) -> Result<usize, TalkFailure> {
+        self.channel.leave(member)
+    }
+
+    fn addressed_to(&mut self, sequence: u64) -> Result<Option<AddressedTo>, TalkFailure> {
+        self.channel.addressed_to(sequence)
     }
 }

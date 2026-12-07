@@ -1,9 +1,11 @@
 use avatar_adapters::holder::StoppableClock;
+use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::effects::CLOSED_MESSAGE;
 use avatar_conversation::talk::effects::default_holder::take_the_floor;
-use avatar_conversation::talk::hearing::{Addressing, ListeningWatch, next_utterance};
+use avatar_conversation::talk::hearing::{ListeningWatch, acquire_listening, next_utterance};
 use avatar_conversation::talk::ports::ConsumerLock;
 use avatar_conversation::talk::state::addressee::addresses;
+use avatar_conversation::talk::state::channel::{join_channel, last_heard};
 use avatar_holder::default_holder::DefaultHolder;
 use avatar_holder::floor_holder::{FloorClock, HoldingInterruption, RoomFloor};
 
@@ -20,13 +22,18 @@ pub(super) struct HolderRoom {
 
 impl HolderRoom {
     pub(super) fn new(boundaries: TalkBoundaries, clock: StoppableClock, pane: String) -> Self {
-        let watch = ListeningWatch::new(Addressing::Pane(Some(pane.clone())));
         Self {
-            boundaries,
+            boundaries: boundaries.speaking_as(pane.clone()),
             clock,
-            watch,
+            watch: ListeningWatch::new(),
             pane,
         }
+    }
+
+    fn claim_the_floor(&mut self, holder: &DefaultHolder) -> Result<(), TalkFailure> {
+        join_channel(&mut self.boundaries)?;
+        let heard = last_heard(&mut self.boundaries)?;
+        take_the_floor(&mut self.boundaries, holder, heard)
     }
 }
 
@@ -40,11 +47,11 @@ impl RoomFloor for HolderRoom {
     }
 
     fn take_the_floor(&mut self, holder: &DefaultHolder) {
-        let _ = take_the_floor(&mut self.boundaries, holder);
+        let _ = self.claim_the_floor(holder);
     }
 
     fn try_take_consumer(&mut self) -> bool {
-        self.boundaries.acquire().is_ok()
+        acquire_listening(&mut self.boundaries).is_ok()
     }
 
     fn release_consumer(&mut self) {
@@ -52,8 +59,9 @@ impl RoomFloor for HolderRoom {
     }
 
     fn next_utterance(&mut self) -> Result<Option<String>, HoldingInterruption> {
-        next_utterance(&mut self.boundaries, FOLLOW_SLICE_SECONDS, &mut self.watch)
-            .map_err(|failure| interruption_of(failure.message()))
+        let heard = next_utterance(&mut self.boundaries, FOLLOW_SLICE_SECONDS, &mut self.watch)
+            .map_err(|failure| interruption_of(failure.message()))?;
+        Ok(heard.filter(|_| self.addressed()).map(|line| line.text))
     }
 }
 

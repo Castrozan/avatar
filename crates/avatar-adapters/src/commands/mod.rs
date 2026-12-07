@@ -20,6 +20,6 @@ pub use programs::Programs;
 pub use ssh::SshHost;
 pub use systemctl::Systemctl;
 pub use talk::{
-    A2aLookup, Endpoints, FlockConsumerLock, HealthProbe, ReadinessTiming, RoomFloor, SystemdUnits,
-    TalkListener, TalkProcess,
+    A2aLookup, Endpoints, FlockConsumerLock, HealthProbe, ReadinessTiming, RoomChannel, RoomFloor,
+    SystemdUnits, TalkListener, TalkProcess,
 };

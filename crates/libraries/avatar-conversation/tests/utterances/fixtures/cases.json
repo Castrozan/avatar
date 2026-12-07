@@ -711,32 +711,14 @@
  {
   "function": "still_listening",
   "input": {
-   "open": true,
-   "addressed": true
+   "open": true
   },
   "expected": true
  },
  {
   "function": "still_listening",
   "input": {
-   "open": true,
-   "addressed": false
-  },
-  "expected": false
- },
- {
-  "function": "still_listening",
-  "input": {
-   "open": false,
-   "addressed": true
-  },
-  "expected": "closed"
- },
- {
-  "function": "still_listening",
-  "input": {
-   "open": false,
-   "addressed": false
+   "open": false
   },
   "expected": "closed"
  }

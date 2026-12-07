@@ -1,8 +1,8 @@
 use crate::talk::effects::report_lines::withheld_line;
 use crate::talk::failure::TalkFailure;
 use crate::talk::hearing::{POLL_SECONDS, read_since};
-use crate::talk::ports::{Clock, Files};
-use crate::talk::state::heard::last_heard;
+use crate::talk::ports::{Boundaries, Clock, Files};
+use crate::talk::state::channel::last_heard;
 use crate::turn_taking::{WithheldReason, queued_behind_a_stopped_reply};
 
 const STOPPED_REPLY_FILE: &str = "stopped-reply";
@@ -32,13 +32,13 @@ fn quiet_within(boundary: &mut (impl Files + Clock), seconds: f64) -> bool {
     !present
 }
 
-fn unheard_words(files: &mut impl Files) -> Result<bool, TalkFailure> {
-    let heard = last_heard(files)?;
-    Ok(!read_since(files, heard)?.is_empty())
+fn unheard_words(boundary: &mut impl Boundaries) -> Result<bool, TalkFailure> {
+    let heard = last_heard(boundary)?;
+    Ok(!read_since(boundary, heard)?.is_empty())
 }
 
 pub(super) fn withheld_reason(
-    boundary: &mut (impl Files + Clock),
+    boundary: &mut impl Boundaries,
 ) -> Result<Option<WithheldReason>, TalkFailure> {
     if queued(boundary) {
         return Ok(Some(WithheldReason::Queued));

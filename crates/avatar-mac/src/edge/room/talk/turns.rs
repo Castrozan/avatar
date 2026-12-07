@@ -2,6 +2,7 @@ use avatar_conversation::talk::hearing::listen_after;
 use avatar_conversation::talk::ports::Boundaries;
 use avatar_conversation::talk::speech::{CompletedSpeech, mark_spoken, spoken_in_turn};
 use avatar_conversation::talk::state::addressee::addresses;
+use avatar_conversation::talk::state::channel::member_of;
 use avatar_conversation::talk::state::seat::speech_output;
 use avatar_conversation::talk::state::this_pane;
 use avatar_conversation::voice_turns::{SpeechRequest, speech_command};
@@ -53,7 +54,9 @@ impl<Boundary: Boundaries> RoomTurns for MacRoom<Boundary> {
     }
 
     fn acquire_consumer(&mut self) -> Result<(), Failure> {
-        self.talk.acquire().map_err(|error| talk_failure(&error))
+        self.talk
+            .acquire(&member_of(&self.talk))
+            .map_err(|error| talk_failure(&error))
     }
 
     fn release_consumer(&mut self) {

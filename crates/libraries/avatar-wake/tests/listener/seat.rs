@@ -1,4 +1,5 @@
 use avatar_floor::addressee::Addressee;
+use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_wake::listener::{Boundary, ConversationSeat};
 use serde_json::{Value, json};
@@ -49,5 +50,10 @@ impl ConversationSeat for World {
         ];
         self.record("hand_to", arguments);
         failure_of(&self.script.next("hand_to")).map_or(Ok(()), Err)
+    }
+
+    fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()> {
+        self.record("note_addressee", vec![json!(sequence), json!(to)]);
+        Ok(())
     }
 }

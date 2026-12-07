@@ -1,10 +1,11 @@
 use avatar_conversation::talk::cli::arguments::{
     SpeechArguments, TalkArguments, TalkCommand, WaitArguments, parse_talk_arguments,
 };
+use avatar_conversation::talk::effects::leave_the_channel;
 use avatar_conversation::talk::effects::refuse_a_brief_without_live;
 use avatar_conversation::talk::hearing::{follow, hear};
 use avatar_conversation::talk::ports::Boundaries;
-use avatar_conversation::talk::state::addressee::holder_other_than;
+use avatar_conversation::talk::state::channel::join_channel;
 use avatar_listening::conversation_state::command_of;
 
 use crate::edge::failure::talk_failure;
@@ -69,8 +70,11 @@ impl<Boundary: Boundaries> RoomCommands for MacRoom<Boundary> {
         follow(&mut self.talk).map_err(|error| talk_failure(&error))
     }
 
-    fn holder_other_than(&mut self, pane: Option<&str>) -> Option<String> {
-        let other = holder_other_than(&mut self.talk, pane).ok().flatten();
-        other.map(|holder| holder.servant)
+    fn join_the_channel(&mut self) -> Result<(), Failure> {
+        join_channel(&mut self.talk).map_err(|error| talk_failure(&error))
+    }
+
+    fn leave_the_channel(&mut self) -> Result<usize, Failure> {
+        leave_the_channel(&mut self.talk).map_err(|error| talk_failure(&error))
     }
 }

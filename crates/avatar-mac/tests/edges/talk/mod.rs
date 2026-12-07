@@ -1,4 +1,5 @@
 mod brief;
+mod channel;
 mod commands;
 mod fake;
 mod host;

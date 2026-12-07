@@ -1,6 +1,8 @@
 use avatar_conversation::talk::ports::{Clock, Console, Environment};
 
-use super::World;
+use super::{START, World};
+
+const RUNAWAY_SECONDS: f64 = 3600.0;
 
 impl Clock for World {
     fn monotonic(&self) -> f64 {
@@ -12,6 +14,10 @@ impl Clock for World {
     }
 
     fn sleep(&mut self, seconds: f64) {
+        assert!(
+            self.now - START < RUNAWAY_SECONDS,
+            "the scenario never ends"
+        );
         self.now += seconds;
     }
 }
