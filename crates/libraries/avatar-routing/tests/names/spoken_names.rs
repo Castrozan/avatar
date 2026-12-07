@@ -14,6 +14,12 @@ fn nickname_table_extends_called_name() {
 }
 
 #[test]
+fn cu_answers_to_the_spelling_the_transcriber_writes() {
+    assert_eq!(answered_names("Cu Chulainn (Caster)"), vec!["Cu", "Ku"]);
+    assert_eq!(answered_names("Cu Chulainn"), vec!["Cu", "Ku"]);
+}
+
+#[test]
 fn every_table_entry_matches_python() {
     assert_eq!(answered_names("Xuanzang"), vec!["Xuanzang", "Sanzang"]);
     assert_eq!(

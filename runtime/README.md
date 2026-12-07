@@ -293,7 +293,8 @@ as "Hey Rama" once came out "her mom", still wakes nobody.
 
 A Servant with a long or hard name also answers to the nicknames `NICKNAMES` in `crates/libraries/avatar-routing/src/names/spoken_names.rs` gives it, such as
 "Shera" for Scheherazade. A short name only matches exactly, so its list also holds the spelling Parakeet writes for it,
-"Shira", but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
+"Shira" for Scheherazade and "Ku" for Cu, but never an ordinary word such as "Sara", which would wake that Servant on
+ordinary speech.
 
 `addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike. `avatar-command
 speak` from a herdr pane first runs `avatar-claim-floor` under a lock: the holder speaks at once, a live holder silences
