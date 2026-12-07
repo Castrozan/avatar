@@ -49,10 +49,21 @@ fn greeting_with_the_c_spelling_still_wakes_cu() {
 
 #[test]
 fn naming_in_the_middle_of_a_conversation_reaches_cu() {
-    let found = named_in_turn("Okay. Hey, Ku, uh, I need you", &roster(), Some(&vocabulary()));
+    let found = named_in_turn(
+        "Okay. Hey, Ku, uh, I need you",
+        &roster(),
+        Some(&vocabulary()),
+    );
     assert_eq!(found.map(|wake| wake.session.pane).as_deref(), Some("p-cu"));
-    let vocative = vocative_session("Ku, can you check the build?", &roster(), Some(&vocabulary()));
-    assert_eq!(vocative.map(|session| session.pane).as_deref(), Some("p-cu"));
+    let vocative = vocative_session(
+        "Ku, can you check the build?",
+        &roster(),
+        Some(&vocabulary()),
+    );
+    assert_eq!(
+        vocative.map(|session| session.pane).as_deref(),
+        Some("p-cu")
+    );
 }
 
 #[test]
