@@ -2,14 +2,16 @@ use crate::fakes::{addressee, assert_stored, claim_on, directory_holding, sessio
 use std::error::Error;
 
 #[test]
-fn an_empty_floor_gives_the_claimer_no_host_and_zero_heard_through() -> Result<(), Box<dyn Error>> {
+fn an_empty_floor_gives_the_claimer_its_host_and_zero_heard_through() -> Result<(), Box<dyn Error>>
+{
     let directory = directory_holding(None)?;
     let sessions = vec![session("p3", "s3", None), session("p1", "s1", Some("box"))];
+    let claimer = addressee("p1", "s1", 0, Some("box"));
     assert_eq!(
         claim_on(directory.path(), "p1", sessions, true)?,
-        Some(addressee("p1", "s1", 0, None))
+        Some(claimer.clone())
     );
-    assert_stored(directory.path(), Some(&addressee("p1", "s1", 0, None)))
+    assert_stored(directory.path(), Some(&claimer))
 }
 
 #[test]

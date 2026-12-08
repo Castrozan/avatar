@@ -37,7 +37,7 @@ fn perform(seat: &MacConversation, operation: &Value) -> Value {
         "quiet_seconds" => json!(seat.quiet_seconds()),
         "hand_to" => shown(&seat.hand_to(&addressee_of(&operation["arg"]))),
         "conversation_listening" => json!(seat.conversation_listening()),
-        _ => shown(&seat.open_conversation()),
+        _ => shown(&seat.open_conversation(&addressee_of(&operation["arg"]))),
     }
 }
 

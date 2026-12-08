@@ -42,8 +42,8 @@ impl ConversationSeat for MacConversation<'_> {
         self.edges.listening_here() || self.edges.seat_listening()
     }
 
-    fn open_conversation(&self) -> Boundary<bool> {
-        self.edges.open_here()
+    fn open_conversation(&self, woken: &Addressee) -> Boundary<bool> {
+        self.edges.open_here(woken)
     }
 
     fn transcript_entries(&self) -> Boundary<Vec<Entry>> {

@@ -1,6 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
+use avatar_floor::addressee::Addressee;
 use avatar_wake::listener::{Boundary, BoundaryFailure};
 use avatar_wake::mac::MacEdges;
 use serde_json::{Value, json};
@@ -85,7 +86,7 @@ impl MacEdges for World {
         run_outcome(&self.pop("run"))
     }
 
-    fn open_here(&self) -> Boundary<bool> {
+    fn open_here(&self, _woken: &Addressee) -> Boundary<bool> {
         self.log.borrow_mut().push(json!("open_here"));
         Ok(self.pop("open_returncode") == json!(0))
     }

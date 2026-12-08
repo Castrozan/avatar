@@ -5,8 +5,7 @@ use std::process::{Command, Output};
 use super::{Machine, TestResult, text};
 
 const STATUS: &str = "{\"open\": true, \"live\": false, \"seat\": \"room\", \"last_heard\": 0}";
-const FORWARDED: &str =
-    "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env HERDR_PANE_ID=p1 avatar say hi";
+const FORWARDED: &str = "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env HERDR_PANE_ID=p1 AVATAR_CALLER_HOST=here avatar say hi";
 const OPENED: &str = "-o BatchMode=yes -o ConnectTimeout=10 chise avatar open --seat remote";
 
 fn configured(machine: &Machine, arguments: &[&str]) -> Command {
@@ -45,6 +44,7 @@ fn a_command_for_another_room_is_forwarded_and_its_status_is_returned() -> TestR
     let output = command
         .env("AVATAR_ROOM", "elsewhere")
         .env("HERDR_PANE_ID", "p1")
+        .env("AVATAR_AGENT_HOST", "here")
         .output()?;
     assert_eq!(output.status.code(), Some(7));
     assert_eq!(ssh_log(&machine)?, FORWARDED);

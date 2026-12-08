@@ -51,11 +51,13 @@
    "arguments": [
     "status"
    ],
-   "pane": "wW:pQZ"
+   "pane": "wW:pQZ",
+   "this_host": "box-a"
   },
   "expected": [
    "env",
    "HERDR_PANE_ID=wW:pQZ",
+   "AVATAR_CALLER_HOST=box-a",
    "avatar",
    "status"
   ]
@@ -68,7 +70,8 @@
     "--wait",
     "5"
    ],
-   "pane": null
+   "pane": null,
+   "this_host": "box-a"
   },
   "expected": [
    "avatar",
@@ -84,7 +87,8 @@
     "say",
     "hi"
    ],
-   "pane": null
+   "pane": null,
+   "this_host": "box-a"
   },
   "expected": [
    "avatar",
@@ -161,6 +165,7 @@
    "command": [
     "env",
     "HERDR_PANE_ID=wW:pQZ",
+    "AVATAR_CALLER_HOST=box-a",
     "avatar",
     "hear",
     "--wait",

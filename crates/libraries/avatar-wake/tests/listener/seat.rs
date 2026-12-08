@@ -16,7 +16,7 @@ impl ConversationSeat for World {
         self.flag("conversation_listening")
     }
 
-    fn open_conversation(&self) -> Boundary<bool> {
+    fn open_conversation(&self, _woken: &Addressee) -> Boundary<bool> {
         outcome(&self.answer("open_conversation"), as_flag)
     }
 

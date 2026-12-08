@@ -3,11 +3,12 @@ use std::time::Duration;
 
 use avatar_adapters::process::{Captured, run_captured};
 use avatar_adapters::shell_quote::join;
+use avatar_floor::addressee::Addressee;
 use avatar_listening::listener::runtime::listening;
 use avatar_listening::listener::units::LaunchdUnits;
 use avatar_listening::user_units::launchd::process::ProcessLaunchctl;
 use avatar_seat::edges::{HttpProbe, SeatProbe};
-use avatar_wake::listener::{Boundary, BoundaryFailure};
+use avatar_wake::listener::{Boundary, BoundaryFailure, opening_as};
 use avatar_wake::mac::MacEdges;
 
 use super::stage::SystemWaiting;
@@ -83,8 +84,9 @@ impl MacEdges for MacWakeEdges {
         stdout_of(captured.map_err(|error| unavailable(&error))?)
     }
 
-    fn open_here(&self) -> Boundary<bool> {
-        let captured = run_captured(&self.open_command, &[], OPEN_TIMEOUT);
+    fn open_here(&self, woken: &Addressee) -> Boundary<bool> {
+        let command = opening_as(woken, &self.open_command);
+        let captured = run_captured(&command, &[], OPEN_TIMEOUT);
         Ok(captured.map_err(|error| unavailable(&error))?.succeeded())
     }
 

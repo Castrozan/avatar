@@ -9,6 +9,8 @@ use avatar_wake::mac::MacEdges;
 
 use crate::fakes::{TestResult, executable, logged};
 
+mod opening;
+
 const LAUNCHCTL: &str = "[ \"$1\" = print ] && printf '\\tstate = running\\n'";
 
 const SSH_WORDS: &str =
@@ -21,11 +23,16 @@ fn fake_ssh(directory: &Path) -> std::io::Result<PathBuf> {
 }
 
 fn open_here(directory: &Path) -> std::io::Result<Vec<String>> {
-    let program = executable(directory, "open-here", "exit 0")?;
+    let log = directory.join("open.log");
+    let body = format!(
+        "echo \"$HERDR_PANE_ID $AVATAR_CALLER_HOST\" > {}",
+        log.display()
+    );
+    let program = executable(directory, "open-here", &body)?;
     Ok(vec![program.display().to_string()])
 }
 
-fn edges(directory: &Path, seat_port: u16) -> std::io::Result<MacWakeEdges> {
+pub(super) fn edges(directory: &Path, seat_port: u16) -> std::io::Result<MacWakeEdges> {
     Ok(MacWakeEdges {
         avatar_host: "chise".to_owned(),
         room: Some("room-a".to_owned()),
@@ -70,20 +77,6 @@ fn a_failing_ssh_is_an_unavailable_boundary() -> TestResult {
     edges.ssh = executable(directory.path(), "broken-ssh", "exit 255")?;
     let failure = edges.at_the_avatar_host(&["true".to_owned()], 5).err();
     assert!(failure.ok_or("expected a failure")?.is_unavailable());
-    Ok(())
-}
-
-#[test]
-fn the_conversation_opens_here_when_the_command_succeeds() -> TestResult {
-    let directory = tempfile::tempdir()?;
-    let mut edges = edges(directory.path(), 1)?;
-    assert_eq!(edges.open_here(), Ok(true));
-    edges.open_command = vec![
-        executable(directory.path(), "no", "exit 1")?
-            .display()
-            .to_string(),
-    ];
-    assert_eq!(edges.open_here(), Ok(false));
     Ok(())
 }
 

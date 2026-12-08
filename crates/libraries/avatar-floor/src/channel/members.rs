@@ -1,4 +1,5 @@
 use crate::addressee::exclusive;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -8,7 +9,14 @@ use std::path::Path;
 pub const MEMBERS_FILE: &str = "members.json";
 const STAGED_FILE: &str = ".members.json";
 
-type Cursors = BTreeMap<String, u64>;
+#[derive(Serialize, Deserialize)]
+struct Member {
+    cursor: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    host: Option<String>,
+}
+
+type Cursors = BTreeMap<String, Member>;
 
 fn read(directory: &Path) -> io::Result<Cursors> {
     match fs::read_to_string(directory.join(MEMBERS_FILE)) {
@@ -41,14 +49,16 @@ fn update<Outcome>(
     Ok(outcome)
 }
 
-pub fn join(directory: &Path, pane: &str, cursor: u64) -> io::Result<u64> {
+pub fn join(directory: &Path, pane: &str, cursor: u64, host: Option<&str>) -> io::Result<u64> {
+    let host = host.map(str::to_owned);
     update(directory, |cursors| {
-        *cursors.entry(pane.to_owned()).or_insert(cursor)
+        let joining = Member { cursor, host };
+        cursors.entry(pane.to_owned()).or_insert(joining).cursor
     })
 }
 
 pub fn cursor(directory: &Path, pane: &str) -> io::Result<Option<u64>> {
-    Ok(read(directory)?.get(pane).copied())
+    Ok(read(directory)?.get(pane).map(|member| member.cursor))
 }
 
 pub fn advance(directory: &Path, pane: &str, sequence: u64) -> io::Result<()> {
@@ -56,7 +66,7 @@ pub fn advance(directory: &Path, pane: &str, sequence: u64) -> io::Result<()> {
         cursors
             .get_mut(pane)
             .into_iter()
-            .for_each(|cursor| *cursor = (*cursor).max(sequence));
+            .for_each(|member| member.cursor = member.cursor.max(sequence));
     })
 }
 
@@ -67,9 +77,9 @@ pub fn leave(directory: &Path, pane: &str) -> io::Result<usize> {
     })
 }
 
-pub fn prune(directory: &Path, is_live: impl Fn(&str) -> bool) -> io::Result<usize> {
+pub fn prune(directory: &Path, is_live: impl Fn(&str, Option<&str>) -> bool) -> io::Result<usize> {
     update(directory, |cursors| {
-        cursors.retain(|member, _| is_live(member));
+        cursors.retain(|pane, member| is_live(pane, member.host.as_deref()));
         cursors.len()
     })
 }

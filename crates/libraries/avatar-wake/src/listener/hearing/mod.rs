@@ -9,6 +9,7 @@ use prompts::{Dispatch, deliver};
 use setting::Setting;
 use transcribing::transcribed;
 
+pub(super) mod opening;
 pub(super) mod prompts;
 pub(super) mod setting;
 mod texts;
@@ -83,8 +84,9 @@ fn open_for(dry_run: bool, boundaries: Boundaries, matched: &WakeMatch) -> Bound
 }
 
 fn open_and_hand(boundaries: Boundaries, matched: &WakeMatch) -> Boundary<()> {
-    boundaries.seat.open_conversation()?;
-    boundaries.seat.hand_to(&addressee_of(&matched.session, 0))
+    let woken = addressee_of(&matched.session, 0);
+    boundaries.seat.open_conversation(&woken)?;
+    boundaries.seat.hand_to(&woken)
 }
 
 fn held_match(

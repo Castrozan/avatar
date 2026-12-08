@@ -11,7 +11,7 @@ const FORWARD: [&str; 7] = [
     "-o",
     "ConnectTimeout=10",
     "elsewhere",
-    "env HERDR_PANE_ID=p1 avatar say hi",
+    "env HERDR_PANE_ID=p1 AVATAR_CALLER_HOST=here avatar say hi",
 ];
 
 fn host_in(room: &str) -> MacHostTalk<Fake> {
