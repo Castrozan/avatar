@@ -9,6 +9,8 @@ use avatar_adapters::process::SubprocessRunner;
 use avatar_wake::listener::Microphone;
 use avatar_wake::reach::CommandRunner;
 
+mod stop;
+
 fn script(directory: &Path, name: &str, body: &str) -> Result<PathBuf, Box<dyn Error>> {
     let path = directory.join(name);
     fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
