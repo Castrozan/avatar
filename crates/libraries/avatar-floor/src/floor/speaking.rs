@@ -16,7 +16,7 @@ pub fn first_claim(
         pane: pane.to_owned(),
         servant: claimer.servant.clone(),
         heard_through: holder.map_or(0, |held| held.heard_through),
-        host: None,
+        host: claimer.host.clone(),
     })
 }
 

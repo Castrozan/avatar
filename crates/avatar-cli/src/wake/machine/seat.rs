@@ -9,12 +9,13 @@ use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_addressee::Addressee as StoredAddressee;
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
 use avatar_listening::listener::session::{SessionDirectory, quiet_seconds_since};
-use avatar_wake::listener::{Boundary, BoundaryFailure, ConversationSeat};
+use avatar_wake::listener::{Boundary, BoundaryFailure, ConversationSeat, opening_as};
 
 use super::Machine;
-use super::commands::{exit_status, on_host, unavailable};
+use super::commands::{exit_status, unavailable};
 use super::transcript::entries;
 
+const OPEN: [&str; 2] = ["avatar", "open"];
 const OPEN_SECONDS: u64 = 120;
 const SPEECH_MARKER: &str = "speech-in-progress";
 
@@ -47,8 +48,8 @@ impl ConversationSeat for Machine {
         self.capture.listening()
     }
 
-    fn open_conversation(&self) -> Boundary<bool> {
-        let command = on_host(None, &["avatar", "open"]);
+    fn open_conversation(&self, woken: &Addressee) -> Boundary<bool> {
+        let command = opening_as(woken, &OPEN.map(str::to_owned));
         exit_status(&command, OPEN_SECONDS)
             .map(|code| code == 0)
             .map_err(|error| unavailable(&error))

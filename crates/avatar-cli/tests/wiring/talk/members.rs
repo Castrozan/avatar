@@ -14,7 +14,8 @@ fn machine_with_a_dead_member() -> Result<Machine, Box<dyn std::error::Error>> {
     machine.install("avatar-command", "exit 0")?;
     machine.install("avatar-stop", "exit 0")?;
     machine.install("a2a", ONLY_FIRST_PANE)?;
-    let members = format!(r#"{{"{}": 0, "{DEAD_PANE}": 0}}"#, PANES[0]);
+    let joined = r#"{"cursor": 0}"#;
+    let members = format!(r#"{{"{}": {joined}, "{DEAD_PANE}": {joined}}}"#, PANES[0]);
     fs::write(machine.runtime().join("members.json"), members)?;
     Ok(machine)
 }

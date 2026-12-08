@@ -31,7 +31,7 @@ pub trait WakeEffects {
 
 pub trait ConversationSeat {
     fn conversation_listening(&self) -> bool;
-    fn open_conversation(&self) -> Boundary<bool>;
+    fn open_conversation(&self, woken: &Addressee) -> Boundary<bool>;
     fn transcript_entries(&self) -> Boundary<Vec<Entry>>;
     fn speech_in_progress(&self) -> bool;
     fn listening_purpose(&self) -> Boundary<Option<ListenerPurpose>>;

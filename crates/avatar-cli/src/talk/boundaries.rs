@@ -5,6 +5,7 @@ use avatar_adapters::commands::{
     RoomChannel, RoomFloor, SystemdUnits, TalkListener, TalkProcess,
 };
 use avatar_assets::Asset;
+use avatar_floor::agent_pane::caller_host;
 
 use super::host::RuntimeFiles;
 
@@ -31,7 +32,8 @@ fn floor(directory: &Path) -> RoomFloor {
 }
 
 fn channel(directory: &Path) -> RoomChannel {
-    RoomChannel::new(directory, AgentDirectory::new(Programs::on_path()))
+    let caller = caller_host(|name| std::env::var(name).ok());
+    RoomChannel::new(directory, AgentDirectory::new(Programs::on_path())).called_from(caller)
 }
 
 impl<Booted, Listening> TalkBoundaries<Booted, Listening> {

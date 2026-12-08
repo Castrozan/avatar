@@ -1,11 +1,13 @@
 use std::time::Duration;
 
+use avatar_wake::reach::ssh_command;
 use serde_json::Value;
 
 use crate::commands::programs::Programs;
 use crate::process::{Captured, run_captured};
 
 const LISTING_TIMEOUT: Duration = Duration::from_secs(20);
+const LISTING: [&str; 3] = ["a2a", "list", "--json"];
 const NO_AGENT_ATTACHED: &str = "no pane is hosting an agent";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,9 +29,21 @@ impl AgentDirectory {
 
     #[must_use]
     pub fn listed_agents(&self) -> Option<Vec<ListedAgent>> {
-        let command = self.programs.words(&["a2a", "list", "--json"]);
+        self.listed_agents_at(None)
+    }
+
+    #[must_use]
+    pub fn listed_agents_at(&self, host: Option<&str>) -> Option<Vec<ListedAgent>> {
+        let command = self.programs.resolve(listing_command(host));
         let captured = run_captured(&command, &[], LISTING_TIMEOUT).ok()?;
         listing_of(&captured)
+    }
+}
+
+fn listing_command(host: Option<&str>) -> Vec<String> {
+    match host {
+        Some(host) => ssh_command(host, &LISTING),
+        None => LISTING.map(str::to_owned).to_vec(),
     }
 }
 

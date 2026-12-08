@@ -15,7 +15,7 @@ proptest! {
 
     #[test]
     fn an_empty_pane_adds_no_identity(arguments in proptest::collection::vec("[a-z]{1,6}", 0..4)) {
-        let command = command_in_the_room(&arguments, Some(""));
+        let command = command_in_the_room(&arguments, Some(""), "here");
         prop_assert_eq!(command.first().map(String::as_str), Some("avatar"));
     }
 

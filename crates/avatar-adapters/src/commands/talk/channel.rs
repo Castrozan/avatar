@@ -6,11 +6,12 @@ use avatar_conversation::talk::ports::Channel;
 use avatar_floor::channel::{self, AddressedTo};
 
 use super::lock::is_held;
-use crate::commands::panes::{AgentDirectory, ListedAgent};
+use crate::commands::panes::{AgentDirectory, Listings};
 
 pub struct RoomChannel {
     directory: PathBuf,
     agents: AgentDirectory,
+    caller_host: Option<String>,
 }
 
 impl RoomChannel {
@@ -19,29 +20,38 @@ impl RoomChannel {
         Self {
             directory: directory.into(),
             agents,
+            caller_host: None,
         }
     }
 
+    #[must_use]
+    pub fn called_from(mut self, host: Option<String>) -> Self {
+        self.caller_host = host;
+        self
+    }
+
     fn prune_the_dead(&self, keeping: Option<&str>) -> Result<usize, TalkFailure> {
-        let panes = self.agents.listed_agents();
-        let alive =
-            |member: &str| is_kept_or_alive(&self.directory, panes.as_deref(), keeping, member);
-        channel::prune(&self.directory, alive).map_err(|error| failure_of(&error))
+        let liveness = Liveness {
+            directory: &self.directory,
+            listings: Listings::of(&self.agents),
+            keeping,
+        };
+        let pruned = channel::prune(&self.directory, |member, host| liveness.of(member, host));
+        pruned.map_err(|error| failure_of(&error))
     }
 }
 
-fn is_kept_or_alive(
-    directory: &Path,
-    panes: Option<&[ListedAgent]>,
-    keeping: Option<&str>,
-    member: &str,
-) -> bool {
-    keeping == Some(member) || is_alive(directory, panes, member)
+struct Liveness<'room> {
+    directory: &'room Path,
+    listings: Listings<'room>,
+    keeping: Option<&'room str>,
 }
 
-fn is_alive(directory: &Path, panes: Option<&[ListedAgent]>, member: &str) -> bool {
-    let listed = panes.is_none_or(|panes| panes.iter().any(|pane| pane.pane_id == member));
-    member.is_empty() || listed || is_held(directory, member)
+impl Liveness<'_> {
+    fn of(&self, member: &str, host: Option<&str>) -> bool {
+        let kept = self.keeping == Some(member) || member.is_empty();
+        kept || is_held(self.directory, member) || self.listings.may_list(host, member)
+    }
 }
 
 fn failure_of(error: &io::Error) -> TalkFailure {
@@ -50,7 +60,8 @@ fn failure_of(error: &io::Error) -> TalkFailure {
 
 impl Channel for RoomChannel {
     fn join(&mut self, member: &str, cursor: u64) -> Result<u64, TalkFailure> {
-        let joined = channel::join(&self.directory, member, cursor);
+        let host = self.caller_host.as_deref();
+        let joined = channel::join(&self.directory, member, cursor, host);
         let joined = joined.map_err(|error| failure_of(&error))?;
         self.prune_the_dead(Some(member))?;
         Ok(joined)

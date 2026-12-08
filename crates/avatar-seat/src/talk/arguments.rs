@@ -24,9 +24,18 @@ pub fn with_the_remote_seat(arguments: &[String]) -> Vec<String> {
     extended
 }
 
-#[must_use]
-pub fn reported_seat(status_output: &str) -> Option<Value> {
+fn reported(status_output: &str, field: &str) -> Option<Value> {
     let last_line = status_output.trim().lines().next_back()?;
     let status: Value = serde_json::from_str(last_line).ok()?;
-    status.get("seat").cloned()
+    status.get(field).cloned()
+}
+
+#[must_use]
+pub fn reported_seat(status_output: &str) -> Option<Value> {
+    reported(status_output, "seat")
+}
+
+#[must_use]
+pub fn reports_still_open(close_output: &str) -> bool {
+    reported(close_output, "open") == Some(Value::Bool(true))
 }

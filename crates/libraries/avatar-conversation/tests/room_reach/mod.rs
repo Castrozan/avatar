@@ -27,7 +27,8 @@ fn arguments_of(input: &Value) -> Result<Vec<String>, Box<dyn std::error::Error>
 
 fn check_command_in_the_room(case: &Value) -> TestResult {
     let input = &case["input"];
-    let command = command_in_the_room(&arguments_of(input)?, input["pane"].as_str());
+    let host = input["this_host"].as_str().ok_or("this_host")?;
+    let command = command_in_the_room(&arguments_of(input)?, input["pane"].as_str(), host);
     assert_eq!(json!(command), case["expected"], "{case}");
     Ok(())
 }

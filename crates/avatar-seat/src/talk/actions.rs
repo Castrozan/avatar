@@ -2,6 +2,8 @@ use super::REMOTE_SEAT;
 use super::arguments::{
     asks_for_the_remote_seat, opens_a_seated_conversation, reported_seat, with_the_remote_seat,
 };
+use super::carry::RemoteTalk;
+use super::closing::close_everywhere;
 use super::forward::{forward, forward_command};
 use super::presence::user_is_here;
 use crate::edges::EdgeFailure;
@@ -14,20 +16,20 @@ fn verb_is(arguments: &[String], verb: &str) -> bool {
 }
 
 pub(crate) fn carry_out(
-    local: &LocalSeat<'_>,
+    talk: &RemoteTalk<'_>,
     arguments: &[String],
     stdout: &mut String,
 ) -> Result<i32, SeatFailure> {
-    if opens_here(local, arguments)? {
-        return open_here(local, arguments, stdout);
+    if opens_here(&talk.local, arguments)? {
+        return open_here(talk, arguments, stdout);
     }
     if verb_is(arguments, "close") {
-        return close_everywhere(local, arguments);
+        return close_everywhere(talk, arguments, stdout);
     }
-    if moves_the_window_of_a_seat_held_here(local, arguments) {
-        return move_window_here(local, arguments);
+    if moves_the_window_of_a_seat_held_here(&talk.local, arguments) {
+        return move_window_here(talk, arguments);
     }
-    Ok(forward(local, arguments)?)
+    Ok(forward(talk, arguments)?)
 }
 
 fn opens_here(local: &LocalSeat<'_>, arguments: &[String]) -> Result<bool, EdgeFailure> {
@@ -46,20 +48,22 @@ fn moves_the_window_of_a_seat_held_here(local: &LocalSeat<'_>, arguments: &[Stri
 }
 
 fn open_here(
-    local: &LocalSeat<'_>,
+    talk: &RemoteTalk<'_>,
     arguments: &[String],
     stdout: &mut String,
 ) -> Result<i32, SeatFailure> {
-    let command = forward_command(local, &with_the_remote_seat(arguments));
+    let local = &talk.local;
+    let command = forward_command(talk, &with_the_remote_seat(arguments));
     let opened = local.processes.run(&command, OPEN_TIMEOUT_SECONDS, true)?;
     stdout.push_str(&opened.stdout);
-    if opened.code != 0 {
-        return Ok(opened.code);
-    }
-    if reported_seat(&opened.stdout).is_some_and(|seat| seat == REMOTE_SEAT) {
+    if opened.code == 0 && reports_the_remote_seat(&opened.stdout) {
         sit_at_the_remote_seat(local)?;
     }
-    Ok(0)
+    Ok(opened.code)
+}
+
+fn reports_the_remote_seat(status_output: &str) -> bool {
+    reported_seat(status_output).is_some_and(|seat| seat == REMOTE_SEAT)
 }
 
 fn sit_at_the_remote_seat(local: &LocalSeat<'_>) -> Result<(), SeatFailure> {
@@ -74,18 +78,10 @@ fn seat_held_here(local: &LocalSeat<'_>) -> Result<bool, EdgeFailure> {
     Ok(local.attached() || local.meeting_seat_kept_here()?)
 }
 
-fn close_everywhere(local: &LocalSeat<'_>, arguments: &[String]) -> Result<i32, SeatFailure> {
-    let code = forward(local, arguments)?;
-    if !(local.meeting_held() || local.meeting_seat_kept_here()?) {
-        local.leave()?;
-    }
-    Ok(code)
-}
-
-fn move_window_here(local: &LocalSeat<'_>, arguments: &[String]) -> Result<i32, SeatFailure> {
-    let code = forward(local, arguments)?;
+fn move_window_here(talk: &RemoteTalk<'_>, arguments: &[String]) -> Result<i32, SeatFailure> {
+    let code = forward(talk, arguments)?;
     if code == 0 {
-        move_window(local, verb_is(arguments, "show"))?;
+        move_window(&talk.local, verb_is(arguments, "show"))?;
     }
     Ok(code)
 }

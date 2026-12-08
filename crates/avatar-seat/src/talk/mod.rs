@@ -1,12 +1,14 @@
 mod actions;
 mod arguments;
 mod carry;
+mod closing;
 mod forward;
 mod presence;
 mod quoting;
 
 pub use arguments::{
-    asks_for_the_remote_seat, opens_a_seated_conversation, reported_seat, with_the_remote_seat,
+    asks_for_the_remote_seat, opens_a_seated_conversation, reported_seat, reports_still_open,
+    with_the_remote_seat,
 };
 pub use carry::{Environment, RemoteTalk, TalkReport};
 pub use quoting::shell_join;

@@ -12,7 +12,7 @@ impl ConversationSeat for Here<'_> {
         false
     }
 
-    fn open_conversation(&self) -> Boundary<bool> {
+    fn open_conversation(&self, _woken: &Addressee) -> Boundary<bool> {
         Ok(false)
     }
 

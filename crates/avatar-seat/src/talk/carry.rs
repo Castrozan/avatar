@@ -30,19 +30,11 @@ impl<'edges> RemoteTalk<'edges> {
     }
 
     pub fn run(&self, arguments: &[String]) -> Result<TalkReport, EdgeFailure> {
-        run_talk(&self.local, self.environment, arguments)
+        let mut stdout = String::new();
+        let outcome = with_the_agent_that_receives_live_tasks(self.environment, arguments)
+            .and_then(|full| carry_out(self, &full, &mut stdout));
+        report_of(outcome, stdout)
     }
-}
-
-fn run_talk(
-    local: &LocalSeat<'_>,
-    environment: &Environment,
-    arguments: &[String],
-) -> Result<TalkReport, EdgeFailure> {
-    let mut stdout = String::new();
-    let outcome = with_the_agent_that_receives_live_tasks(environment, arguments)
-        .and_then(|full| carry_out(local, &full, &mut stdout));
-    report_of(outcome, stdout)
 }
 
 fn report(code: i32, stdout: String, stderr: String) -> TalkReport {

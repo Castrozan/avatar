@@ -1,4 +1,6 @@
-pub const PANE_VARIABLE: &str = "HERDR_PANE_ID";
+use avatar_floor::agent_pane::{HERDR_PANE_VARIABLE, as_the_caller};
+
+pub const PANE_VARIABLE: &str = HERDR_PANE_VARIABLE;
 const TALK_COMMAND: &str = "avatar";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,12 +22,12 @@ pub fn this_host(configured_host: Option<&str>, hostname: &str) -> String {
 }
 
 #[must_use]
-pub fn command_in_the_room(arguments: &[String], pane: Option<&str>) -> Vec<String> {
-    let mut command = Vec::new();
-    if let Some(identity) = pane.filter(|value| !value.is_empty()) {
-        command.push("env".to_owned());
-        command.push(format!("{PANE_VARIABLE}={identity}"));
-    }
+pub fn command_in_the_room(
+    arguments: &[String],
+    pane: Option<&str>,
+    this_host: &str,
+) -> Vec<String> {
+    let mut command = as_the_caller(pane, Some(this_host));
     command.push(TALK_COMMAND.to_owned());
     command.extend(arguments.iter().cloned());
     command
@@ -41,6 +43,6 @@ pub fn forwarding_plan(
     let room = room.filter(|value| !value.is_empty() && *value != this_host)?;
     Some(ForwardedCommand {
         room: room.to_owned(),
-        command: command_in_the_room(arguments, pane),
+        command: command_in_the_room(arguments, pane, this_host),
     })
 }
