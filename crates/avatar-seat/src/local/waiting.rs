@@ -7,6 +7,7 @@ use crate::support::truth::python_truthy;
 
 const TUNNEL_WAIT_SECONDS: f64 = 15.0;
 const ATTACH_WAIT_SECONDS: f64 = 20.0;
+const LISTENING_WAIT_SECONDS: f64 = 10.0;
 
 fn refuse_on_failure(seat: &Value) -> Result<(), SeatFailure> {
     let failure = seat.get("failure").filter(|reason| python_truthy(reason));
@@ -67,7 +68,18 @@ fn wait_until_attached(local: &LocalSeat<'_>) -> Result<(), SeatFailure> {
     attached.then_some(()).ok_or_else(|| never_attached(local))
 }
 
+fn wait_until_listening(local: &LocalSeat<'_>) {
+    let deadline = local.clock.monotonic() + LISTENING_WAIT_SECONDS;
+    while !local.conversation_listening() && local.clock.monotonic() < deadline {
+        local.clock.sleep(POLL_SECONDS);
+    }
+}
+
 impl LocalSeat<'_> {
+    pub(crate) fn wait_until_listening(&self) {
+        wait_until_listening(self);
+    }
+
     pub(crate) fn wait_for_tunnel(&self) -> Result<(), SeatFailure> {
         wait_for_tunnel(self)
     }

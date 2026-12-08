@@ -5,6 +5,9 @@ description: "Talk with the user by voice through the desktop avatar, or control
 
 ### Runtime
 
+To talk with the user, as in "start the avatar" or "talk to me", run `avatar open` and follow [talking with the
+user](#talking-with-the-user); `avatar-start` is only for [accompanying a meeting](#accompanying-a-meeting).
+
 Use the installed `avatar-start`, `avatar-stop`, and `avatar-audio` commands on NixOS. The user services belong to
 `avatar.target`; no meeting is joined by starting them. Inspect service state and the control server health endpoint
 before reporting readiness. The renderer serves its model and libraries locally. A rebuild never restarts a running
@@ -48,9 +51,9 @@ confidential into cloud speech unless the user asked for it.
 
 ### Talking with the user
 
-Every agent on every host runs the same commands; the avatar itself always runs on chise. A conversation takes three
-verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2) `avatar ask "TEXT"
-EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
+Every agent on every host runs the same commands; the avatar runs on chise and, for its own conversation, on each
+Mac. A conversation takes three verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2)
+`avatar ask "TEXT" EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
 printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go
 now". The conversation is a channel: `avatar open` while one is already open joins it, every joined session hears
 every line the user says, and `avatar close` leaves it, which also ends that session's own `follow`. The conversation ends, and the room goes back to the wake,
@@ -89,10 +92,11 @@ holds the floor (reason `floor`): answer the next `[voice]` line addressed to yo
 
 ### Where the conversation sits
 
-`avatar open` on a Mac seats the conversation at that Mac when its keyboard or mouse was used in the last five
-minutes: the Mac's default microphone and output carry both voices, with the built-in microphone in place of Bluetooth
-earbuds. Otherwise it sits in chise's room, like every conversation opened on chise; `--seat room` forces the room. The
-printed `seat` says which one you got: with `room` from a Mac, the user hears you only beside chise.
+`avatar open` on a Mac runs the conversation on that Mac alone and needs no other machine: its default microphone
+and output carry both voices, with the built-in microphone in place of Bluetooth earbuds, and the printed `seat` is
+`room`, meaning that Mac. `avatar open --seat remote` instead seats chise's avatar at this Mac, and `avatar open --seat
+room` opens the conversation in chise's room, where the user hears you only beside chise. Every conversation opened on
+chise sits in its room.
 
 Saying a greeting and your Servant name near a Mac wakes your session there too and seats the conversation at that
 Mac. Naming another Servant mid-conversation moves the room wherever the conversation sits. The wake runs on chise
@@ -100,7 +104,7 @@ and on each Mac at all times, comes back by itself when it ends, and `avatar-sto
 by hand, and stop it only when the user asks.
 
 `show` and `hide` from a Mac holding the seat open and close the avatar window on that Mac. `open --live` works from a
-Mac too: its tasks reach your session there, and the seat rule above decides where the voice is heard.
+Mac too: its tasks reach your session there, and the seat chosen above decides where the voice is heard.
 
 ### Discord calls
 

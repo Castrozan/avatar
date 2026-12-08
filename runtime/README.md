@@ -179,8 +179,9 @@ channel by itself or follows you between channels.
 A conversation has a seat: the machine whose microphone and speakers it uses. The `room` seat is chise. The `remote`
 seat is a Mac, so the avatar on chise can be talked to from that Mac with its window, one floor, one transcript and one
 set of voices. `avatar open --seat remote` on a Mac seats the host's conversation at that Mac and `--seat room`
-opens it in the room; while such a conversation is seated, every `avatar` verb on that Mac goes to the host.
-`avatar status` reports the seat.
+opens it in the room; while such a conversation is seated, every `avatar` verb on that Mac goes to the host. The open
+returns once the seat page reports the host listening, waiting up to 10 seconds, so a verb chained after it reaches the
+host. `avatar status` reports the seat.
 
 | Piece | Runs on | Does |
 | --- | --- | --- |

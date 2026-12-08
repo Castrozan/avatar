@@ -56,15 +56,17 @@ fn open_here(
     if opened.code != 0 {
         return Ok(opened.code);
     }
-    take_the_seat_if_remote(local, &opened.stdout)?;
+    if reported_seat(&opened.stdout).is_some_and(|seat| seat == REMOTE_SEAT) {
+        sit_at_the_remote_seat(local)?;
+    }
     Ok(0)
 }
 
-fn take_the_seat_if_remote(local: &LocalSeat<'_>, status_output: &str) -> Result<(), SeatFailure> {
-    let remote = reported_seat(status_output).is_some_and(|seat| seat == REMOTE_SEAT);
-    if remote && !seat_held_here(local)? {
+fn sit_at_the_remote_seat(local: &LocalSeat<'_>) -> Result<(), SeatFailure> {
+    if !seat_held_here(local)? {
         local.take("")?;
     }
+    local.wait_until_listening();
     Ok(())
 }
 
