@@ -14,9 +14,15 @@ fn nickname_table_extends_called_name() {
 }
 
 #[test]
-fn cu_answers_to_the_spelling_the_transcriber_writes() {
-    assert_eq!(answered_names("Cu Chulainn (Caster)"), vec!["Cu", "Ku"]);
-    assert_eq!(answered_names("Cu Chulainn"), vec!["Cu", "Ku"]);
+fn cu_answers_to_the_spellings_the_transcriber_writes() {
+    let names = answered_names("Cu Chulainn (Caster)");
+    assert!(
+        ["Cu", "Ku", "Coo", "Koo"]
+            .iter()
+            .all(|name| names.iter().any(|answered| answered == name)),
+        "{names:?}"
+    );
+    assert_eq!(answered_names("Cu Chulainn"), names);
 }
 
 #[test]

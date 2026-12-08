@@ -1,7 +1,10 @@
 use crate::text::folding::word_matches;
 
 const NICKNAMES: &[(&str, &[&str])] = &[
-    ("Cu", &["Ku"]),
+    (
+        "Cu",
+        &["Ku", "Kuh", "Koo", "Coo", "Kuu", "Cue", "Kew", "Q", "Cou"],
+    ),
     ("Katsushika", &["Hokusai"]),
     ("Kingprotea", &["Protea"]),
     ("Ozymandias", &["Ozzy", "Ozzie"]),

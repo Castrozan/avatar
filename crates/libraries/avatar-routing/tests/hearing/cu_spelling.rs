@@ -76,3 +76,28 @@ fn the_k_spelling_is_heard_anywhere_in_the_sentence() {
     let heard = sessions_heard_anywhere(text, &roster(), Some(&vocabulary()));
     assert_eq!(panes(heard), ["p-hassan", "p-cu"]);
 }
+
+const HEARD_SPELLINGS_OF_CU: [&str; 11] = [
+    "Ku", "Kuh", "Koo", "Coo", "Kuu", "Cue", "Kew", "Q", "Cou", "Cú", "Kú",
+];
+
+fn wakes_cu(spelling: &str) -> bool {
+    let text = format!("Hey {spelling}, can you hear me?");
+    let found = addressed_session(&text, &roster(), Some(&vocabulary()));
+    found.is_some_and(|wake| wake.session.pane == "p-cu")
+}
+
+#[test]
+fn every_heard_spelling_of_cu_wakes_cu() {
+    let missed: Vec<&str> = HEARD_SPELLINGS_OF_CU
+        .into_iter()
+        .filter(|spelling| !wakes_cu(spelling))
+        .collect();
+    assert!(missed.is_empty(), "{missed:?}");
+}
+
+#[test]
+fn saying_cool_after_a_greeting_wakes_nobody() {
+    let found = addressed_session("Hey, cool, thanks", &roster(), Some(&vocabulary()));
+    assert!(found.is_none());
+}
