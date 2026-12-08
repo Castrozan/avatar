@@ -211,9 +211,9 @@ plus each output's latency, and the control server holds the mouth back by that 
 camera while chise's own renderer moves at once.
 
 With a host conversation seated at the Mac, `open --live` from it names the agent that will receive the tasks as
-`--agent HOST:PANE`, built from the Mac's hostname and the caller's herdr pane. Chise reads that pane's Servant from
-`a2a list` on the Mac, gives it the floor, and sends each task there with `a2a ask` over ssh. With a remote seat the
-live voice hears `AvatarRemoteMicrophone` and plays only into `AvatarLipSync`.
+`--agent HOST:PANE`, built from the Mac's hostname and the caller's herdr pane or Rex block. Chise reads that pane's
+Servant from `a2a list` on the Mac, gives it the floor, and sends each task there with `a2a ask` over ssh. With a remote
+seat the live voice hears `AvatarRemoteMicrophone` and plays only into `AvatarLipSync`.
 
 ## Live voice
 
@@ -244,11 +244,13 @@ because the bridge writes each finished turn to the shared transcript: the room'
 `avatar-wake.service` keeps the default microphone open while any agent session with a Servant name is live, and closes
 it while an avatar conversation runs, because that conversation's own listener then owns the room. Each utterance is
 transcribed locally by Hex's Parakeet, and nothing is stored. One that starts with a greeting and a live Servant's first
-name or nickname, such as "hey Voyager, check the build", is delivered to that session's pane with `herdr agent prompt`, which lands
-even mid-turn, and the avatar conversation then opens, so the reply continues on ElevenLabs. Anyone in the room can say
-a name, so the prompt marks the speaker as not verified. It starts with the graphical session, systemd starts it
-again whenever it ends, and `avatar-stop` leaves it running. `systemctl --user stop avatar-wake` turns it off;
-with the service stopped, `avatar-wake --dry-run` reports matches without delivering them.
+name or nickname, such as "hey Voyager, check the build", is delivered to that session's herdr pane or Rex block with
+`a2a send`, falling back to `a2a notify` while the session is busy, and the avatar conversation then opens, so the reply
+continues on ElevenLabs. The live sessions come from `a2a list`, one entry per harness session, so a session reachable
+from both herdr and Rex still answers to its name. Anyone in the room can say a name, so the prompt marks the speaker as
+not verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar-stop` leaves
+it running. `systemctl --user stop avatar-wake` turns it off; with the service stopped, `avatar-wake --dry-run` reports
+matches without delivering them.
 
 On a Mac the same listener runs as the `com.dotfiles.avatar-wake` launchd agent, logging to
 `~/Library/Logs/avatar-wake.log`. It is a rebuild-safe launch agent: a rebuild never unloads it, and when the wake code
@@ -274,12 +276,12 @@ a follower waits up to two seconds for the wake's verdict on a line and prints `
 records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
 `avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the
 default holder or is freed, and the conversation ends when the last session leaves. A close from outside any herdr pane
-ends the conversation outright, on a Mac as on chise. A member counts as alive while its `follow` holds its
-`heard-NAME.lock` or while herdr lists its pane; joining and leaving drop the members that are neither, so a session
-whose harness died never keeps the microphone open, and every member counts as alive when herdr cannot list panes. A
-session outside any herdr pane cannot be told from another, so all of them share one member. `NAME` in the lock file
-name keeps letters, digits and `-` and writes every other byte as `_` and two hex digits, so no two members share a
-lock. Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without
+or Rex block ends the conversation outright, on a Mac as on chise. A member counts as alive while its `follow` holds its
+`heard-NAME.lock` or while `a2a list` lists its pane; joining and leaving drop the members that are neither, so a
+session whose harness died never keeps the microphone open, and every member counts as alive when `a2a list` fails. A
+session outside any herdr pane or Rex block cannot be told from another, so all of them share one member. `NAME` in the
+lock file name keeps letters, digits and `-` and writes every other byte as `_` and two hex digits, so no two members
+share a lock. Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without
 prompting anyone. The wake judges a turn once it ends: at a line Smart Turn marks finished, or, after an unfinished
 line, once the same 2.5 seconds that hold the reply pass with no newer line and no speech in progress, so a sentence
 left unfinished before silence is still judged, once. A Mac following chise's conversation leaves that quiet ending to
@@ -307,12 +309,12 @@ only matches exactly, so its list also holds the spelling Parakeet writes for it
 Cu, but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
 
 `addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike.
-`avatar-command speak` from a herdr pane first runs `avatar-claim-floor` under a lock: the holder speaks at once, a live
-holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim stops the speech
-and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself before speaking, under
-the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks and the other gets
-`{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. A session outside any
-herdr pane is held to no floor. A Mac session speaking through chise first runs
+`avatar-command speak` from a herdr pane or Rex block first runs `avatar-claim-floor` under a lock: the holder speaks at
+once, a live holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim
+stops the speech and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself
+before speaking, under the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks
+and the other gets `{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. A
+session outside any herdr pane or Rex block is held to no floor. A Mac session speaking through chise first runs
 `avatar-claim-floor --speaker HOST:PANE`, which refuses it while another session holds the floor and shows its character
 otherwise. Starting a listener frees the floor, and without one anyone may speak.
 

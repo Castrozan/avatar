@@ -4,7 +4,6 @@ use crate::{Machine, TestResult, text};
 
 use super::follower::{PANES, follow_as, follow_everywhere, open_conversation, transcribe};
 
-const PANES_LISTING: &str = r#"echo '{"result": {"panes": [{"pane_id": "w1:p1", "cwd": "/x"}, {"pane_id": "w1:p2", "cwd": "/y"}]}}'"#;
 const SERVANTS_LISTING: &str = r#"echo '{"a": {"paneId": "w1:p1", "servant": "Circe"}, "b": {"paneId": "w1:p2", "servant": "Medea"}}'"#;
 
 const CIRCE_HOLDS: &str =
@@ -12,7 +11,6 @@ const CIRCE_HOLDS: &str =
 
 fn machine_where_circe_holds_the_floor() -> Result<Machine, Box<dyn std::error::Error>> {
     let machine = open_conversation()?;
-    machine.install("herdr", PANES_LISTING)?;
     machine.install("a2a", SERVANTS_LISTING)?;
     let characters = "Circe | witch\nMedea | sorceress\n";
     fs::write(machine.path("characters.txt"), characters)?;

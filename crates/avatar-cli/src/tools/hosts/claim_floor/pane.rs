@@ -3,14 +3,13 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use avatar_conversation::talk::ports::RoomClaim;
+use avatar_floor::agent_pane::agent_pane;
 use avatar_floor::floor::{FloorBoundaries, Session, claim, may_speak};
 use avatar_wake::floor_cli::pane_claim_outcome;
 
 use super::conclude;
 use crate::mac::LaunchdCapture;
 use crate::wake::machine::{LocalCapture, SystemdCapture, local_sessions};
-
-const PANE_VARIABLE: &str = "HERDR_PANE_ID";
 
 struct LocalFloor {
     capture: Box<dyn LocalCapture>,
@@ -77,10 +76,7 @@ fn claim_for(directory: &Path, pane: &str) -> io::Result<ExitCode> {
 }
 
 pub(super) fn claim_for_this_pane(directory: &Path) -> io::Result<ExitCode> {
-    match std::env::var(PANE_VARIABLE)
-        .ok()
-        .filter(|pane| !pane.is_empty())
-    {
+    match agent_pane(|name| std::env::var(name).ok()) {
         Some(pane) => claim_for(directory, &pane),
         None => Ok(ExitCode::SUCCESS),
     }

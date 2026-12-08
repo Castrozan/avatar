@@ -18,6 +18,7 @@ fn pane(pane_id: &str, servant: Option<&str>) -> LivePane {
     LivePane {
         pane_id: pane_id.to_owned(),
         servant: servant.map(str::to_owned),
+        harness_session: None,
         focused: false,
     }
 }

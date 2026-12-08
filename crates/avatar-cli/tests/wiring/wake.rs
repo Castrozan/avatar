@@ -69,16 +69,23 @@ fn heard_within_is_true_while_speech_is_in_progress() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn sessions_lists_the_servants_the_fake_herdr_and_a2a_report() -> TestResult {
-    let herdr = r#"echo '{"result": {"panes": [{"pane_id": "w1-1", "cwd": "/x"}, {"pane_id": "w1-2", "cwd": "/y"}]}}'"#;
-    let a2a = r#"echo '{"s1": {"paneId": "w1-1", "servant": "Mara"}}'"#;
+fn listed_sessions(herdr: &str, a2a: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let machine = Machine::with_tools(&[("systemctl", "exit 3"), ("herdr", herdr), ("a2a", a2a)])?;
     let output = machine.run(&["wake", "--sessions"])?;
-    let listing: Value = serde_json::from_str(text(&output.stdout).trim())?;
-    assert_eq!(listing["sessions"][0]["servant"], "Mara");
-    assert_eq!(listing["sessions"][0]["pane"], "w1-1");
-    assert_eq!(listing["sessions"].as_array().map(Vec::len), Some(1));
+    Ok(serde_json::from_str(text(&output.stdout).trim())?)
+}
+
+const FOCUSED_HERDR_PANE: &str =
+    r#"echo '{"result": {"panes": [{"pane_id": "w1-2", "focused": true}]}}'"#;
+const A2A_LISTING: &str = r#"echo '{"r": {"paneId": "block:01a2", "servant": "Mara", "sessionId": "s1"}, "s": {"paneId": "w1-2", "servant": "Ines", "sessionId": "s2"}, "t": {"paneId": "w1-3", "servant": "Mara", "sessionId": "s1"}, "u": {"paneId": "w1-4"}}'"#;
+
+#[test]
+fn sessions_lists_every_a2a_servant_once_with_the_focused_herdr_pane_first() -> TestResult {
+    let listing = listed_sessions(FOCUSED_HERDR_PANE, A2A_LISTING)?;
+    let sessions = listing["sessions"].as_array().into_iter().flatten();
+    let panes: Vec<&Value> = sessions.map(|session| &session["pane"]).collect();
+    assert_eq!(panes, ["w1-2", "block:01a2"]);
+    assert_eq!(listing["sessions"][1]["servant"], "Mara");
     assert_eq!(listing["conversation_seat"], Value::Null);
     Ok(())
 }

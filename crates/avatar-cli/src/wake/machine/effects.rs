@@ -77,7 +77,7 @@ impl WakeEffects for Machine {
     }
 
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool> {
-        let words = ["herdr", "agent", "prompt", pane, text];
+        let words = ["a2a", "send", "--sender", "voice", pane, text];
         agent_command(host, &words).map(|code| code == 0)
     }
 

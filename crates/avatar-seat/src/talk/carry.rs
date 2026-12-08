@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 
+use avatar_floor::agent_pane::agent_pane;
+
 use super::HOST_ENVIRONMENT_VARIABLE;
-use super::PANE_ENVIRONMENT_VARIABLE;
 use super::actions::carry_out;
 use crate::edges::EdgeFailure;
 use crate::local::{LocalSeat, SeatFailure};
 
-const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane: the live voice hands the room's tasks to that agent";
+const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane or Rex block: the live voice hands the room's tasks to that agent";
 
 pub type Environment = HashMap<String, String>;
 
@@ -66,7 +67,7 @@ fn present<'map>(environment: &'map Environment, name: &str) -> Option<&'map Str
 
 fn agent_argument(environment: &Environment) -> Result<Vec<String>, SeatFailure> {
     let host = present(environment, HOST_ENVIRONMENT_VARIABLE);
-    let pane = present(environment, PANE_ENVIRONMENT_VARIABLE);
+    let pane = agent_pane(|name| present(environment, name).cloned());
     match (host, pane) {
         (Some(host), Some(pane)) => Ok(vec!["--agent".to_owned(), format!("{host}:{pane}")]),
         _ => Err(SeatFailure::Runtime(LIVE_NEEDS_A_PANE.to_owned())),

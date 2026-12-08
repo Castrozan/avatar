@@ -7,10 +7,8 @@ use crate::{Machine, TestResult, text};
 
 use super::follower::{PANES, open_conversation};
 
-const BOTH_PANES: &str = r#"echo '{"result": {"panes": [{"pane_id": "w1:p1", "cwd": "/x"}, {"pane_id": "w1:p2", "cwd": "/y"}]}}'"#;
-const ONLY_SECOND_PANE: &str =
-    r#"echo '{"result": {"panes": [{"pane_id": "w1:p2", "cwd": "/y"}]}}'"#;
-const SERVANTS: &str = r#"echo '{"a": {"paneId": "w1:p1", "servant": "Circe"}, "b": {"paneId": "w1:p2", "servant": "Medea"}}'"#;
+const BOTH_PANES: &str = r#"echo '{"a": {"paneId": "w1:p1", "servant": "Circe"}, "b": {"paneId": "w1:p2", "servant": "Medea"}}'"#;
+const ONLY_SECOND_PANE: &str = r#"echo '{"b": {"paneId": "w1:p2", "servant": "Medea"}}'"#;
 const CIRCE_HOLDS: &str =
     r#"{"pane": "w1:p1", "servant": "Circe", "heard_through": 0, "host": null}"#;
 
@@ -22,8 +20,7 @@ fn machine_with_panes(panes: &str) -> Result<Machine, Box<dyn std::error::Error>
         spoken.display()
     );
     machine.install("avatar-command", &speak)?;
-    machine.install("herdr", panes)?;
-    machine.install("a2a", SERVANTS)?;
+    machine.install("a2a", panes)?;
     Ok(machine)
 }
 

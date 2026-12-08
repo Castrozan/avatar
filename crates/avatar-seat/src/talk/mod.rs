@@ -14,4 +14,3 @@ pub use quoting::shell_join;
 pub const REMOTE_SEAT: &str = "remote";
 pub const LONGEST_SEAT_SECONDS: u64 = 12 * 60 * 60;
 pub const HOST_ENVIRONMENT_VARIABLE: &str = "AVATAR_AGENT_HOST";
-pub const PANE_ENVIRONMENT_VARIABLE: &str = "HERDR_PANE_ID";

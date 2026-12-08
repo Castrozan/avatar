@@ -15,11 +15,15 @@ fn session_strategy() -> impl Strategy<Value = Session> {
 }
 
 fn pane_strategy() -> impl Strategy<Value = LivePane> {
-    (0..SERVANTS.len(), any::<bool>()).prop_map(|(index, focused)| LivePane {
-        pane_id: String::new(),
-        servant: Some(SERVANTS[index].to_owned()),
-        focused,
-    })
+    let harness_session = prop::option::of("[ab]");
+    (0..SERVANTS.len(), harness_session, any::<bool>()).prop_map(
+        |(index, harness_session, focused)| LivePane {
+            pane_id: String::new(),
+            servant: Some(SERVANTS[index].to_owned()),
+            harness_session,
+            focused,
+        },
+    )
 }
 
 fn numbered(panes: Vec<LivePane>) -> Vec<LivePane> {
@@ -32,20 +36,34 @@ fn numbered(panes: Vec<LivePane>) -> Vec<LivePane> {
         .collect()
 }
 
-fn panes_in_order(panes: &[LivePane], focused: bool) -> Vec<String> {
-    let chosen = panes.iter().filter(|pane| pane.focused == focused);
-    chosen.map(|pane| pane.pane_id.clone()).collect()
+fn focused_first(panes: &[LivePane]) -> Vec<&LivePane> {
+    let focused = panes.iter().filter(|pane| pane.focused);
+    focused
+        .chain(panes.iter().filter(|pane| !pane.focused))
+        .collect()
+}
+
+fn shares_a_session(earlier: &[&LivePane], pane: &LivePane) -> bool {
+    let session = pane.harness_session.as_ref();
+    let same = |other: &&LivePane| other.harness_session.as_ref() == session;
+    session.is_some() && earlier.iter().any(same)
+}
+
+fn first_pane_of_each_session_focused_first(panes: &[LivePane]) -> Vec<String> {
+    let ordered = focused_first(panes);
+    let kept = (0..ordered.len())
+        .filter(|position| !shares_a_session(&ordered[..*position], ordered[*position]));
+    kept.map(|position| ordered[position].pane_id.clone())
+        .collect()
 }
 
 proptest! {
     #[test]
-    fn focused_panes_lead_and_listing_order_holds_otherwise(
+    fn focused_panes_lead_and_each_harness_session_is_listed_once(
         panes in prop::collection::vec(pane_strategy(), 0..12).prop_map(numbered)
     ) {
         let listed: Vec<String> = live_sessions(&panes).into_iter().map(|session| session.pane).collect();
-        let mut expected = panes_in_order(&panes, true);
-        expected.extend(panes_in_order(&panes, false));
-        prop_assert_eq!(listed, expected);
+        prop_assert_eq!(listed, first_pane_of_each_session_focused_first(&panes));
     }
 
     #[test]

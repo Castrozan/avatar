@@ -1,8 +1,8 @@
 mod audio;
 mod doctor;
-mod herdr;
 mod holder;
 mod launchctl;
+mod panes;
 mod programs;
 mod ssh;
 mod systemctl;
@@ -13,9 +13,9 @@ pub use audio::{
     runtime_directory,
 };
 pub use doctor::DoctorCommands;
-pub use herdr::{Herdr, ListedPane};
 pub use holder::HolderCommands;
 pub use launchctl::Launchctl;
+pub use panes::{AgentDirectory, Herdr, ListedAgent};
 pub use programs::Programs;
 pub use ssh::SshHost;
 pub use systemctl::Systemctl;

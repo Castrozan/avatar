@@ -6,24 +6,24 @@ use avatar_conversation::talk::ports::Channel;
 use avatar_floor::channel::{self, AddressedTo};
 
 use super::lock::is_held;
-use crate::commands::herdr::{Herdr, ListedPane};
+use crate::commands::panes::{AgentDirectory, ListedAgent};
 
 pub struct RoomChannel {
     directory: PathBuf,
-    herdr: Herdr,
+    agents: AgentDirectory,
 }
 
 impl RoomChannel {
     #[must_use]
-    pub fn new(directory: impl Into<PathBuf>, herdr: Herdr) -> Self {
+    pub fn new(directory: impl Into<PathBuf>, agents: AgentDirectory) -> Self {
         Self {
             directory: directory.into(),
-            herdr,
+            agents,
         }
     }
 
     fn prune_the_dead(&self, keeping: Option<&str>) -> Result<usize, TalkFailure> {
-        let panes = self.herdr.listed_panes();
+        let panes = self.agents.listed_agents();
         let alive =
             |member: &str| is_kept_or_alive(&self.directory, panes.as_deref(), keeping, member);
         channel::prune(&self.directory, alive).map_err(|error| failure_of(&error))
@@ -32,14 +32,14 @@ impl RoomChannel {
 
 fn is_kept_or_alive(
     directory: &Path,
-    panes: Option<&[ListedPane]>,
+    panes: Option<&[ListedAgent]>,
     keeping: Option<&str>,
     member: &str,
 ) -> bool {
     keeping == Some(member) || is_alive(directory, panes, member)
 }
 
-fn is_alive(directory: &Path, panes: Option<&[ListedPane]>, member: &str) -> bool {
+fn is_alive(directory: &Path, panes: Option<&[ListedAgent]>, member: &str) -> bool {
     let listed = panes.is_none_or(|panes| panes.iter().any(|pane| pane.pane_id == member));
     member.is_empty() || listed || is_held(directory, member)
 }

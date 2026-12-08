@@ -46,13 +46,13 @@ fn the_mac_wake_reports_that_nothing_was_heard_while_no_launchd_listener_runs() 
 }
 
 #[test]
-fn the_mac_wake_lists_the_sessions_of_its_herdr_and_a2a() -> TestResult {
-    let herdr = r#"echo '{"result": {"panes": [{"pane_id": "w1-1", "cwd": "/x"}]}}'"#;
-    let a2a = r#"echo '{"s1": {"paneId": "w1-1", "servant": "Mara"}}'"#;
-    let machine = Machine::with_tools(&[("herdr", herdr), ("a2a", a2a)])?;
+fn the_mac_wake_lists_a2a_sessions_in_rex_blocks_without_herdr() -> TestResult {
+    let a2a = r#"echo '{"s1": {"paneId": "block:01a2", "servant": "Mara"}}'"#;
+    let machine = Machine::with_tools(&[("a2a", a2a)])?;
     let output = machine.run(&["mac", "wake", "--sessions"])?;
     let listing: Value = serde_json::from_str(text(&output.stdout).trim())?;
     assert_eq!(listing["sessions"][0]["servant"], "Mara");
+    assert_eq!(listing["sessions"][0]["pane"], "block:01a2");
     Ok(())
 }
 

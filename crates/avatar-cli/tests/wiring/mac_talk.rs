@@ -66,7 +66,7 @@ fn the_live_voice_opened_on_the_host_needs_an_agent_pane() -> TestResult {
     let machine = Machine::with_tools(&[])?;
     let output = mac_talk(&machine, &["open", "--live", "--seat", "remote"])?;
     assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("must run from an agent's herdr pane"));
+    assert!(text(&output.stderr).contains("must run from an agent's herdr pane or Rex block"));
     Ok(())
 }
 

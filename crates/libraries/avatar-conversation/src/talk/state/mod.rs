@@ -8,9 +8,9 @@ pub const CONVERSATION_TARGET: &str = "avatar-conversation.target";
 pub const MEETING_TARGET: &str = "avatar.target";
 pub const WINDOW_TARGET: &str = "avatar-window.target";
 
-pub const PANE_VARIABLE: &str = "HERDR_PANE_ID";
+pub use avatar_floor::agent_pane::HERDR_PANE_VARIABLE as PANE_VARIABLE;
 
 #[must_use]
 pub fn this_pane(environment: &impl crate::talk::ports::Environment) -> Option<String> {
-    environment.variable(PANE_VARIABLE)
+    avatar_floor::agent_pane::agent_pane(|name| environment.variable(name))
 }
