@@ -1,4 +1,4 @@
-use super::{ANSWER_PREFIX, HAND_OFF_TOOL, PROGRESS_PREFIX};
+use super::{ANSWER_PREFIX, HAND_OFF_TOOL, PROGRESS_PREFIX, SILENCE_TOOL};
 
 pub const DEFAULT_VOICE: &str = "EXAVITQu4vr4xnSDxMaL";
 
@@ -12,6 +12,17 @@ You are taking over a conversation already in progress, in a new voice, without 
 turns. Do not greet again; if you need what was said before, ask Lucas briefly.";
 
 const BRIEF_HEADER: &str = "\n\nWhat the agent holding the floor is working on:\n";
+
+const CALL_POLICY: &str = "
+
+Call policy: You are in a Discord voice call with Lucas and his friends. They mostly talk to each other, and every voice in the call reaches you. Answer only a line that calls an agent by name, or that clearly continues what was just being said to you. For every other line call {silence} and say nothing. When a line meant for you makes no sense, say you did not catch it instead of guessing.";
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Situation<'brief> {
+    pub taking_over: bool,
+    pub in_a_call: bool,
+    pub brief: Option<&'brief str>,
+}
 
 const POLICIES: &str = "
 
@@ -50,9 +61,20 @@ fn brief_section(brief: Option<&str>) -> String {
         .map_or_else(String::new, |text| format!("{BRIEF_HEADER}{text}"))
 }
 
+fn call_policy(in_a_call: bool) -> String {
+    let policy = if in_a_call { CALL_POLICY } else { "" };
+    policy.replace("{silence}", SILENCE_TOOL)
+}
+
+fn hand_over_notice(taking_over: bool) -> &'static str {
+    if taking_over { TAKING_OVER } else { "" }
+}
+
 #[must_use]
-pub fn instructions(taking_over: bool, brief: Option<&str>) -> String {
-    let takeover = if taking_over { TAKING_OVER } else { "" };
-    let (section, delegation) = (brief_section(brief), delegation_policy());
-    format!("{PERSONA}{POLICIES}{delegation}{takeover}{section}")
+pub fn instructions(situation: Situation<'_>) -> String {
+    let takeover = hand_over_notice(situation.taking_over);
+    let call = call_policy(situation.in_a_call);
+    let section = brief_section(situation.brief);
+    let delegation = delegation_policy();
+    format!("{PERSONA}{POLICIES}{delegation}{call}{takeover}{section}")
 }

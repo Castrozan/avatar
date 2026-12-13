@@ -5,6 +5,9 @@ use std::os::unix::net::UnixListener;
 use std::process::Output;
 use std::thread::{self, JoinHandle};
 
+use avatar_live::session::{Situation, instructions};
+use serde_json::json;
+
 use super::server::MockLive;
 use super::{A2A, live_machine_with, spawn_live};
 use crate::{Machine, TestResult, text};
@@ -13,6 +16,11 @@ const HEARD_THEN_HELD: &str = "head -c 3200 /dev/zero; exec sleep 600";
 const CALL_OVER: &str = "exit 0";
 const STREAM_REQUEST: &[u8] = b"{\"command\":\"stream\",\"rate\":24000}\n";
 const SPOKEN_BYTES: usize = 4800;
+const IN_THE_CALL: Situation<'static> = Situation {
+    taking_over: false,
+    in_a_call: true,
+    brief: None,
+};
 
 fn in_a_call(capture: &str) -> Result<Machine, Box<dyn Error>> {
     let machine = live_machine_with(A2A)?;
@@ -50,6 +58,17 @@ fn a_discord_seat_speaks_into_the_call_and_hears_it() -> TestResult {
     assert!(voice.starts_with(STREAM_REQUEST));
     assert_eq!(voice.len(), STREAM_REQUEST.len() + SPOKEN_BYTES);
     assert!(server.heard().streamed_audio());
+    Ok(())
+}
+
+#[test]
+fn a_discord_seat_starts_the_live_voice_with_the_call_policy() -> TestResult {
+    let machine = in_a_call(HEARD_THEN_HELD)?;
+    let _bridge = bridge(&machine)?;
+    let server = MockLive::start()?;
+    session(&machine, &server)?;
+    let sent = server.heard().instructions();
+    assert_eq!(sent, json!(instructions(IN_THE_CALL)));
     Ok(())
 }
 

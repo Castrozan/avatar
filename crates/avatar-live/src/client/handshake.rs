@@ -9,13 +9,12 @@ use tokio_tungstenite::tungstenite::protocol::{CloseFrame, WebSocketConfig};
 
 use super::{ClientError, LiveClient, Outcome, Socket};
 use crate::ordered_json::{self, field, text};
-use crate::session::initiation;
+use crate::session::{Situation, initiation};
 
 pub struct SessionRequest<'a> {
     pub url: &'a str,
     pub speaking_voice: &'a str,
-    pub taking_over: bool,
-    pub brief: Option<&'a str>,
+    pub situation: Situation<'a>,
 }
 
 async fn open_socket(url: &str) -> Result<Socket, ClientError> {
@@ -70,7 +69,7 @@ async fn await_started(stream: &mut SplitStream<Socket>) -> Outcome<Option<Strin
 
 async fn handshake(request: &SessionRequest<'_>) -> Outcome<(LiveClient, Option<String>)> {
     let mut client = LiveClient::new(open_socket(request.url).await?);
-    let start = initiation(request.speaking_voice, request.taking_over, request.brief);
+    let start = initiation(request.speaking_voice, request.situation);
     client.send(&start).await?;
     let conversation = await_started(&mut client.stream).await?;
     Ok((client, conversation))

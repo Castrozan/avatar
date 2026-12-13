@@ -1,10 +1,13 @@
 mod brief;
+mod call;
 mod messages;
 mod provisioning;
 mod server;
 
 use avatar_live::client::{ClientError, LiveClient, SessionRequest};
-use avatar_live::session::{audio_chunk, delivery, initiation, instructions, pong, tool_result};
+use avatar_live::session::{
+    Situation, audio_chunk, delivery, initiation, instructions, pong, tool_result,
+};
 use serde_json::{Value, json};
 
 use self::server::{MockServer, start};
@@ -15,12 +18,18 @@ const TEXTS: &str = include_str!("fixtures/session_text.json");
 
 type Connected = Result<(LiveClient, Option<String>), ClientError>;
 
+fn taking_over_of(taking_over: bool) -> Situation<'static> {
+    Situation {
+        taking_over,
+        ..Situation::default()
+    }
+}
+
 fn request_for<'a>(url: &'a str, voice: &'a str, taking_over: bool) -> SessionRequest<'a> {
     SessionRequest {
         url,
         speaking_voice: voice,
-        taking_over,
-        brief: None,
+        situation: taking_over_of(taking_over),
     }
 }
 
@@ -57,8 +66,9 @@ fn every_recorded_handshake_is_reproduced_against_the_mock_server() -> Outcome {
 #[test]
 fn the_session_instructions_match_the_recorded_text() -> Outcome {
     let expected = &cases(TEXTS, 1)?[0];
-    assert_eq!(instructions(false, None), text(&expected["instructions"]));
-    let sent = initiation("v", false, None);
+    let fixed = instructions(Situation::default());
+    assert_eq!(fixed, text(&expected["instructions"]));
+    let sent = initiation("v", Situation::default());
     let prompt = &sent["conversation_config_override"]["agent"]["prompt"]["prompt"];
     assert_eq!(prompt, &expected["instructions"]);
     Ok(())
@@ -72,7 +82,7 @@ fn taking_over_appends_the_hand_over_notice() -> Outcome {
         text(&expected["instructions"]),
         text(&expected["taking_over"])
     );
-    assert_eq!(instructions(true, None), joined);
+    assert_eq!(instructions(taking_over_of(true)), joined);
     Ok(())
 }
 

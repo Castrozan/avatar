@@ -13,9 +13,9 @@ use super::ClientError;
 use desired::{agent_resource, tool_resource};
 use resource::reconcile;
 
-pub async fn provision(api: &AgentApi) -> Result<String, ClientError> {
+pub async fn provision(api: &AgentApi, called_names: &[String]) -> Result<String, ClientError> {
     let tool_id = reconcile(api, &tool_resource()).await?;
-    reconcile(api, &agent_resource(&tool_id)).await
+    reconcile(api, &agent_resource(&tool_id, called_names)).await
 }
 
 pub async fn signed_url(api: &AgentApi, agent_id: &str) -> Result<String, ClientError> {

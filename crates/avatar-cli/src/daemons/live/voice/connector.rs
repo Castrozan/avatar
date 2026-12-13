@@ -2,6 +2,8 @@ use std::io;
 
 use avatar_live::client::provisioning::{AgentApi, provision, signed_url};
 use avatar_live::client::{ClientError, LiveClient, SessionRequest};
+use avatar_live::session::Situation;
+use avatar_routing::names::spoken_names::called_name;
 use tokio::sync::mpsc;
 
 use super::handle::{Change, Reconnection, Replacement, VoiceCommand};
@@ -10,7 +12,13 @@ use super::handle::{Change, Reconnection, Replacement, VoiceCommand};
 pub(crate) struct Connector {
     api: AgentApi,
     agent: String,
-    brief: Option<String>,
+    occasion: Occasion,
+}
+
+#[derive(Clone)]
+pub(crate) struct Occasion {
+    pub(crate) in_a_call: bool,
+    pub(crate) brief: Option<String>,
 }
 
 type Opened = (LiveClient, Option<String>);
@@ -29,15 +37,31 @@ fn replacement_of(opened: Result<Opened, ClientError>, change: Change) -> VoiceC
     }
 }
 
+fn names_calling(holder: Option<&str>) -> Vec<String> {
+    holder.and_then(called_name).into_iter().collect()
+}
+
 impl Connector {
     pub(crate) async fn provisioned(
-        endpoint: &str,
-        api_key: &str,
-        brief: Option<String>,
+        api: AgentApi,
+        holder: Option<&str>,
+        occasion: Occasion,
     ) -> io::Result<Self> {
-        let api = AgentApi::new(endpoint, api_key);
-        let agent = provision(&api).await.map_err(io::Error::other)?;
-        Ok(Self { api, agent, brief })
+        let provisioned = provision(&api, &names_calling(holder)).await;
+        let agent = provisioned.map_err(io::Error::other)?;
+        Ok(Self {
+            api,
+            agent,
+            occasion,
+        })
+    }
+
+    fn situation(&self, taking_over: bool) -> Situation<'_> {
+        Situation {
+            taking_over,
+            in_a_call: self.occasion.in_a_call,
+            brief: self.occasion.brief.as_deref(),
+        }
     }
 
     pub(crate) async fn connect(
@@ -49,8 +73,7 @@ impl Connector {
         let request = SessionRequest {
             url: &url,
             speaking_voice,
-            taking_over,
-            brief: self.brief.as_deref(),
+            situation: self.situation(taking_over),
         };
         LiveClient::connect(&request).await
     }

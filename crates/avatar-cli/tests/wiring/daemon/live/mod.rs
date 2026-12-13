@@ -2,6 +2,7 @@ mod brief;
 mod discord;
 mod failures;
 mod heard;
+mod names;
 mod outcomes;
 mod script;
 mod server;

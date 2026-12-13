@@ -2,13 +2,13 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 
-use super::{ANSWER_PREFIX, PROGRESS_PREFIX, instructions};
+use super::{ANSWER_PREFIX, PROGRESS_PREFIX, Situation, instructions};
 
 pub const HANDED_OFF: &str = "Handed to the agent; its answer comes later as its own message.";
 
 #[must_use]
-pub fn initiation(speaking_voice: &str, taking_over: bool, brief: Option<&str>) -> Value {
-    let agent = json!({"prompt": {"prompt": instructions(taking_over, brief)}});
+pub fn initiation(speaking_voice: &str, situation: Situation<'_>) -> Value {
+    let agent = json!({"prompt": {"prompt": instructions(situation)}});
     let overrides = json!({"agent": agent, "tts": {"voice_id": speaking_voice}});
     json!({"type": "conversation_initiation_client_data", "conversation_config_override": overrides})
 }

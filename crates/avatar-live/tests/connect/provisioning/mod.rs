@@ -1,6 +1,7 @@
 mod access;
 mod containment;
 mod ledger;
+mod names;
 mod server;
 
 use std::sync::{Arc, Mutex, PoisonError};
@@ -15,9 +16,13 @@ use crate::support::{Outcome, block_on};
 type Failure = Box<dyn std::error::Error>;
 
 async fn provisioned(ledger: &Shared, key: &str) -> Result<String, Failure> {
+    provisioned_for(ledger, key, &[]).await
+}
+
+async fn provisioned_for(ledger: &Shared, key: &str, names: &[String]) -> Result<String, Failure> {
     let address = start(Arc::clone(ledger)).await?;
     let api = AgentApi::new(&format!("http://{address}/"), key);
-    Ok(provision(&api).await?)
+    Ok(provision(&api, names).await?)
 }
 
 fn inspect<Output>(ledger: &Shared, look: impl FnOnce(&Ledger) -> Output) -> Output {
@@ -36,7 +41,7 @@ fn the_first_start_creates_the_tool_and_an_agent_that_uses_it() -> Outcome {
     let tool = inspect(&ledger, |found| found.tools[0].clone());
     assert_eq!(tool["tool_config"]["name"], "hand_off_to_agent");
     let created = inspect(&ledger, |found| found.agents[0].clone());
-    assert_eq!(created, merged_with_id(agent_settings("tools-1")));
+    assert_eq!(created, merged_with_id(agent_settings("tools-1", &[])));
     let writes = inspect(&ledger, |found| found.writes.clone());
     assert_eq!(writes, ["create tools", "create agents"]);
     Ok(())
@@ -87,7 +92,7 @@ fn a_drifted_setting_is_patched_back() -> Outcome {
     drift(&ledger, change_voice);
     block_on(provisioned(&ledger, KEY))??;
     let agent = inspect(&ledger, |found| found.agents[0].clone());
-    let wanted = agent_settings("tools-1");
+    let wanted = agent_settings("tools-1", &[]);
     assert_eq!(agent["conversation_config"], wanted["conversation_config"]);
     Ok(())
 }

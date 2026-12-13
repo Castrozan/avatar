@@ -1,6 +1,6 @@
 use std::fs;
 
-use avatar_live::session::instructions;
+use avatar_live::session::{Situation, instructions};
 use serde_json::{Value, json};
 
 use super::server::MockLive;
@@ -8,17 +8,6 @@ use super::{live_machine, spawn_live};
 use crate::{TestResult, text};
 
 const BRIEF: &str = "The nightly build is flaky; retrying twice was just decided.";
-
-fn started_instructions(server: MockLive) -> Value {
-    let heard = server.heard();
-    let started = heard
-        .messages
-        .iter()
-        .find(|message| message["type"] == "conversation_initiation_client_data");
-    started.map_or(Value::Null, |message| {
-        message["conversation_config_override"]["agent"]["prompt"]["prompt"].clone()
-    })
-}
 
 fn instructions_sent(configuration: &Value) -> Result<Value, Box<dyn std::error::Error>> {
     let machine = live_machine()?;
@@ -29,14 +18,18 @@ fn instructions_sent(configuration: &Value) -> Result<Value, Box<dyn std::error:
     let server = MockLive::start()?;
     let child = spawn_live(&machine, &format!("http://{}", server.address))?;
     child.wait_with_output()?;
-    Ok(started_instructions(server))
+    Ok(server.heard().instructions())
 }
 
 #[test]
 fn the_live_session_starts_with_the_brief_the_open_left_in_its_configuration() -> TestResult {
     let configuration = json!({"seat": "room", "brief": BRIEF});
     let sent = instructions_sent(&configuration)?;
-    assert_eq!(sent, json!(instructions(false, Some(BRIEF))));
+    let briefed = Situation {
+        brief: Some(BRIEF),
+        ..Situation::default()
+    };
+    assert_eq!(sent, json!(instructions(briefed)));
     Ok(())
 }
 
@@ -44,7 +37,7 @@ fn the_live_session_starts_with_the_brief_the_open_left_in_its_configuration() -
 fn a_configuration_without_a_brief_starts_the_session_with_the_fixed_instructions() -> TestResult {
     let configuration = json!({"seat": "room"});
     let sent = instructions_sent(&configuration)?;
-    assert_eq!(sent, json!(instructions(false, None)));
+    assert_eq!(sent, json!(instructions(Situation::default())));
     Ok(())
 }
 
