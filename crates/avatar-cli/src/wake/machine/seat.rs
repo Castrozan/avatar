@@ -38,7 +38,11 @@ fn stored_of(addressee: &Addressee) -> StoredAddressee {
 
 impl Machine {
     pub(super) fn open_conversation_seat(&self) -> Option<Seat> {
-        let open = self.capture.live_purpose(&self.directory) == Some(StoredPurpose::Conversation);
+        let purpose = self.capture.live_purpose(&self.directory);
+        let open = matches!(
+            purpose,
+            Some(StoredPurpose::Conversation | StoredPurpose::Live)
+        );
         open.then(|| configured(&mut self.talk()).ok()).flatten()
     }
 }

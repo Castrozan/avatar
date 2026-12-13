@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use avatar_discord::bridge::{BridgeConfiguration, serve};
 use avatar_discord::client::{self, SystemBridge};
-use avatar_discord::control::Outcome;
+use avatar_discord::control::{Outcome, Refusal};
 use clap::{Args, Subcommand};
 use tokio::runtime::Builder;
 
@@ -14,6 +14,7 @@ use crate::support::runtime::session_directory;
 
 const SOCKET_NAME: &str = "discord-voice.sock";
 const BRIDGE_THREADS: usize = 2;
+const LIVE_VOICE_RATE: u32 = 24000;
 
 #[derive(Args)]
 pub(crate) struct DiscordVoiceOptions {
@@ -33,6 +34,11 @@ enum DiscordVoiceCommand {
     Play { clip: PathBuf },
     #[command(about = "Write the call's voices to stdout as 16 kHz mono signed 16-bit PCM")]
     Capture,
+    #[command(about = "Play 16-bit mono PCM from stdin into the call as it arrives")]
+    Stream {
+        #[arg(long, default_value_t = LIVE_VOICE_RATE)]
+        rate: u32,
+    },
     #[command(about = "Run the bridge until the call ends")]
     Serve,
 }
@@ -45,6 +51,7 @@ impl DiscordVoiceCommand {
             Self::Play { clip } => reported(client::play(&socket, clip)),
             Self::Status => status(&socket),
             Self::Capture => capture(&socket),
+            Self::Stream { rate } => stream(&socket, *rate),
             Self::Serve => serve_the_bridge(socket),
         }
     }
@@ -71,6 +78,14 @@ fn capture(socket: &Path) -> io::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+fn stream(socket: &Path, rate: u32) -> io::Result<ExitCode> {
+    let Ok(mut voice) = client::speak(socket, rate) else {
+        return reported(Outcome::refused(Refusal::BridgeNotRunning));
+    };
+    drop(io::copy(&mut io::stdin().lock(), &mut voice));
+    reported(voice.finish())
+}
+
 fn serve_the_bridge(socket: PathBuf) -> io::Result<ExitCode> {
     let configuration = BridgeConfiguration::from_environment(socket)?;
     let mut runtime = Builder::new_multi_thread();
@@ -82,7 +97,10 @@ fn serve_the_bridge(socket: PathBuf) -> io::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+pub(crate) fn socket() -> PathBuf {
+    session_directory().join(SOCKET_NAME)
+}
+
 pub(crate) fn run(options: &DiscordVoiceOptions) -> io::Result<ExitCode> {
-    let socket = session_directory().join(SOCKET_NAME);
-    options.command.run(socket)
+    options.command.run(socket())
 }

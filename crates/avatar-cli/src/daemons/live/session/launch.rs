@@ -98,7 +98,8 @@ pub(super) async fn launch(
 }
 
 pub(super) async fn report_microphone(device: String, voice: VoiceHandle, shutdown: Arc<Shutdown>) {
-    if let Err(failure) = stream_microphone(device, voice).await {
-        shutdown.fail(failure.to_string());
+    match stream_microphone(device, voice).await {
+        Ok(()) => shutdown.request(),
+        Err(failure) => shutdown.fail(failure.to_string()),
     }
 }

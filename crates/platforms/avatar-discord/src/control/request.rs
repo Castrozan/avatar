@@ -10,4 +10,5 @@ pub enum Request {
     Leave,
     Play { path: PathBuf },
     Capture,
+    Stream { rate: u32 },
 }

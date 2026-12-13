@@ -1,3 +1,4 @@
+mod call_voice;
 mod microphone;
 mod playback;
 mod queue;

@@ -25,7 +25,7 @@ pub(super) struct Bridge {
     pub(super) frames: broadcast::Sender<Arc<[u8]>>,
     pub(super) hung_up: Notify,
     pub(super) connecting: TurnMutex<()>,
-    pub(super) clips_playing: AtomicUsize,
+    pub(super) sounding: Arc<AtomicUsize>,
     room: Mutex<Room>,
 }
 
@@ -38,7 +38,7 @@ impl Bridge {
             frames: broadcast::channel(BUFFERED_FRAMES).0,
             hung_up: Notify::new(),
             connecting: TurnMutex::default(),
-            clips_playing: AtomicUsize::default(),
+            sounding: Arc::default(),
             room: Mutex::default(),
         }
     }
@@ -94,7 +94,7 @@ impl Bridge {
     }
 
     pub(super) fn audience(&self) -> Audience {
-        match self.clips_playing.load(Ordering::Relaxed) {
+        match self.sounding.load(Ordering::Relaxed) {
             0 => Audience::Everyone,
             _ => Audience::ListenerOnly,
         }

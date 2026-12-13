@@ -175,6 +175,11 @@ heard and other bots are not; while the avatar speaks, only your voice interrupt
 it the floor, as in the room. Leaving the channel ends the call, deletes its transcript, sends the bot out and stops the
 bridge. No agent joins a channel by itself or follows you between channels.
 
+`avatar open --live --seat discord` puts the call on the [live voice](#live-voice) instead. The live voice hears the
+call through `discord-voice capture` and speaks through `discord-voice stream`, which plays 16-bit mono PCM into the
+call as it arrives and never runs more than a fifth of a second ahead, so an interruption cuts the voice at once. It
+ends without a failure when the call does.
+
 `services.avatar.discordVoice` sets the bridge up on the host: `enable`, `botTokenFile` for the bot's token and
 `listenerUserId` for your Discord user id. It installs `discord-voice` and the `avatar-discord-voice` user unit, which
 runs only during a call. `discord-voice status` prints whether the bot is in a call and whether you are in it.

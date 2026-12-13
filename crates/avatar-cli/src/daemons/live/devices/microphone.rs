@@ -1,7 +1,9 @@
 use std::io;
+use std::io::ErrorKind::UnexpectedEof;
 use std::num::NonZeroUsize;
 use std::process::Stdio;
 
+use avatar_listening::listener::capture::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE};
 use avatar_live::session::RATE;
 use avatar_room_audio::resampler::LinearResampler;
 use tokio::io::AsyncReadExt;
@@ -32,25 +34,38 @@ fn rate_of(rate: u32) -> io::Result<NonZeroUsize> {
     wide.ok_or_else(|| io::Error::other("sample rate must be positive"))
 }
 
-fn seat_capture(device: &str) -> io::Result<Capture> {
+fn resampled(command: Vec<String>) -> io::Result<Capture> {
     let resampler = LinearResampler::new(rate_of(SEAT_MICROPHONE_RATE)?, rate_of(RATE)?);
     Ok(Capture {
-        command: mac_capture_command(device),
+        command,
         rate: SEAT_MICROPHONE_RATE,
         resampler: Some(resampler),
     })
 }
 
-fn capture_of(device: &str) -> io::Result<Capture> {
+fn machine_capture(device: &str) -> io::Result<Capture> {
     if cfg!(target_os = "macos") {
-        return seat_capture(device);
+        return resampled(mac_capture_command(device));
     }
-    let command = parec_command(device);
     Ok(Capture {
-        command,
+        command: parec_command(device),
         rate: RATE,
         resampler: None,
     })
+}
+
+fn capture_of(device: &str) -> io::Result<Capture> {
+    match device {
+        DISCORD_DEVICE => resampled(DISCORD_CAPTURE_COMMAND.map(str::to_owned).to_vec()),
+        other => machine_capture(other),
+    }
+}
+
+fn ended_with_the_call(device: &str, ended: io::Result<()>) -> io::Result<()> {
+    match ended {
+        Err(failure) if device == DISCORD_DEVICE && failure.kind() == UnexpectedEof => Ok(()),
+        other => other,
+    }
 }
 
 fn start_recorder(command: &[String]) -> io::Result<Child> {
@@ -90,5 +105,5 @@ pub(crate) async fn stream_microphone(device: String, voice: VoiceHandle) -> io:
     let capture = capture_of(&device)?;
     let mut recorder = start_recorder(&capture.command)?;
     let output = recorder.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-    forward(output, capture, &voice).await
+    ended_with_the_call(&device, forward(output, capture, &voice).await)
 }

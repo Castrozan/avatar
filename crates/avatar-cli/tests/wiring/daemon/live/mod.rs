@@ -1,4 +1,5 @@
 mod brief;
+mod discord;
 mod failures;
 mod heard;
 mod outcomes;

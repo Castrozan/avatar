@@ -1,5 +1,12 @@
 mod audience;
 mod frame;
+mod sounding;
+mod voice;
 
 pub use audience::{Audience, Speaker, heard, speaker};
-pub use frame::{FRAME_SAMPLES, frame_bytes, mix};
+pub use sounding::Sounding;
+pub use voice::StreamedVoice;
+
+pub use frame::{
+    FLOAT_SAMPLE_BYTES, FRAME_SAMPLES, PCM_SAMPLE_BYTES, float_bytes, frame_bytes, mix,
+};

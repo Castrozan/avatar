@@ -1,5 +1,3 @@
-use std::io;
-
 use avatar_floor::quiet::Seat;
 
 const LIP_SYNC_SINK: &str = "AvatarLipSync";
@@ -19,10 +17,9 @@ const LIP_SYNC: Sink = Sink {
     client: "avatar-live-lip-sync",
 };
 
-pub(crate) fn sinks_of(seat: Seat) -> io::Result<Vec<Sink>> {
+pub(crate) fn sinks_of(seat: Seat) -> Vec<Sink> {
     match seat {
-        Seat::Room => Ok(vec![SPEAKERS, LIP_SYNC]),
-        Seat::Remote => Ok(vec![LIP_SYNC]),
-        Seat::Discord => Err(io::Error::other("The live voice has no Discord output")),
+        Seat::Room => vec![SPEAKERS, LIP_SYNC],
+        Seat::Remote | Seat::Discord => vec![LIP_SYNC],
     }
 }

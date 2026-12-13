@@ -16,8 +16,6 @@ use crate::talk::state::seat::{microphone_source, seat_name};
 use crate::talk::surfaces::seat_preparation::prepare;
 
 const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane or Rex block: the live voice hands the room's tasks to that agent";
-const LIVE_HAS_NO_DISCORD_SEAT: &str =
-    "The live voice has no Discord seat; open a conversation instead";
 const LIVE_NEEDS_A_SERVANT: &str = "The live voice could not give the floor to this pane: only a session with a Servant name can hold it and receive the room's tasks";
 
 fn live_settings(open: &OpenArguments, seat: Seat) -> Map<String, Value> {
@@ -64,10 +62,7 @@ fn live_seat(open: &OpenArguments, agent: &AgentPane) -> Result<Seat, TalkFailur
     if agent.pane.as_deref().is_none_or(str::is_empty) {
         return Err(TalkFailure::new(LIVE_NEEDS_A_PANE));
     }
-    match open.seat.unwrap_or(Seat::Room) {
-        Seat::Discord => Err(TalkFailure::new(LIVE_HAS_NO_DISCORD_SEAT)),
-        seat => Ok(seat),
-    }
+    Ok(open.seat.unwrap_or(Seat::Room))
 }
 
 pub fn open_live_conversation(

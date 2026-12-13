@@ -57,6 +57,7 @@ fn answering(
         Request::Leave => Box::pin(leave(bridge, writing)),
         Request::Play { path } => Box::pin(play(bridge, path, lines, writing)),
         Request::Capture => Box::pin(capture(bridge, lines, writing)),
+        Request::Stream { rate } => Box::pin(stream(bridge, rate, lines, writing)),
     }
 }
 
@@ -76,6 +77,11 @@ async fn leave(bridge: &Bridge, writing: OwnedWriteHalf) {
 
 async fn play(bridge: &Bridge, clip: PathBuf, lines: RequestLines, writing: OwnedWriteHalf) {
     let outcome = playback::play(bridge, clip, abandoned(lines)).await;
+    reply(writing, &outcome).await;
+}
+
+async fn stream(bridge: &Bridge, rate: u32, lines: RequestLines, writing: OwnedWriteHalf) {
+    let outcome = playback::stream(bridge, rate, lines.into_inner()).await;
     reply(writing, &outcome).await;
 }
 

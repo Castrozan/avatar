@@ -89,3 +89,20 @@ fn sessions_lists_every_a2a_servant_once_with_the_focused_herdr_pane_first() -> 
     assert_eq!(listing["conversation_seat"], Value::Null);
     Ok(())
 }
+
+fn listed_seat(purpose: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let machine = Machine::with_tools(&[("systemctl", "exit 0"), ("a2a", A2A_LISTING)])?;
+    let configuration = format!(r#"{{"purpose": "{purpose}", "seat": "discord"}}"#);
+    fs::write(machine.runtime().join("listener.json"), configuration)?;
+    let output = machine.run(&["wake", "--sessions"])?;
+    let listing: Value = serde_json::from_str(text(&output.stdout).trim())?;
+    Ok(listing["conversation_seat"].clone())
+}
+
+#[test]
+fn a_discord_call_is_listed_on_the_normal_and_on_the_live_voice() -> TestResult {
+    for purpose in ["conversation", "live"] {
+        assert_eq!(listed_seat(purpose)?, "discord");
+    }
+    Ok(())
+}

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use avatar_floor::quiet::Seat;
 use avatar_live::boundaries::Speaker;
 
+use super::call_voice::carried_voices;
 use super::seat_speaker::MacSpeaker;
 use super::sinks::sinks_of;
 use super::speaker::PacatSpeaker;
@@ -15,7 +16,8 @@ pub(crate) enum RoomSpeaker {
 }
 
 fn start_pacat(rate: u32, seat: Seat, shutdown: Arc<Shutdown>) -> io::Result<RoomSpeaker> {
-    PacatSpeaker::start(rate, &sinks_of(seat)?, shutdown).map(RoomSpeaker::Pacat)
+    let carried = carried_voices(seat, rate)?;
+    PacatSpeaker::start(rate, &sinks_of(seat), carried, shutdown).map(RoomSpeaker::Pacat)
 }
 
 fn start_for_platform(rate: u32, seat: Seat, shutdown: Arc<Shutdown>) -> io::Result<RoomSpeaker> {

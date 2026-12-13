@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use songbird::input::File;
@@ -8,8 +8,9 @@ use songbird::{Call, Event, EventContext, EventHandler, TrackEvent};
 use tokio::sync::Mutex;
 use tokio::sync::mpsc::{Receiver, Sender, channel};
 
-use super::room::Bridge;
+use crate::bridge::room::Bridge;
 use crate::control::{Outcome, Refusal};
+use crate::mixing::Sounding;
 
 struct Report {
     outcome: Outcome,
@@ -21,21 +22,6 @@ impl EventHandler for Report {
     async fn act(&self, _context: &EventContext<'_>) -> Option<Event> {
         let _ = self.reports.try_send(self.outcome);
         None
-    }
-}
-
-struct ClipPlaying<'bridge>(&'bridge AtomicUsize);
-
-impl<'bridge> ClipPlaying<'bridge> {
-    fn begin(clips: &'bridge AtomicUsize) -> Self {
-        clips.fetch_add(1, Ordering::Relaxed);
-        Self(clips)
-    }
-}
-
-impl Drop for ClipPlaying<'_> {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
@@ -52,7 +38,7 @@ fn watched(track: &TrackHandle) -> Receiver<Outcome> {
     finished
 }
 
-pub(super) async fn play(
+pub(in crate::bridge) async fn play(
     bridge: &Bridge,
     clip: PathBuf,
     abandoned: impl Future<Output = ()>,
@@ -69,7 +55,7 @@ async fn played(
     clip: PathBuf,
     abandoned: impl Future<Output = ()>,
 ) -> Outcome {
-    let _playing = ClipPlaying::begin(&bridge.clips_playing);
+    let _sounding = Sounding::begun(Arc::clone(&bridge.sounding));
     let track = call.lock().await.play_input(File::new(clip).into());
     ended(bridge, watched(&track), abandoned, &track).await
 }

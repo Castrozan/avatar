@@ -30,13 +30,19 @@ fn play() -> (Request, Value) {
     (Request::Play { path }, wire)
 }
 
-fn requests() -> [(Request, Value); 5] {
+fn stream() -> (Request, Value) {
+    let wire = json!({"command": "stream", "rate": 24000});
+    (Request::Stream { rate: 24000 }, wire)
+}
+
+fn requests() -> [(Request, Value); 6] {
     [
         (Request::Status, json!({"command": "status"})),
         (Request::Join, json!({"command": "join"})),
         (Request::Leave, json!({"command": "leave"})),
         (Request::Capture, json!({"command": "capture"})),
         play(),
+        stream(),
     ]
 }
 

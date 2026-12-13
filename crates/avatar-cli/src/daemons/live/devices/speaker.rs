@@ -1,5 +1,5 @@
 use std::io::{self, Write};
-use std::process::{Child, ChildStdin};
+use std::process::Child;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
@@ -7,6 +7,7 @@ use avatar_live::boundaries::Speaker;
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 
+use super::call_voice::Voice;
 use super::playback::start_playback;
 use super::queue::ChunkQueue;
 use super::sinks::Sink;
@@ -22,29 +23,30 @@ pub(crate) struct PacatSpeaker {
     feeder: Option<JoinHandle<()>>,
 }
 
-fn write_chunk(outputs: &mut [ChildStdin], chunk: &[u8]) -> io::Result<()> {
+fn write_chunk(outputs: &mut [Voice], chunk: &[u8]) -> io::Result<()> {
     outputs.iter_mut().try_for_each(|output| {
         output.write_all(chunk)?;
         output.flush()
     })
 }
 
-fn feed(queue: &ChunkQueue, mut outputs: Vec<ChildStdin>, shutdown: &Shutdown) {
+fn feed(queue: &ChunkQueue, mut outputs: Vec<Voice>, shutdown: &Shutdown) {
     let mut chunks = std::iter::from_fn(|| queue.next());
     if let Err(failure) = chunks.try_for_each(|chunk| write_chunk(&mut outputs, &chunk)) {
         shutdown.fail(format!("The speaker closed: {failure}"));
     }
 }
 
+fn player_inputs(players: &mut [Child]) -> impl Iterator<Item = Voice> {
+    let inputs = players.iter_mut().filter_map(|player| player.stdin.take());
+    inputs.map(|input| Box::new(input) as Voice)
+}
+
 fn spawn_feeder(
     queue: &Arc<ChunkQueue>,
-    players: &mut [Child],
+    outputs: Vec<Voice>,
     shutdown: Arc<Shutdown>,
 ) -> JoinHandle<()> {
-    let outputs: Vec<ChildStdin> = players
-        .iter_mut()
-        .filter_map(|player| player.stdin.take())
-        .collect();
     let feeding = Arc::clone(queue);
     thread::spawn(move || feed(&feeding, outputs, &shutdown))
 }
@@ -68,10 +70,16 @@ fn start_players(rate: u32, sinks: &[Sink]) -> io::Result<Vec<Child>> {
 }
 
 impl PacatSpeaker {
-    pub(crate) fn start(rate: u32, sinks: &[Sink], shutdown: Arc<Shutdown>) -> io::Result<Self> {
+    pub(crate) fn start(
+        rate: u32,
+        sinks: &[Sink],
+        carried: Vec<Voice>,
+        shutdown: Arc<Shutdown>,
+    ) -> io::Result<Self> {
         let mut players = start_players(rate, sinks)?;
         let queue = Arc::new(ChunkQueue::default());
-        let feeder = spawn_feeder(&queue, &mut players, shutdown);
+        let outputs = carried.into_iter().chain(player_inputs(&mut players));
+        let feeder = spawn_feeder(&queue, outputs.collect(), shutdown);
         Ok(Self {
             queue,
             chunk_bytes: chunk_bytes(rate),
