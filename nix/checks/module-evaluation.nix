@@ -69,8 +69,20 @@ let
     hostName = if pkgs.stdenv.hostPlatform.isDarwin then "avatar-mac" else "avatar-host";
     servantRoster = rosterOf (lib.tail servantNames);
   };
+  withTheDiscordBridge = {
+    hostName = "avatar-host";
+    discordVoice = {
+      enable = true;
+      botTokenFile = "/run/secrets/discord-bot-token";
+      listenerUserId = "123456789012345678";
+    };
+  };
+  discordBridgeOnARemote = withTheDiscordBridge // {
+    hostName = "avatar-mac";
+  };
   linux = rec {
     home = homeFor { hostName = "avatar-host"; };
+    discordBridge = (homeFor withTheDiscordBridge).config.systemd.user.services.avatar-discord-voice;
     inherit (home.config.systemd.user) services targets;
     pictureUnits = [
       "avatar-renderer.service"
@@ -134,6 +146,16 @@ let
         !(lib.elem "avatar-room-microphone.service" targets.avatar-conversation.Unit.Requires)
         && targets.avatar-conversation.Unit.Wants == [ "avatar-room-microphone.service" ]
         && services.avatar-room-microphone.Unit.PartOf == [ "avatar-conversation.target" ];
+      "the Discord bridge starts only for a call and survives a rebuild during one" =
+        !(discordBridge ? Install)
+        && !(discordBridge.Service ? Restart)
+        && discordBridge.Unit.X-SwitchMethod == "keep-old"
+        && lib.hasSuffix "discord-voice serve" discordBridge.Service.ExecStart;
+      "the Discord bridge reads its token from a file, never from the unit" =
+        discordBridge.Service.Environment == [
+          "AVATAR_DISCORD_BOT_TOKEN_FILE=/run/secrets/discord-bot-token"
+          "AVATAR_DISCORD_LISTENER_USER_ID=123456789012345678"
+        ];
       "no launch agents on the host" = home.config.launchd.agents == { };
       "virtual camera module" = lib.elem "v4l2loopback" system.config.boot.kernelModules;
     };
@@ -176,6 +198,8 @@ let
   platform = if pkgs.stdenv.hostPlatform.isDarwin then darwin else linux;
   expectations = platform.expectations // {
     "the role refuses the wrong platform" = rejects "runs on" onTheWrongPlatform;
+    "the Discord bridge is refused off the host" =
+      rejects "Discord voice bridge" discordBridgeOnARemote;
     "a roster Servant without a character is rejected" = rejects "servantRoster" withAServantMissing;
     "the exported browser class is the one the owned browser launches with" =
       lib.hasInfix ''const WINDOW_CLASS: &str = "${self.lib.browserWindowClass}";'' (

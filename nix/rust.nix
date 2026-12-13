@@ -21,6 +21,9 @@ let
   commonArguments = {
     inherit src;
     strictDeps = true;
+    nativeBuildInputs = [ pkgs.cmake ];
+    dontUseCmakeConfigure = true;
+    LIBOPUS_NO_PKG = "1";
   };
   cargoArtifacts = craneLib.buildDepsOnly commonArguments;
   withArtifacts = commonArguments // {

@@ -86,6 +86,10 @@ let
     }:$PATH
     exec ${avatarExecutable} stop
   '';
+  discordVoice = pkgs.writeShellScriptBin "discord-voice" ''
+    export PATH=${lib.makeBinPath [ pkgs.systemd ]}:$PATH
+    exec ${avatarExecutable} discord-voice "$@"
+  '';
   listen = pkgs.writeShellScriptBin "avatar-listen" ''
     export PATH=${
       lib.makeBinPath [
@@ -170,6 +174,7 @@ in
     camera
     command
     controls
+    discordVoice
     floor
     herdr
     listen

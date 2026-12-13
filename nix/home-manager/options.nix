@@ -86,6 +86,18 @@ in
       description = "Package providing `bin/media-speech`, the control server's speech synthesizer.";
     };
 
+    discordVoice = {
+      enable = lib.mkEnableOption "the Discord voice bridge that carries `avatar open --seat discord`";
+      botTokenFile = mkOption {
+        type = types.str;
+        description = "Path of a file holding the Discord bot token, read each time the bridge starts.";
+      };
+      listenerUserId = mkOption {
+        type = types.strMatching "[0-9]+";
+        description = "Discord user id of the listener: the bot joins that user's voice channel and only that voice interrupts it.";
+      };
+    };
+
     mac = {
       browserApplication = mkOption {
         type = types.str;
@@ -109,6 +121,10 @@ in
       {
         assertion = cfg.role == "remote" -> pkgs.stdenv.hostPlatform.isDarwin;
         message = "services.avatar: the remote role runs on macOS only.";
+      }
+      {
+        assertion = cfg.discordVoice.enable -> cfg.role == "host";
+        message = "services.avatar: the Discord voice bridge runs on the host role only.";
       }
       {
         assertion =

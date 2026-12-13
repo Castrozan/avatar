@@ -11,21 +11,23 @@ const STATUS_TIMEOUT_SECONDS: f64 = 5.0;
 const JOIN_WAIT_SECONDS: f64 = 20.0;
 const POLL_SECONDS: f64 = 0.5;
 const COULD_NOT_JOIN: &str = "The avatar could not join a Discord call";
-const JOIN_REFUSALS: [(&str, &str); 5] = [
+const JOIN_REFUSALS: [(&str, &str); 4] = [
     (
-        "listener_not_in_allowed_voice_channel",
+        "listener_not_in_a_voice_channel",
         "join a Discord voice channel first",
     ),
     (
-        "bridge_not_ready",
-        "the Discord bots are not connected yet, see discord-voice status",
+        "voice_connection_failed",
+        "the Discord bot could not connect to your voice channel",
     ),
     (
-        "no_eligible_available_bot_for_listener",
-        "no Discord bot is free to join your channel, see discord-voice status",
+        "bridge_did_not_start",
+        "the Discord bridge did not start, see the avatar-discord-voice unit",
     ),
-    ("bridge_not_running", "the Discord bridge is not running"),
-    ("bridge_did_not_start", "the Discord bridge did not start"),
+    (
+        "bridge_closed_the_connection",
+        "the Discord bridge stopped while joining",
+    ),
 ];
 
 fn run_discord_voice(

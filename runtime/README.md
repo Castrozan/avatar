@@ -165,14 +165,19 @@ untrusted text from other people and stay in DIR.
 
 ## Discord calls
 
-A Discord call is a conversation with the `discord` seat: the bridge on chise carries the call's audio to the same
-listener, floor and voices as the room, so a Servant answers in its own character voice. Joining the `silver` voice
-channel starts a call with Silver, who answers only there. To talk to another agent, join any voice channel and ask it
-to join you: it runs `avatar open --seat discord`, and the bot enters your channel once and stays there.
+A Discord call is a conversation with the `discord` seat: the bridge on the avatar host carries the call's audio to the
+same listener, floor and voices as the room, so a Servant answers in its own character voice. Join any voice channel and
+ask an agent to join you: it runs `avatar open --seat discord`, which starts the bridge, and the bot enters your channel
+once and stays there.
 
-Naming a Servant in the call gives it the floor, as in the room; when it is dismissed, the floor returns to Silver in the
-`silver` channel. Leaving the channel ends the call, deletes its transcript and sends the bot out. No agent joins a
-channel by itself or follows you between channels.
+The call stays open for as long as you are in the channel, however long the avatar is silent. Everyone in the channel is
+heard and other bots are not; while the avatar speaks, only your voice interrupts it. Naming a Servant in the call gives
+it the floor, as in the room. Leaving the channel ends the call, deletes its transcript, sends the bot out and stops the
+bridge. No agent joins a channel by itself or follows you between channels.
+
+`services.avatar.discordVoice` sets the bridge up on the host: `enable`, `botTokenFile` for the bot's token and
+`listenerUserId` for your Discord user id. It installs `discord-voice` and the `avatar-discord-voice` user unit, which
+runs only during a call. `discord-voice status` prints whether the bot is in a call and whether you are in it.
 
 ## Remote seat
 

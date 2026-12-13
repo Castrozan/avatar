@@ -56,9 +56,12 @@ inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
   installs the published binary instead of compiling the workspace. Pass it to `services.avatar.rustPackage`, with the
   archive as a `flake = false` input for the same commit as the flake; evaluation fails when the two differ.
 
+- `services.avatar.discordVoice` adds the Discord voice bridge on the host: set `enable`, `botTokenFile` and
+  `listenerUserId`. See [Discord calls](runtime/README.md#discord-calls).
+
 The machine also has to provide what the avatar calls but does not own: a `hex.service` user unit serving local
-transcription, `hermes` and `discord-voice` on the profile PATH, `ssh <machine>` in BatchMode for every topology machine,
-and the API keys in `~/.secrets/elevenlabs-api-key` and `~/.secrets/openai-api-key`.
+transcription, `hermes` on the profile PATH, `ssh <machine>` in BatchMode for every topology machine, and the API keys in
+`~/.secrets/elevenlabs-api-key` and `~/.secrets/openai-api-key`.
 
 `servantRoster` and [`runtime/cast/servant-characters.txt`](runtime/cast/servant-characters.txt) must list the same
 Servants in the same order, and evaluation fails until they do. So adding, removing or reordering a Servant in the

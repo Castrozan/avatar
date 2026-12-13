@@ -1,10 +1,34 @@
 [advisories]
 version = 2
-ignore = [{ id = "RUSTSEC-2026-0319", reason = "anymap2 is reached only through the tract-linalg build script templating; no replacement release exists" }]
+ignore = [
+    { id = "RUSTSEC-2026-0319", reason = "anymap2 is reached only through the tract-linalg build script templating; no replacement release exists" },
+    { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 timing variability needs an attacker timing this process, and it signs only per-call keys; reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0620", reason = "the curve25519-dalek AVX-512 backend is opt-in on nightly and never built here; reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0212", reason = "libcrux-secrets miscompiles a constant-time swap on aarch64 for post-quantum suites Discord does not use; reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0207", reason = "libcrux-sha3 incremental SHAKE is used by post-quantum suites Discord does not use; reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0208", reason = "libcrux-sha3 AVX2 SHAKE-256 is used by post-quantum suites Discord does not use; reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0293", reason = "ringbuf 0.4 double frees only when an element's Drop panics, and songbird stores plain audio samples; songbird has no release on ringbuf 0.5" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is reached only through songbird's serde-aux; no maintained replacement release of songbird exists" },
+    { id = "RUSTSEC-2024-0388", reason = "derivative is a compile-time derive used by songbird; songbird has no release without it" },
+    { id = "RUSTSEC-2024-0384", reason = "instant is reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0441", reason = "pin-utils is reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+    { id = "RUSTSEC-2026-0173", reason = "proc-macro-error2 is a compile-time macro helper reached only through songbird's Discord end-to-end encryption stack (davey, openmls), which has no release on a fixed version" },
+]
 
 [licenses]
 version = 2
 allow = ["MIT", "Apache-2.0", "Unicode-3.0", "BSD-3-Clause", "Zlib", "ISC", "Apache-2.0 WITH LLVM-exception"]
+exceptions = [
+    { crate = "hpke-rs", allow = ["MPL-2.0"] },
+    { crate = "hpke-rs-crypto", allow = ["MPL-2.0"] },
+    { crate = "hpke-rs-rust-crypto", allow = ["MPL-2.0"] },
+    { crate = "symphonia", allow = ["MPL-2.0"] },
+    { crate = "symphonia-core", allow = ["MPL-2.0"] },
+    { crate = "symphonia-codec-pcm", allow = ["MPL-2.0"] },
+    { crate = "symphonia-format-riff", allow = ["MPL-2.0"] },
+    { crate = "symphonia-metadata", allow = ["MPL-2.0"] },
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]
 
 [bans]
 multiple-versions = "warn"

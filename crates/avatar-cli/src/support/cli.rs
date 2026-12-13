@@ -3,6 +3,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use crate::daemons::discord_voice::{self, DiscordVoiceOptions};
 use crate::daemons::listener;
 use crate::daemons::live::{self, LiveOptions};
 use crate::doctor::switch_latency::{self, SwitchLatencyOptions};
@@ -37,6 +38,11 @@ enum DaemonCommand {
     Listener,
     #[command(about = "Run the live duplex voice bridge to the room holder")]
     Live(LiveOptions),
+    #[command(
+        name = "discord-voice",
+        about = "Join, hear and speak in a Discord voice call through the bot"
+    )]
+    DiscordVoice(DiscordVoiceOptions),
 }
 
 impl DaemonCommand {
@@ -44,6 +50,7 @@ impl DaemonCommand {
         match self {
             Self::Listener => listener::run().map(|()| ExitCode::SUCCESS),
             Self::Live(options) => live::run(&options),
+            Self::DiscordVoice(options) => discord_voice::run(&options),
         }
     }
 }

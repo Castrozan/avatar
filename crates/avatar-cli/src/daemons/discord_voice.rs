@@ -1,0 +1,88 @@
+use std::fs::File;
+use std::io::{self, Write};
+use std::os::fd::AsFd;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use avatar_discord::bridge::{BridgeConfiguration, serve};
+use avatar_discord::client::{self, SystemBridge};
+use avatar_discord::control::Outcome;
+use clap::{Args, Subcommand};
+use tokio::runtime::Builder;
+
+use crate::support::runtime::session_directory;
+
+const SOCKET_NAME: &str = "discord-voice.sock";
+const BRIDGE_THREADS: usize = 2;
+
+#[derive(Args)]
+pub(crate) struct DiscordVoiceOptions {
+    #[command(subcommand)]
+    command: DiscordVoiceCommand,
+}
+
+#[derive(Subcommand)]
+enum DiscordVoiceCommand {
+    #[command(about = "Start the bridge when needed and join the listener's voice channel")]
+    Join,
+    #[command(about = "Print whether the bot is in a call and the listener is with it")]
+    Status,
+    #[command(about = "Leave the call and stop the bridge")]
+    Leave,
+    #[command(about = "Play one WAV clip into the call and wait until it ends")]
+    Play { clip: PathBuf },
+    #[command(about = "Write the call's voices to stdout as 16 kHz mono signed 16-bit PCM")]
+    Capture,
+    #[command(about = "Run the bridge until the call ends")]
+    Serve,
+}
+
+impl DiscordVoiceCommand {
+    fn run(&self, socket: PathBuf) -> io::Result<ExitCode> {
+        match self {
+            Self::Join => reported(client::join(&socket, &mut SystemBridge::default())),
+            Self::Leave => reported(client::leave(&socket)),
+            Self::Play { clip } => reported(client::play(&socket, clip)),
+            Self::Status => status(&socket),
+            Self::Capture => capture(&socket),
+            Self::Serve => serve_the_bridge(socket),
+        }
+    }
+}
+
+fn printed(line: &str) -> io::Result<()> {
+    writeln!(io::stdout(), "{line}")
+}
+
+fn reported(outcome: Outcome) -> io::Result<ExitCode> {
+    printed(&serde_json::to_string(&outcome)?)?;
+    let code = u8::from(!outcome.succeeded());
+    Ok(ExitCode::from(code))
+}
+
+fn status(socket: &Path) -> io::Result<ExitCode> {
+    printed(&serde_json::to_string(&client::status(socket))?)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn capture(socket: &Path) -> io::Result<ExitCode> {
+    let mut output = File::from(io::stdout().as_fd().try_clone_to_owned()?);
+    client::capture(socket, &mut output)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn serve_the_bridge(socket: PathBuf) -> io::Result<ExitCode> {
+    let configuration = BridgeConfiguration::from_environment(socket)?;
+    let mut runtime = Builder::new_multi_thread();
+    let runtime = runtime
+        .worker_threads(BRIDGE_THREADS)
+        .enable_all()
+        .build()?;
+    runtime.block_on(serve(configuration))?;
+    Ok(ExitCode::SUCCESS)
+}
+
+pub(crate) fn run(options: &DiscordVoiceOptions) -> io::Result<ExitCode> {
+    let socket = session_directory().join(SOCKET_NAME);
+    options.command.run(socket)
+}

@@ -28,8 +28,13 @@ jobs:
             runner: macos-15-intel
           - target: aarch64-apple-darwin
             runner: macos-latest
+    env:
+      LIBOPUS_NO_PKG: "1"
     steps:
       - uses: actions/checkout@v7
+      - name: Install CMake for the bundled Opus codec
+        if: matrix.container
+        run: apt-get update && apt-get install --yes --no-install-recommends cmake
       - name: Install the Rust toolchain
         run: |
           rustup toolchain install stable --profile minimal
@@ -40,6 +45,7 @@ jobs:
         run: |
           target/release/avatar --help
           target/release/avatar serve --help
+          target/release/avatar discord-voice status
       - name: Package
         run: |
           name="avatar-${{ matrix.target }}"

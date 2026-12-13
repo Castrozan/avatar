@@ -1,0 +1,38 @@
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+
+use super::connection::{answered, connect};
+use crate::control::{Outcome, Refusal, Request};
+
+const START_SECONDS: f64 = 30.0;
+const RETRY_SECONDS: f64 = 0.2;
+
+pub trait Starting {
+    fn start_the_bridge(&mut self);
+    fn monotonic(&mut self) -> f64;
+    fn sleep(&mut self, seconds: f64);
+}
+
+#[must_use]
+pub fn join(socket: &Path, starting: &mut impl Starting) -> Outcome {
+    let Some(stream) = running_bridge(socket, starting) else {
+        return Outcome::refused(Refusal::BridgeDidNotStart);
+    };
+    answered(stream, &Request::Join).unwrap_or(Outcome::refused(Refusal::BridgeClosedTheConnection))
+}
+
+fn running_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {
+    let running = connect(socket).ok();
+    running.or_else(|| started_bridge(socket, starting))
+}
+
+fn started_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {
+    starting.start_the_bridge();
+    let deadline = starting.monotonic() + START_SECONDS;
+    let mut stream = connect(socket);
+    while stream.is_err() && starting.monotonic() < deadline {
+        starting.sleep(RETRY_SECONDS);
+        stream = connect(socket);
+    }
+    stream.ok()
+}

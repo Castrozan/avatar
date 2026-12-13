@@ -7,6 +7,7 @@ pkgs.mkShell {
     pkgs.rustfmt
     pkgs.cargo-nextest
     pkgs.cargo-deny
+    pkgs.cmake
     pkgs.ast-grep
     pkgs.biome
     pkgs.shellcheck
