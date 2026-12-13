@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use songbird::{Call, Songbird};
-use tokio::sync::{Mutex as TurnMutex, Notify, broadcast};
+use tokio::sync::{Mutex as TurnMutex, Notify, broadcast, watch};
 
 use crate::mixing::{Audience, Speaker, speaker};
 use crate::presence::{CallStatus, Snowflake, VoiceChannel, VoicePresence, call_status};
@@ -15,6 +15,7 @@ pub(super) struct Room {
     pub(super) presence: VoicePresence,
     pub(super) call: Option<VoiceChannel>,
     pub(super) sources: HashMap<u32, Snowflake>,
+    joined: watch::Sender<bool>,
 }
 
 pub(super) struct Bridge {
@@ -47,8 +48,40 @@ impl Bridge {
     }
 
     pub(super) fn status(&self) -> CallStatus {
-        let room = self.room();
+        self.status_in(&self.room())
+    }
+
+    fn status_in(&self, room: &Room) -> CallStatus {
         call_status(&room.presence, room.call, self.bot, self.listener)
+    }
+
+    fn announce(&self, room: &Room) {
+        let joined = self.status_in(room).joined;
+        room.joined
+            .send_if_modified(|known| std::mem::replace(known, joined) != joined);
+    }
+
+    pub(super) fn enter(&self, place: VoiceChannel) {
+        let mut room = self.room();
+        room.call = Some(place);
+        self.announce(&room);
+    }
+
+    pub(super) fn forget_the_call(&self) -> Option<VoiceChannel> {
+        let mut room = self.room();
+        room.sources.clear();
+        let left = room.call.take();
+        self.announce(&room);
+        left
+    }
+
+    pub(super) fn refresh(&self) {
+        self.announce(&self.room());
+    }
+
+    pub(super) async fn left(&self) {
+        let mut joined = self.room().joined.subscribe();
+        drop(joined.wait_for(|joined| !joined).await);
     }
 
     pub(super) fn listener_place(&self) -> Option<VoiceChannel> {

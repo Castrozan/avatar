@@ -38,12 +38,12 @@ fn an_unmapped_voice_has_no_known_speaker() {
     assert_eq!(speaker(None, identifier(1), |_| false), Speaker::Unknown);
 }
 
-proptest! {
-    #[test]
-    fn nobody_speaking_mixes_to_silence(_seed in any::<u8>()) {
-        prop_assert_eq!(mix(Vec::<&[i16]>::new()), [0_i16; FRAME_SAMPLES]);
-    }
+#[test]
+fn nobody_speaking_mixes_to_silence() {
+    assert_eq!(mix(Vec::<&[i16]>::new()), [0_i16; FRAME_SAMPLES]);
+}
 
+proptest! {
     #[test]
     fn one_voice_is_carried_unchanged_within_one_frame(voice in voice()) {
         let frame = mix([voice.as_slice()]);

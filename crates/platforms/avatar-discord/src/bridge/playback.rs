@@ -71,21 +71,29 @@ async fn played(
 ) -> Outcome {
     let _playing = ClipPlaying::begin(&bridge.clips_playing);
     let track = call.lock().await.play_input(File::new(clip).into());
-    ended(watched(&track), abandoned, &track).await
+    ended(bridge, watched(&track), abandoned, &track).await
 }
 
 async fn ended(
+    bridge: &Bridge,
     mut finished: Receiver<Outcome>,
     abandoned: impl Future<Output = ()>,
     track: &TrackHandle,
 ) -> Outcome {
     tokio::select! {
         outcome = finished.recv() => outcome.unwrap_or(Outcome::DONE),
-        () = abandoned => stopped(track),
+        outcome = cut_short(bridge, abandoned) => stopped(track, outcome),
     }
 }
 
-fn stopped(track: &TrackHandle) -> Outcome {
+async fn cut_short(bridge: &Bridge, abandoned: impl Future<Output = ()>) -> Outcome {
+    tokio::select! {
+        () = abandoned => Outcome::DONE,
+        () = bridge.left() => Outcome::refused(Refusal::NotInACall),
+    }
+}
+
+fn stopped(track: &TrackHandle, outcome: Outcome) -> Outcome {
     drop(track.stop());
-    Outcome::DONE
+    outcome
 }

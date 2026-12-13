@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use songbird::events::context_data::VoiceTick;
-use songbird::model::payload::Speaking;
+use songbird::model::payload::{ClientDisconnect, Speaking};
 use songbird::{Event, EventContext, EventHandler};
 use tokio::io::AsyncWriteExt;
 use tokio::net::unix::OwnedWriteHalf;
@@ -22,6 +22,7 @@ impl EventHandler for CallAudio {
     async fn act(&self, context: &EventContext<'_>) -> Option<Event> {
         match context {
             EventContext::SpeakingStateUpdate(speaking) => self.remember(speaking),
+            EventContext::ClientDisconnect(gone) => self.forget(*gone),
             EventContext::VoiceTick(tick) => self.broadcast(tick),
             _ => {}
         }
@@ -33,6 +34,12 @@ impl CallAudio {
     fn remember(&self, speaking: &Speaking) {
         let user = speaking.user_id.and_then(|user| Snowflake::new(user.0));
         user.map(|user| self.bridge.room().sources.insert(speaking.ssrc, user));
+    }
+
+    fn forget(&self, gone: ClientDisconnect) {
+        let user = Snowflake::new(gone.user_id.0);
+        let mut room = self.bridge.room();
+        room.sources.retain(|_, known| Some(*known) != user);
     }
 
     fn broadcast(&self, tick: &VoiceTick) {

@@ -5,7 +5,7 @@ use super::connection::{answered, connect};
 use crate::control::{Outcome, Refusal, Request};
 
 const START_SECONDS: f64 = 30.0;
-const RETRY_SECONDS: f64 = 0.2;
+const RETRY_SECONDS: f64 = 0.5;
 
 pub trait Starting {
     fn start_the_bridge(&mut self);
@@ -26,13 +26,17 @@ fn running_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStr
     running.or_else(|| started_bridge(socket, starting))
 }
 
-fn started_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {
+fn start_and_connect(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {
     starting.start_the_bridge();
+    connect(socket).ok()
+}
+
+fn started_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {
     let deadline = starting.monotonic() + START_SECONDS;
-    let mut stream = connect(socket);
-    while stream.is_err() && starting.monotonic() < deadline {
+    let mut stream = start_and_connect(socket, starting);
+    while stream.is_none() && starting.monotonic() < deadline {
         starting.sleep(RETRY_SECONDS);
-        stream = connect(socket);
+        stream = start_and_connect(socket, starting);
     }
-    stream.ok()
+    stream
 }

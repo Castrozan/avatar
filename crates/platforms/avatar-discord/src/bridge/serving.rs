@@ -14,14 +14,26 @@ use super::{calls, gateway, lifetime, server};
 use crate::presence::Snowflake;
 
 pub async fn serve(configuration: BridgeConfiguration) -> io::Result<()> {
+    let _instance = server::only_instance(&configuration.socket)?;
     let mut shard = gateway::open(configuration.token);
     let bridge = connected(&mut shard, configuration.listener).await?;
     let listener = server::bind(&configuration.socket)?;
     until_finished(&mut shard, listener, &bridge).await;
-    calls::hang_up(&bridge).await;
-    gateway::close(&mut shard, &bridge).await;
     drop(std::fs::remove_file(&configuration.socket));
+    wound_down(&mut shard, &bridge).await;
     Ok(())
+}
+
+async fn wound_down(shard: &mut Shard, bridge: &Bridge) {
+    left_the_call(shard, bridge).await;
+    gateway::close(shard, bridge).await;
+}
+
+async fn left_the_call(shard: &mut Shard, bridge: &Bridge) {
+    tokio::select! {
+        () = gateway::follow(shard, bridge) => {}
+        () = calls::hang_up(bridge) => {}
+    }
 }
 
 async fn connected(shard: &mut Shard, listener: Snowflake) -> io::Result<Arc<Bridge>> {

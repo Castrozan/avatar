@@ -7,9 +7,15 @@ use super::room::Bridge;
 use crate::control::{Outcome, Refusal};
 use crate::presence::VoiceChannel;
 
+const HEARD_EVENTS: [CoreEvent; 3] = [
+    CoreEvent::SpeakingStateUpdate,
+    CoreEvent::ClientDisconnect,
+    CoreEvent::VoiceTick,
+];
+
 pub(super) async fn join(bridge: &Arc<Bridge>) -> Outcome {
     let _turn = bridge.connecting.lock().await;
-    if bridge.status().joined {
+    if bridge.status().listener_present {
         return Outcome::DONE;
     }
     disconnect(bridge).await;
@@ -30,14 +36,14 @@ async fn connect(bridge: &Arc<Bridge>, place: VoiceChannel) -> Outcome {
         drop(bridge.songbird.remove(place.guild).await);
         return Outcome::refused(Refusal::VoiceConnectionFailed);
     }
-    bridge.room().call = Some(place);
+    bridge.enter(place);
     Outcome::DONE
 }
 
 async fn hear(bridge: &Arc<Bridge>, place: VoiceChannel) {
     let call = bridge.songbird.get_or_insert(place.guild);
     let mut call = call.lock().await;
-    for event in [CoreEvent::SpeakingStateUpdate, CoreEvent::VoiceTick] {
+    for event in HEARD_EVENTS {
         let bridge = Arc::clone(bridge);
         call.add_global_event(event.into(), CallAudio { bridge });
     }
@@ -49,7 +55,7 @@ pub(super) async fn hang_up(bridge: &Bridge) {
 }
 
 async fn disconnect(bridge: &Bridge) {
-    let left = bridge.room().call.take();
+    let left = bridge.forget_the_call();
     if let Some(place) = left {
         drop(bridge.songbird.remove(place.guild).await);
     }

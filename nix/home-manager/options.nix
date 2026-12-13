@@ -93,7 +93,7 @@ in
         description = "Path of a file holding the Discord bot token, read each time the bridge starts.";
       };
       listenerUserId = mkOption {
-        type = types.strMatching "[0-9]+";
+        type = types.strMatching "[1-9][0-9]{16,19}";
         description = "Discord user id of the listener: the bot joins that user's voice channel and only that voice interrupts it.";
       };
     };

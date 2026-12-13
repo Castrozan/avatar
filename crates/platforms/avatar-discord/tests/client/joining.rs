@@ -63,11 +63,11 @@ fn a_running_bridge_is_asked_without_being_started() -> Checked {
 }
 
 #[test]
-fn a_stopped_bridge_is_started_once_and_awaited() -> Checked {
+fn a_stopped_bridge_is_started_on_every_attempt_until_it_answers() -> Checked {
     let scratch = Scratch::new()?;
     let mut starting = SlowStart::new(scratch.socket(), 3);
     assert_eq!(join(&scratch.socket(), &mut starting), Outcome::DONE);
-    assert_eq!((starting.starts, starting.sleeps), (1, 3));
+    assert_eq!((starting.starts, starting.sleeps), (4, 3));
     let running = starting.running.take().ok_or("the bridge never started")?;
     assert_eq!(request_received(running)?, "{\"command\":\"join\"}\n");
     Ok(())
@@ -79,7 +79,7 @@ fn a_bridge_that_never_starts_is_given_up_on_after_thirty_seconds() -> Checked {
     let mut starting = SlowStart::new(scratch.socket(), usize::MAX);
     let refused = Outcome::refused(Refusal::BridgeDidNotStart);
     assert_eq!(join(&scratch.socket(), &mut starting), refused);
-    assert_eq!(starting.starts, 1);
-    assert!((30.0..30.5).contains(&starting.seconds));
+    assert_eq!(starting.starts, starting.sleeps + 1);
+    assert!((30.0..30.6).contains(&starting.seconds));
     Ok(())
 }

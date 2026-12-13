@@ -1,3 +1,4 @@
+use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -15,9 +16,16 @@ use crate::control::{Outcome, Refusal, Request};
 type RequestLines = Lines<BufReader<OwnedReadHalf>>;
 type Answering<'bridge> = Pin<Box<dyn Future<Output = ()> + Send + 'bridge>>;
 
+pub(super) fn only_instance(socket: &Path) -> io::Result<File> {
+    socket.parent().map_or(Ok(()), std::fs::create_dir_all)?;
+    let instance = File::create(socket.with_extension("lock"))?;
+    let held = instance.try_lock();
+    held.map_err(|_| io::Error::from(io::ErrorKind::AddrInUse))?;
+    Ok(instance)
+}
+
 pub(super) fn bind(socket: &Path) -> io::Result<UnixListener> {
     drop(std::fs::remove_file(socket));
-    socket.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     UnixListener::bind(socket)
 }
 
@@ -73,8 +81,15 @@ async fn play(bridge: &Bridge, clip: PathBuf, lines: RequestLines, writing: Owne
 
 async fn capture(bridge: &Bridge, lines: RequestLines, writing: OwnedWriteHalf) {
     tokio::select! {
-        () = audio::relay(bridge, writing) => {}
+        () = carried(bridge, writing) => {}
         () = abandoned(lines) => {}
+    }
+}
+
+async fn carried(bridge: &Bridge, writing: OwnedWriteHalf) {
+    tokio::select! {
+        () = audio::relay(bridge, writing) => {}
+        () = bridge.left() => {}
     }
 }
 

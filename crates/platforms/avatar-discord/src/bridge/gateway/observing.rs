@@ -13,6 +13,7 @@ pub(super) fn note(bridge: &Bridge, event: &Event) {
         Event::VoiceStateUpdate(update) => record(bridge, &update.0),
         _ => {}
     }
+    bridge.refresh();
 }
 
 fn learn(bridge: &Bridge, guild: &GuildCreate) {

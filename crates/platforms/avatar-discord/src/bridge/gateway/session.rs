@@ -1,6 +1,9 @@
 use std::time::Duration;
 
-use twilight_gateway::{CloseFrame, Event, EventTypeFlags, Intents, Shard, ShardId, StreamExt};
+use futures_util::StreamExt as _;
+use twilight_gateway::{
+    CloseFrame, Event, EventTypeFlags, Intents, Message, Shard, ShardId, StreamExt as _,
+};
 use twilight_model::gateway::payload::incoming::Ready;
 
 use super::observing::note;
@@ -70,7 +73,11 @@ pub(in crate::bridge) async fn follow(shard: &mut Shard, bridge: &Bridge) {
 pub(in crate::bridge) async fn close(shard: &mut Shard, bridge: &Bridge) {
     drop(tokio::time::timeout(FLUSH_LIMIT, follow(shard, bridge)).await);
     shard.close(CloseFrame::NORMAL);
-    drop(tokio::time::timeout(CLOSE_LIMIT, follow(shard, bridge)).await);
+    drop(tokio::time::timeout(CLOSE_LIMIT, acknowledged(shard)).await);
+}
+
+async fn acknowledged(shard: &mut Shard) {
+    while let Some(Ok(Message::Text(_))) = shard.next().await {}
 }
 
 async fn absorb(bridge: &Bridge, event: &Event) {
