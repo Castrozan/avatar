@@ -2,13 +2,13 @@ use std::io::{self, Read};
 use std::num::NonZeroUsize;
 use std::process::{Child, Command, Stdio};
 
-use avatar_room_audio::resampler::LinearResampler;
+use avatar_room_audio::resampler::BandLimitedResampler;
 
 use super::{MICROPHONE_CHUNK_MILLISECONDS, SEAT_MICROPHONE_RATE, chunk_bytes};
 
 pub struct RoomMicrophone {
     capture: Child,
-    resampler: LinearResampler,
+    resampler: BandLimitedResampler,
     chunk_bytes: usize,
 }
 
@@ -29,7 +29,8 @@ fn spawn_capture(command: &[String]) -> io::Result<Child> {
 impl RoomMicrophone {
     pub fn start(command: &[String], rate: u32) -> io::Result<Self> {
         let capture = spawn_capture(command)?;
-        let resampler = LinearResampler::new(rate_of(SEAT_MICROPHONE_RATE)?, rate_of(rate)?);
+        let rates = (rate_of(SEAT_MICROPHONE_RATE)?, rate_of(rate)?);
+        let resampler = BandLimitedResampler::new(rates.0, rates.1).map_err(io::Error::other)?;
         let chunk_bytes = chunk_bytes(SEAT_MICROPHONE_RATE, MICROPHONE_CHUNK_MILLISECONDS);
         Ok(Self {
             capture,

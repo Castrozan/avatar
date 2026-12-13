@@ -413,7 +413,9 @@ dependencies = [
 name = "avatar-room-audio"
 version = "0.1.0"
 dependencies = [
+ "num-traits",
  "proptest",
+ "rubato",
  "serde",
  "serde_json",
 ]

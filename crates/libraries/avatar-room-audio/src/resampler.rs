@@ -1,71 +1,68 @@
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
 use std::num::NonZeroUsize;
 
-use crate::pcm::{OddByteCount, decode_whole_samples, encode_samples};
+use num_traits::AsPrimitive;
+use rubato::{FftFixedIn, Resampler};
 
-pub struct LinearResampler {
-    source_rate: NonZeroUsize,
-    target_rate: NonZeroUsize,
-    position: usize,
-    carry: Vec<i16>,
-}
+use crate::pcm::{decode_whole_samples, encode_samples};
 
-impl LinearResampler {
-    #[must_use]
-    pub fn new(source_rate: NonZeroUsize, target_rate: NonZeroUsize) -> Self {
-        Self {
-            source_rate,
-            target_rate,
-            position: 0,
-            carry: Vec::new(),
-        }
-    }
+const SHORTEST_BLOCK_FRAMES: usize = 160;
+const BLOCK_PARTS: usize = 1;
+const CHANNELS: usize = 1;
 
-    pub fn resample_pcm(&mut self, pcm: &[u8]) -> Result<Vec<u8>, OddByteCount> {
-        let samples = decode_whole_samples(pcm)?;
-        Ok(encode_samples(&self.resample(&samples)))
-    }
+#[derive(Debug)]
+pub struct ResamplingFailure(String);
 
-    #[must_use]
-    pub fn resample(&mut self, incoming: &[i16]) -> Vec<i16> {
-        let samples = [self.carry.as_slice(), incoming].concat();
-        let (resampled, position) = interpolate_through(
-            &samples,
-            self.position,
-            self.source_rate.get(),
-            self.target_rate.get(),
-        );
-        self.position = position;
-        self.carry = samples.last().copied().into_iter().collect();
-        resampled
+impl Display for ResamplingFailure {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
     }
 }
 
-fn interpolate_through(
-    samples: &[i16],
-    start: usize,
-    source_rate: usize,
-    target_rate: usize,
-) -> (Vec<i16>, usize) {
-    let limit = samples.len().saturating_sub(1) * target_rate;
-    let mut position = start;
-    let mut resampled = Vec::new();
-    while position < limit {
-        resampled.push(interpolate(samples, position, target_rate));
-        position += source_rate;
+impl Error for ResamplingFailure {}
+
+fn failure(cause: impl Display) -> ResamplingFailure {
+    ResamplingFailure(cause.to_string())
+}
+
+pub struct BandLimitedResampler {
+    engine: FftFixedIn<f32>,
+    pending: Vec<f32>,
+}
+
+impl BandLimitedResampler {
+    pub fn new(
+        source_rate: NonZeroUsize,
+        target_rate: NonZeroUsize,
+    ) -> Result<Self, ResamplingFailure> {
+        let (source, target) = (source_rate.get(), target_rate.get());
+        let block = SHORTEST_BLOCK_FRAMES * source.div_ceil(target);
+        let engine = FftFixedIn::new(source, target, block, BLOCK_PARTS, CHANNELS);
+        Ok(Self {
+            engine: engine.map_err(failure)?,
+            pending: Vec::new(),
+        })
     }
-    (resampled, position - limit)
-}
 
-fn interpolate(samples: &[i16], position: usize, target: usize) -> i16 {
-    let index = position / target;
-    let remainder = position % target;
-    let first = samples[index];
-    let second = samples[index + 1];
-    let step = i64::from(second) - i64::from(first);
-    let offset = (step * widen(remainder)).div_euclid(widen(target));
-    i16::try_from(i64::from(first) + offset).unwrap_or(first)
-}
+    pub fn resample_pcm(&mut self, pcm: &[u8]) -> Result<Vec<u8>, ResamplingFailure> {
+        let samples = decode_whole_samples(pcm).map_err(failure)?;
+        Ok(encode_samples(&self.resample(&samples)?))
+    }
 
-fn widen(count: usize) -> i64 {
-    i64::try_from(count).unwrap_or(i64::MAX)
+    pub fn resample(&mut self, incoming: &[i16]) -> Result<Vec<i16>, ResamplingFailure> {
+        let levels = incoming.iter().map(|sample| f32::from(*sample));
+        self.pending.extend(levels);
+        let whole_blocks = self.pending.len() / self.engine.input_frames_next();
+        let blocks = (0..whole_blocks).map(|_| self.next_block_resampled());
+        Ok(blocks.collect::<Result<Vec<_>, _>>()?.concat())
+    }
+
+    fn next_block_resampled(&mut self) -> Result<Vec<i16>, ResamplingFailure> {
+        let frames = self.engine.input_frames_next();
+        let block: Vec<f32> = self.pending.drain(..frames).collect();
+        let channels = self.engine.process(&[block], None).map_err(failure)?;
+        let levels = channels.into_iter().flatten();
+        Ok(levels.map(|level| level.round().as_()).collect())
+    }
 }

@@ -31,6 +31,7 @@ num-traits = "0.2"
 base64 = "0.22"
 shlex = "2"
 tract-onnx = "0.22"
+rubato = { version = "0.16", default-features = false, features = ["fft_resampler"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

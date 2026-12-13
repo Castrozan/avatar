@@ -5,7 +5,7 @@ use std::process::Stdio;
 
 use avatar_listening::listener::capture::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE};
 use avatar_live::session::RATE;
-use avatar_room_audio::resampler::LinearResampler;
+use avatar_room_audio::resampler::BandLimitedResampler;
 use tokio::io::AsyncReadExt;
 use tokio::process::{Child, ChildStdout, Command};
 
@@ -19,7 +19,7 @@ const SEAT_MICROPHONE_RATE: u32 = 16000;
 struct Capture {
     command: Vec<String>,
     rate: u32,
-    resampler: Option<LinearResampler>,
+    resampler: Option<BandLimitedResampler>,
 }
 
 fn parec_command(device: &str) -> Vec<String> {
@@ -35,7 +35,8 @@ fn rate_of(rate: u32) -> io::Result<NonZeroUsize> {
 }
 
 fn resampled(command: Vec<String>) -> io::Result<Capture> {
-    let resampler = LinearResampler::new(rate_of(SEAT_MICROPHONE_RATE)?, rate_of(RATE)?);
+    let rates = (rate_of(SEAT_MICROPHONE_RATE)?, rate_of(RATE)?);
+    let resampler = BandLimitedResampler::new(rates.0, rates.1).map_err(io::Error::other)?;
     Ok(Capture {
         command,
         rate: SEAT_MICROPHONE_RATE,
@@ -82,7 +83,7 @@ fn chunk_bytes(rate: u32) -> usize {
     samples * SAMPLE_WIDTH_BYTES
 }
 
-fn converted(resampler: &mut Option<LinearResampler>, chunk: &[u8]) -> io::Result<Vec<u8>> {
+fn converted(resampler: &mut Option<BandLimitedResampler>, chunk: &[u8]) -> io::Result<Vec<u8>> {
     match resampler {
         Some(resampler) => resampler.resample_pcm(chunk).map_err(io::Error::other),
         None => Ok(chunk.to_vec()),
