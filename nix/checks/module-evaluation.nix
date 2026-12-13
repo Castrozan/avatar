@@ -150,7 +150,7 @@ let
         !(discordBridge ? Install)
         && !(discordBridge.Service ? Restart)
         && discordBridge.Unit.X-SwitchMethod == "keep-old"
-        && lib.hasSuffix "discord-voice serve" discordBridge.Service.ExecStart;
+        && lib.all (lib.hasSuffix "discord-voice serve") (lib.toList discordBridge.Service.ExecStart);
       "the Discord bridge reads its token from a file, never from the unit" =
         discordBridge.Service.Environment == [
           "AVATAR_DISCORD_BOT_TOKEN_FILE=/run/secrets/discord-bot-token"
