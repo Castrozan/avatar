@@ -10,12 +10,17 @@ pub fn close_when_quiet(boundaries: &dyn QuietBoundaries, dry_run: bool) -> bool
     if dry_run || boundaries.quiet_seconds() < QUIET_CLOSE_SECONDS {
         return false;
     }
-    if boundaries.listening_purpose() != ListenerPurpose::Conversation {
+    if !closes_when_quiet(boundaries) {
         return false;
     }
     boundaries.report(CLOSING);
     boundaries.close_conversation();
     true
+}
+
+fn closes_when_quiet(boundaries: &dyn QuietBoundaries) -> bool {
+    boundaries.listening_purpose() == ListenerPurpose::Conversation
+        && boundaries.open_seat() != Seat::Discord
 }
 
 #[must_use]

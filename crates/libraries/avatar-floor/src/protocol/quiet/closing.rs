@@ -9,6 +9,7 @@ use crate::quiet::{self, ListenerPurpose, QuietBoundaries, Seat};
 struct QuietClose {
     quiet_seconds: f64,
     purpose: ListenerPurpose,
+    seat: Option<Seat>,
     dry_run: bool,
 }
 
@@ -81,7 +82,8 @@ impl Recording {
 
 pub(super) fn close_when_quiet(request: &Value) -> Result<Value, String> {
     let close = QuietClose::deserialize(request).map_err(|error| error.to_string())?;
-    let recording = Recording::new(close.quiet_seconds, close.purpose, Seat::Room, false);
+    let seat = close.seat.unwrap_or(Seat::Room);
+    let recording = Recording::new(close.quiet_seconds, close.purpose, seat, false);
     let closed = quiet::close_when_quiet(&recording, close.dry_run);
     Ok(recording.outcome(closed))
 }

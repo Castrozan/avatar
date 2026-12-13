@@ -7,9 +7,10 @@ mod holder;
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 const CLOSING: &str = "report:closing a conversation the avatar has not spoken in for ten minutes";
-const QUIET_CLOSE_CALLS: [&str; 4] = [
+const QUIET_CLOSE_CALLS: [&str; 5] = [
     "quiet_seconds",
     "listening_purpose",
+    "open_seat",
     CLOSING,
     "close_conversation",
 ];
@@ -46,6 +47,15 @@ fn meeting_and_live_listeners_are_never_closed_when_quiet() -> Outcome {
     let live = FakeBoundaries::new(700.0, ListenerPurpose::Live, Seat::Room, false);
     assert!(!close_when_quiet(&live, false));
     assert_eq!(live.recorded()?, ["quiet_seconds", "listening_purpose"]);
+    Ok(())
+}
+
+#[test]
+fn a_discord_call_is_never_closed_when_quiet() -> Outcome {
+    let call = FakeBoundaries::new(7200.0, ListenerPurpose::Conversation, Seat::Discord, false);
+    assert!(!close_when_quiet(&call, false));
+    let read = ["quiet_seconds", "listening_purpose", "open_seat"];
+    assert_eq!(call.recorded()?, read);
     Ok(())
 }
 
