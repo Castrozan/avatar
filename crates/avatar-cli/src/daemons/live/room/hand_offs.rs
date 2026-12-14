@@ -1,5 +1,6 @@
 use avatar_live::agent::route::AgentRoute;
-use avatar_live::conversation::{HandOffDesk, Podium};
+use avatar_live::boundaries::VoiceDelivery;
+use avatar_live::conversation::{HandOffDesk, NOT_HANDED_OVER, Podium};
 use avatar_live::events::TaskRequest;
 use tokio::sync::watch;
 use tokio::task::JoinSet;
@@ -29,6 +30,10 @@ async fn hand_off(
         let _ = stopping.wait_for(|stopping| *stopping).await;
     };
     desk.hand_off(&task, &mut clock, stopped).await;
+}
+
+async fn tell_it_was_not_handed_over(mut voice: VoiceHandle, task: TaskRequest) {
+    voice.deliver(&task.task_id, NOT_HANDED_OVER, false).await;
 }
 
 async fn join_all_quietly(running: &mut JoinSet<()>) {
@@ -70,6 +75,12 @@ impl HandOffs {
         let stopping = self.stopping.subscribe();
         self.running
             .spawn_local(hand_off(desk, task, self.clock, stopping));
+    }
+
+    pub(crate) fn decline(&mut self, task: TaskRequest) {
+        let voice = self.voice.clone();
+        self.running
+            .spawn_local(tell_it_was_not_handed_over(voice, task));
     }
 
     pub(crate) async fn stop(&mut self) {

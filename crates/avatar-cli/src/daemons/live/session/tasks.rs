@@ -10,7 +10,7 @@ use super::launch::{Foundation, Received, Running, guarded, report_microphone};
 use crate::daemons::live::devices::RoomSpeaker;
 use crate::daemons::live::records::{RunClock, StandardOutput, TranscriptLog};
 use crate::daemons::live::room::{
-    Hall, HandOffs, Room, RoomFollower, follow_the_room_holder, run_hall,
+    Hall, HandOffs, Room, RoomFollower, SeatAttention, follow_the_room_holder, run_hall,
 };
 use crate::daemons::live::shutdown::Shutdown;
 use crate::daemons::live::voice::{ActorLine, VoiceActor, VoiceHandle, run_actor};
@@ -62,9 +62,10 @@ impl<'a> Launch<'a> {
         let log = TranscriptLog::new(&self.environment.directory, Arc::clone(self.shutdown));
         let clock = RunClock::new();
         let holders = self.foundation.holders.clone();
+        let attention = SeatAttention::of(self.foundation.seat, holders.clone());
         let hand_offs = HandOffs::new(holders, self.voice.clone(), clock);
         let conversation = Conversation::new(speaker, log, StandardOutput);
-        let hall = Hall::new(conversation, occurrences, hand_offs, clock);
+        let hall = Hall::new(conversation, occurrences, hand_offs, clock, attention);
         spawn_local(guarded(Arc::clone(self.shutdown), run_hall(hall)))
     }
 

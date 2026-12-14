@@ -1,4 +1,4 @@
-use super::{ANSWER_PREFIX, HAND_OFF_TOOL, PROGRESS_PREFIX, SILENCE_TOOL};
+use super::{ANSWER_PREFIX, HAND_OFF_TOOL, PROGRESS_PREFIX};
 
 pub const DEFAULT_VOICE: &str = "EXAVITQu4vr4xnSDxMaL";
 
@@ -15,7 +15,7 @@ const BRIEF_HEADER: &str = "\n\nWhat the agent holding the floor is working on:\
 
 const CALL_POLICY: &str = "
 
-Call policy: You are in a Discord voice call with Lucas and his friends. They mostly talk to each other, and every voice in the call reaches you. Answer only a line that calls an agent by name, or that clearly continues what was just being said to you. For every other line call {silence} and say nothing. When a line meant for you makes no sense, say you did not catch it instead of guessing.";
+Call policy: You are in a Discord voice call with Lucas and his friends, and every voice in the call reaches you. A gate outside you plays your reply only when a line calls the agent holding the floor by name, or follows such an exchange; your replies to other lines are never heard. So answer every line briefly, in one or two short sentences, as if it were said to you. Never mention the gate and never stay silent in this call. When a line makes no sense, say you did not catch it instead of guessing.";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Situation<'brief> {
@@ -61,9 +61,8 @@ fn brief_section(brief: Option<&str>) -> String {
         .map_or_else(String::new, |text| format!("{BRIEF_HEADER}{text}"))
 }
 
-fn call_policy(in_a_call: bool) -> String {
-    let policy = if in_a_call { CALL_POLICY } else { "" };
-    policy.replace("{silence}", SILENCE_TOOL)
+fn call_policy(in_a_call: bool) -> &'static str {
+    if in_a_call { CALL_POLICY } else { "" }
 }
 
 fn hand_over_notice(taking_over: bool) -> &'static str {

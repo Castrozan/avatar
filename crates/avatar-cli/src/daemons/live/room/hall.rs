@@ -2,12 +2,13 @@ use std::pin::pin;
 use std::time::Duration;
 
 use avatar_live::boundaries::Clock;
-use avatar_live::conversation::Conversation;
+use avatar_live::conversation::{Admission, Conversation};
 use avatar_live::events::{LiveEvent, TaskRequest};
 use futures_util::future::{Either, select};
 use tokio::sync::mpsc;
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at};
 
+use super::attention::SeatAttention;
 use super::hand_offs::HandOffs;
 use crate::daemons::live::devices::RoomSpeaker;
 use crate::daemons::live::records::{RunClock, StandardOutput, TranscriptLog};
@@ -29,6 +30,7 @@ pub(crate) struct Hall {
     hand_offs: HandOffs,
     clock: RunClock,
     ticker: Interval,
+    attention: SeatAttention,
 }
 
 impl Hall {
@@ -37,6 +39,7 @@ impl Hall {
         occurrences: mpsc::UnboundedReceiver<Occurrence>,
         hand_offs: HandOffs,
         clock: RunClock,
+        attention: SeatAttention,
     ) -> Self {
         let mut ticker = interval_at(Instant::now() + TURN_CHECK, TURN_CHECK);
         ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -46,6 +49,7 @@ impl Hall {
             hand_offs,
             clock,
             ticker,
+            attention,
         }
     }
 
@@ -74,13 +78,23 @@ impl Hall {
     fn occurred(&mut self, occurrence: Occurrence) -> bool {
         match occurrence {
             Occurrence::VoiceChanged => self.conversation.settle_after_a_new_voice(),
+            Occurrence::AnswerDelivered => self.attention.expect_an_answer(self.clock.now()),
             Occurrence::Event(event) => self.heard(event),
         }
         true
     }
 
     fn heard(&mut self, event: LiveEvent) {
-        let task = self.conversation.handle(event, self.clock.now());
+        let now = self.clock.now();
+        match self.attention.admit(event, now) {
+            Admission::Admitted(event) => self.admitted(event, now),
+            Admission::Declined(task) => self.hand_offs.decline(task),
+            Admission::Withheld => (),
+        }
+    }
+
+    fn admitted(&mut self, event: LiveEvent, now: f64) {
+        let task = self.conversation.handle(event, now);
         start_hand_off(&mut self.hand_offs, task);
     }
 }

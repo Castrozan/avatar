@@ -1,3 +1,4 @@
+mod attention;
 mod fakes;
 mod hand_off;
 mod outcomes;

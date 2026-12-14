@@ -14,8 +14,8 @@ fn opening() -> Vec<Value> {
     let call = json!({"tool_name": "hand_off_to_agent", "tool_call_id": "task-7", "parameters": {}, "event_id": 3, "expects_response": true});
     vec![
         json!({"type": "conversation_initiation_metadata", "conversation_initiation_metadata_event": metadata}),
-        json!({"type": "audio", "audio_event": {"audio_base_64": audio, "event_id": 1}}),
-        json!({"type": "user_transcript", "user_transcription_event": {"user_transcript": "check the build", "event_id": 2}}),
+        json!({"type": "user_transcript", "user_transcription_event": {"user_transcript": "Servant, check the build", "event_id": 1}}),
+        json!({"type": "audio", "audio_event": {"audio_base_64": audio, "event_id": 2}}),
         json!({"type": "client_tool_call", "client_tool_call": call}),
     ]
 }
@@ -23,7 +23,7 @@ fn opening() -> Vec<Value> {
 pub(super) fn replies_to(message: &Value) -> Vec<Value> {
     match message["type"].as_str() {
         Some("conversation_initiation_client_data") => opening(),
-        Some("user_message") => vec![json!(CLOSE)],
+        Some("user_message" | "contextual_update") => vec![json!(CLOSE)],
         _ => Vec::new(),
     }
 }

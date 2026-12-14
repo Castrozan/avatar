@@ -12,9 +12,9 @@ use super::server::MockLive;
 use super::{A2A, live_machine_with, spawn_live};
 use crate::{Machine, TestResult, text};
 
-const HEARD_THEN_HELD: &str = "head -c 3200 /dev/zero; exec sleep 600";
+pub(super) const HEARD_THEN_HELD: &str = "head -c 3200 /dev/zero; exec sleep 600";
 const CALL_OVER: &str = "exit 0";
-const STREAM_REQUEST: &[u8] = b"{\"command\":\"stream\",\"rate\":24000}\n";
+pub(super) const STREAM_REQUEST: &[u8] = b"{\"command\":\"stream\",\"rate\":24000}\n";
 const SPOKEN_BYTES: usize = 4800;
 const IN_THE_CALL: Situation<'static> = Situation {
     taking_over: false,
@@ -22,7 +22,7 @@ const IN_THE_CALL: Situation<'static> = Situation {
     brief: None,
 };
 
-fn in_a_call(capture: &str) -> Result<Machine, Box<dyn Error>> {
+pub(super) fn in_a_call(capture: &str) -> Result<Machine, Box<dyn Error>> {
     let machine = live_machine_with(A2A)?;
     machine.install("discord-voice", capture)?;
     let configuration = machine.runtime().join("listener.json");
@@ -37,12 +37,12 @@ fn carried(listener: &UnixListener) -> Vec<u8> {
     received
 }
 
-fn bridge(machine: &Machine) -> io::Result<JoinHandle<Vec<u8>>> {
+pub(super) fn bridge(machine: &Machine) -> io::Result<JoinHandle<Vec<u8>>> {
     let listener = UnixListener::bind(machine.runtime().join("discord-voice.sock"))?;
     Ok(thread::spawn(move || carried(&listener)))
 }
 
-fn session(machine: &Machine, server: &MockLive) -> io::Result<Output> {
+pub(super) fn session(machine: &Machine, server: &MockLive) -> io::Result<Output> {
     let endpoint = format!("http://{}", server.address);
     spawn_live(machine, &endpoint)?.wait_with_output()
 }

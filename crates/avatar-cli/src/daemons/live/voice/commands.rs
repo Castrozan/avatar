@@ -48,7 +48,11 @@ impl VoiceActor {
     }
 
     async fn deliver(&mut self, delivery: Delivery) -> Result<(), ClientError> {
-        self.client.deliver(&delivery.text, delivery.is_final).await
+        let (text, is_final) = (&delivery.text, delivery.is_final);
+        self.client.deliver(text, is_final).await?;
+        let answered = is_final.then_some(Occurrence::AnswerDelivered);
+        let _ = answered.map(|answer| self.line.occurrences.send(answer));
+        Ok(())
     }
 
     fn begin_replacement(&self, change: Change) {

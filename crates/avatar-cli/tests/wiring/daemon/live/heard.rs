@@ -34,6 +34,13 @@ impl Heard {
         started.map_or(Value::Null, prompt_of)
     }
 
+    pub(super) fn told(&self, notice: &str) -> bool {
+        let text = format!("Agent progress: {notice}");
+        let matches =
+            |message: &Value| message["type"] == "contextual_update" && message["text"] == text;
+        self.messages.iter().any(matches)
+    }
+
     pub(super) fn delivered(&self, answer: &str) -> bool {
         let text = format!("Agent answer: {answer}");
         let matches =

@@ -1,9 +1,11 @@
+mod attention;
 mod ending;
 mod errand;
 mod hand_off;
 mod relay;
 mod summary;
 
+pub use attention::{Admission, Attention, FOLLOW_UP_SECONDS, NOT_HANDED_OVER};
 pub use hand_off::{HandOffDesk, NOBODY_HOLDS_THE_ROOM, WAKE_HANDOVER_SECONDS};
 pub use relay::Podium;
 

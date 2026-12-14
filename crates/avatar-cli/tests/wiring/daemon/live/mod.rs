@@ -95,8 +95,8 @@ fn a_session_logs_the_turns_and_relays_the_agent_answer() -> TestResult {
     let session = run_session(A2A)?;
     let screen = session.screen();
     let logged = session.file(&format!("{RUNTIME_DIRECTORY}/transcript.jsonl"));
-    assert!(screen.contains("human: check the build"));
-    assert!(screen.contains("task 1 for servant at pane-1: check the build"));
+    assert!(screen.contains("human: Servant, check the build"));
+    assert!(screen.contains("task 1 for servant at pane-1: Servant, check the build"));
     assert!(logged.contains("check the build"));
     assert!(session.heard.delivered("it is done"));
     Ok(())

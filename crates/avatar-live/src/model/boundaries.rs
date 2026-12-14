@@ -28,6 +28,10 @@ pub trait HolderLookup {
     fn current(&mut self) -> Option<Addressee>;
 }
 
+pub trait NameHearing {
+    fn hears_the_holder(&mut self, line: &str) -> bool;
+}
+
 pub trait ReportSink {
     fn report(&mut self, report: AgentReport) -> impl Future<Output = ()>;
 }

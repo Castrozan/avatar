@@ -38,6 +38,7 @@ pub(crate) enum Reconnection {
 pub(crate) enum Occurrence {
     Event(LiveEvent),
     VoiceChanged,
+    AnswerDelivered,
 }
 
 #[derive(Clone)]
