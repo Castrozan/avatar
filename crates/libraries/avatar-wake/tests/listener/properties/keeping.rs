@@ -12,7 +12,7 @@ fn failing_archive() -> Value {
     json!({"error": {"kind": "unavailable", "message": "disk full"}})
 }
 
-fn nobody_listed(texts: &[String], keeper: &Value) -> Value {
+pub(super) fn nobody_listed(texts: &[String], keeper: &Value) -> Value {
     json!({
         "room": "kira",
         "script": {
@@ -35,14 +35,14 @@ fn hear_at(world: &World, listener: &mut WakeListener, (index, length): (usize, 
     listener.hear(boundaries, &vec![1; length]);
 }
 
-fn hear_all(world: &World, audio_lengths: &[usize]) {
-    let mut listener = WakeListener::new(false, AddressingState::default());
+pub(super) fn hear_all(world: &World, dry_run: bool, audio_lengths: &[usize]) {
+    let mut listener = WakeListener::new(dry_run, AddressingState::default());
     for entry in audio_lengths.iter().copied().enumerate() {
         hear_at(world, &mut listener, entry);
     }
 }
 
-fn transcription_and_length() -> impl Strategy<Value = (String, usize)> {
+pub(super) fn transcription_and_length() -> impl Strategy<Value = (String, usize)> {
     ("[a-z]{0,6}( [a-z]{1,6}){0,3}", 2usize..400_000)
 }
 
@@ -61,7 +61,7 @@ proptest! {
     ) {
         let (texts, lengths): (Vec<String>, Vec<usize>) = heard.into_iter().unzip();
         let world = World::new(&nobody_listed(&texts, &Value::Null), &json!({}));
-        hear_all(&world, &lengths);
+        hear_all(&world, false, &lengths);
         let expected: Vec<(usize, &String)> = texts.iter().enumerate()
             .filter(|(_, text)| !text.is_empty()).collect();
         let kept = world.kept.borrow();
@@ -83,8 +83,8 @@ proptest! {
         let (texts, lengths): (Vec<String>, Vec<usize>) = heard.into_iter().unzip();
         let working = World::new(&nobody_listed(&texts, &Value::Null), &json!({}));
         let failing = World::new(&nobody_listed(&texts, &failing_archive()), &json!({}));
-        hear_all(&working, &lengths);
-        hear_all(&failing, &lengths);
+        hear_all(&working, false, &lengths);
+        hear_all(&failing, false, &lengths);
         let nonempty = texts.iter().filter(|text| !text.is_empty()).count();
         prop_assert_eq!(count_reports(&failing, "disk full"), nonempty);
         prop_assert_eq!(count_reports(&working, "disk full"), 0);

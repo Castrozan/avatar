@@ -5,6 +5,7 @@ use proptest::prelude::*;
 use super::harness::{record_all, recorder_in, run};
 use super::spoken::{SOURCES, Spoken, spoken};
 use crate::edges::session::daemon::fakes::Archive;
+use avatar_listening::listener::speaker_identity::Heard;
 use avatar_transcript::archive::utterance::HeardUtterance;
 
 const BYTES_PER_SECOND: f64 = 32_000.0;
@@ -56,7 +57,10 @@ proptest! {
 fn an_echo_of_another_source_is_not_kept() -> io::Result<()> {
     let phrase = "hello there everyone".to_owned();
     let (root, archive) = (tempfile::tempdir()?, Archive::default());
-    let heard = vec![(phrase.clone(), None), (phrase, None)];
+    let heard = vec![
+        (phrase.clone(), Heard::default()),
+        (phrase, Heard::default()),
+    ];
     let mut recorder = recorder_in(root.path(), &heard, archive.clone());
     record_all(&mut recorder, &[Spoken::in_source(1), Spoken::in_source(0)]);
     assert_eq!(archive.kept.borrow().len(), 1);

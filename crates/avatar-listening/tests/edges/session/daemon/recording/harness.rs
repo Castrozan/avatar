@@ -8,7 +8,7 @@ use avatar_listening::listener::daemon::{RecorderParts, SegmentRecorder, Transcr
 use avatar_listening::listener::speaker_identity::Heard;
 use avatar_transcript::archive::utterance::HeardUtterance;
 
-pub(super) type Heards = Vec<(String, Option<String>)>;
+pub(super) type Heards = Vec<(String, Heard)>;
 
 fn script_of(heard: &Heards) -> Script {
     let outcomes = heard.iter().map(|(text, _)| Ok(text.clone())).collect();
@@ -17,15 +17,7 @@ fn script_of(heard: &Heards) -> Script {
 
 fn identities_of(heard: &Heards) -> Identities {
     let audible = heard.iter().filter(|(text, _)| !text.is_empty());
-    let speakers = audible.map(|(_, speaker)| speaker.clone());
-    Identities(
-        speakers
-            .map(|speaker| Heard {
-                speaker,
-                ..Heard::default()
-            })
-            .collect(),
-    )
+    Identities(audible.map(|(_, heard)| heard.clone()).collect())
 }
 
 pub(super) fn recorder_in(root: &Path, heard: &Heards, archive: Archive) -> impl SegmentRecorder {
@@ -58,7 +50,7 @@ fn failing_or_working(failing: bool) -> Archive {
 fn heards_of(spoken: &[Spoken]) -> Heards {
     let heard = spoken.iter().enumerate();
     heard
-        .map(|(index, item)| (item.text(index), item.speaker.clone()))
+        .map(|(index, item)| (item.text(index), item.heard.clone()))
         .collect()
 }
 

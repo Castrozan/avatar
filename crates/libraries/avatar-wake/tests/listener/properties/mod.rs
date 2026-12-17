@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use super::world::World;
 
+mod dry_run;
 mod keeping;
 
 fn transcriptions(failures: usize) -> Vec<Value> {

@@ -35,7 +35,7 @@ fn assert_first_line(machine: &Machine, source: &str) {
 
 fn start_wake(machine: &Machine) -> std::io::Result<Child> {
     machine
-        .command_with_system_tools(&["wake", "--dry-run"])
+        .command_with_system_tools(&["wake"])
         .stderr(Stdio::null())
         .spawn()
 }

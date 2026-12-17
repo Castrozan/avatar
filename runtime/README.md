@@ -275,15 +275,16 @@ because the bridge writes each finished turn to the shared transcript: the room'
 `avatar-wake.service` keeps the default microphone open whenever no avatar conversation owns the room, and closes it
 while one runs, because that conversation's own listener then owns the room. Each utterance is transcribed locally by
 Hex's Parakeet and kept, with the time it was heard and the source `room`, in the archive at
-`$XDG_STATE_HOME/avatar/transcript.sqlite`. That holds with no live session too: the utterance matches nobody and is
-only kept. An archive that cannot be written costs one `wake.log` line and the wake carries on. One that starts with a
-greeting and a live Servant's first name or nickname, such as "hey Voyager, check the build", is delivered to that
-session's herdr pane or Rex block with `a2a send`, falling back to `a2a notify` while the session is busy, and the
-avatar conversation then opens, so the reply continues on ElevenLabs. The live sessions come from `a2a list`, one entry
-per harness session, so a session reachable from both herdr and Rex still answers to its name. Anyone in the room can
-say a name, so the prompt marks the speaker as not verified. It starts with the graphical session, systemd starts it
-again whenever it ends, and `avatar stop` leaves it running. `systemctl --user stop avatar-wake.service` turns it off;
-with the service stopped, `avatar wake --dry-run` reports matches without delivering them.
+`$XDG_STATE_HOME/avatar/transcript.sqlite`, read with `avatar transcript` (see "Reading the transcript"). That holds
+with no live session too: the utterance matches nobody and is only kept. An archive that cannot be written costs one
+`wake.log` line and the wake carries on. One that starts with a greeting and a live Servant's first name or nickname,
+such as "hey Voyager, check the build", is delivered to that session's herdr pane or Rex block with `a2a send`, falling
+back to `a2a notify` while the session is busy, and the avatar conversation then opens, so the reply continues on
+ElevenLabs. The live sessions come from `a2a list`, one entry per harness session, so a session reachable from both
+herdr and Rex still answers to its name. Anyone in the room can say a name, so the prompt marks the speaker as not
+verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar stop` leaves it
+running. `systemctl --user stop avatar-wake.service` turns it off; with the service stopped, `avatar wake --dry-run`
+reports matches without delivering or keeping them.
 
 On a Mac the same listener runs as the `com.dotfiles.avatar-wake` launchd agent, logging to
 `~/Library/Logs/avatar-wake.log`. It is a rebuild-safe launch agent: a rebuild never unloads it, and when the wake code

@@ -9,12 +9,14 @@ use crate::pcm::SAMPLE_RATE;
 
 const BYTES_PER_SAMPLE: usize = 2;
 
+fn voice_named(label: Option<&String>, kind: VoiceKind) -> Option<Voice> {
+    let label = label?.clone();
+    Some(Voice { label, kind })
+}
+
 pub(super) fn voice_of(heard: &Heard) -> Option<Voice> {
-    let label = heard.speaker.clone()?;
-    Some(Voice {
-        label,
-        kind: VoiceKind::Enrolled,
-    })
+    voice_named(heard.speaker.as_ref(), VoiceKind::Enrolled)
+        .or_else(|| voice_named(heard.label.as_ref(), VoiceKind::Cluster))
 }
 
 fn audio_seconds(audio: &[u8]) -> f64 {
