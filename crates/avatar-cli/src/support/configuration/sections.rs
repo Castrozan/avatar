@@ -95,3 +95,9 @@ pub(crate) struct DiscordConfiguration {
     pub(crate) bot_token_file: PathBuf,
     pub(crate) listener_user_id: String,
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct ProgramConfiguration {
+    pub(crate) search_path: Vec<PathBuf>,
+}

@@ -10,6 +10,7 @@ use crate::holder::{self, HolderOptions};
 use crate::mac::{self, MacOptions};
 use crate::start::MeetingCommand;
 use crate::support::configuration::Configuration;
+use crate::support::search_path::{reenter_with, search_path_lacking};
 use crate::talk::{self, TalkOptions};
 use crate::tools::{ToolCommand, report};
 use crate::wake::{self, WakeOptions};
@@ -88,7 +89,12 @@ fn print_configuration(configuration: &Configuration) -> io::Result<ExitCode> {
 }
 
 fn run_with_configuration(command: Command) -> io::Result<ExitCode> {
-    command.run(&Configuration::load()?)
+    let configuration = Configuration::load()?;
+    let configured = &configuration.programs.search_path;
+    if let Some(search_path) = search_path_lacking(configured, std::env::var_os("PATH")) {
+        return Err(reenter_with(search_path));
+    }
+    command.run(&configuration)
 }
 
 pub(crate) fn run() -> ExitCode {

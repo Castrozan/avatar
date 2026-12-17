@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use sections::{
     AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
-    PortConfiguration, VoiceConfiguration,
+    PortConfiguration, ProgramConfiguration, VoiceConfiguration,
 };
 
 #[cfg(test)]
@@ -23,6 +23,7 @@ pub(crate) struct Configuration {
     pub(crate) ports: PortConfiguration,
     pub(crate) camera: CameraConfiguration,
     pub(crate) discord: Option<DiscordConfiguration>,
+    pub(crate) programs: ProgramConfiguration,
 }
 
 impl Configuration {
