@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod limit_tests;
 mod moment;
 mod record;
 #[cfg(test)]
@@ -39,11 +41,12 @@ pub(crate) struct TranscriptOptions {
     search: Option<String>,
     #[arg(
         long,
-        default_value_t = 200,
-        help = "Return at most this many of the latest lines"
+        help = "Return at most this many of the latest lines; without it a selection bounded by --meeting, --since or --until is unlimited and any other keeps the latest 200"
     )]
-    limit: usize,
+    limit: Option<usize>,
 }
+
+const DEFAULT_LATEST_LINES: usize = 200;
 
 fn parse_meeting(text: &str) -> Result<MeetingChoice, String> {
     match text {
@@ -56,6 +59,15 @@ fn parse_meeting(text: &str) -> Result<MeetingChoice, String> {
 }
 
 impl TranscriptOptions {
+    fn resolved_limit(&self) -> Option<usize> {
+        let bounded = self.meeting.is_some() || self.since.is_some() || self.until.is_some();
+        match self.limit {
+            None if bounded => None,
+            None => Some(DEFAULT_LATEST_LINES),
+            explicit => explicit,
+        }
+    }
+
     fn query(&self, now: Timestamp) -> io::Result<Query> {
         Ok(Query {
             since: self.since.map(|moment| seconds(moment, now)).transpose()?,
@@ -64,7 +76,7 @@ impl TranscriptOptions {
             speaker: self.speaker.clone(),
             source: self.source.clone(),
             search: self.search.clone(),
-            limit: self.limit,
+            limit: self.resolved_limit(),
         })
     }
 }

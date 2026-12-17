@@ -62,7 +62,7 @@ struct Invocation {
     options: TranscriptOptions,
 }
 
-fn query_of(words: &[&str]) -> Result<Query, Box<dyn Error>> {
+pub(super) fn query_of(words: &[&str]) -> Result<Query, Box<dyn Error>> {
     let invocation = Invocation::try_parse_from(words)?;
     Ok(invocation.options.query(now())?)
 }
@@ -82,12 +82,6 @@ fn the_flags_become_a_query_that_resolves_spans_against_now() -> Result<(), Box<
     let query = query_of(&FLAGS)?;
     assert_eq!(query.since, Some(1_799_994_600.0));
     assert_eq!(query.meeting, Some(MeetingChoice::Latest));
-    assert_eq!(query.limit, 5);
-    Ok(())
-}
-
-#[test]
-fn the_default_limit_is_two_hundred_lines() -> Result<(), Box<dyn Error>> {
-    assert_eq!(Invocation::try_parse_from(["avatar"])?.options.limit, 200);
+    assert_eq!(query.limit, Some(5));
     Ok(())
 }

@@ -12,7 +12,7 @@ pub struct Query {
     pub speaker: Option<String>,
     pub source: Option<String>,
     pub search: Option<String>,
-    pub limit: usize,
+    pub limit: Option<usize>,
 }
 
 impl Query {
@@ -25,7 +25,7 @@ impl Query {
             speaker: None,
             source: None,
             search: None,
-            limit,
+            limit: Some(limit),
         }
     }
 }

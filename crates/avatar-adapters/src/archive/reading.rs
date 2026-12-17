@@ -5,6 +5,8 @@ use avatar_transcript::archive::query::{MeetingChoice, Query};
 use rusqlite::types::ToSql;
 use rusqlite::{Result, Row, Statement};
 
+const UNLIMITED_ROWS: i64 = -1;
+
 use super::searching::match_expression;
 use super::{SqliteArchive, failure, lines_sql};
 
@@ -45,7 +47,7 @@ fn bind_window(statement: &mut Statement, query: &Query) -> Result<()> {
     bind(statement, ":until", query.until)?;
     bind(statement, ":choose", query.meeting.is_some())?;
     bind(statement, ":meeting", explicit_meeting(query.meeting))?;
-    bind(statement, ":limit", row_limit(query.limit))
+    bind(statement, ":limit", line_limit(query.limit))
 }
 
 fn bind_filters(statement: &mut Statement, query: &Query) -> Result<()> {
@@ -67,6 +69,10 @@ fn explicit_meeting(choice: Option<MeetingChoice>) -> Option<i64> {
         Some(MeetingChoice::Id(id)) => Some(id),
         _ => None,
     }
+}
+
+fn line_limit(limit: Option<usize>) -> i64 {
+    limit.map_or(UNLIMITED_ROWS, row_limit)
 }
 
 pub(super) fn row_limit(limit: usize) -> i64 {
