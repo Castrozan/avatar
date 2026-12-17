@@ -1,13 +1,12 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::AgentPane;
 use avatar_conversation::talk::ports::exec::run_checked;
+use avatar_host_reach::{ConnectPatience, join, ssh_argv};
 use serde_json::Value;
 
 use super::process::TalkProcess;
-use crate::shell_quote::join;
 
 const LISTING_SECONDS: f64 = 20.0;
-const REACH_HOST: [&str; 5] = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
 const NOT_A_LISTING: &str = "a2a list --json did not answer a JSON object";
 
 pub struct A2aLookup {
@@ -48,7 +47,5 @@ fn on_host(host: Option<&str>, command: &[&str]) -> Vec<String> {
     let Some(name) = host else {
         return words;
     };
-    let mut reach: Vec<String> = REACH_HOST.map(str::to_owned).to_vec();
-    reach.extend([name.to_owned(), join(&words)]);
-    reach
+    ssh_argv(name, ConnectPatience::Command, [join(&words)])
 }

@@ -1,4 +1,4 @@
-use avatar_adapters::shell_quote::{join, quote};
+use avatar_host_reach::{join, quote};
 use proptest::prelude::*;
 
 use super::{section, text};

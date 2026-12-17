@@ -1,6 +1,8 @@
 use serde_json::Value;
 
-use crate::reach::{CommandRunner, ssh_command};
+use avatar_host_reach::{ConnectPatience, ssh_argv};
+
+use crate::reach::CommandRunner;
 
 pub const ROOM_SOURCE: &str = "human";
 pub const AVATAR_SPEAKER: &str = "avatar";
@@ -52,9 +54,14 @@ pub fn heard_within(snapshot: &ListeningSnapshot, seconds: f64, now: f64) -> boo
 
 #[must_use]
 pub fn room_command(host: &str, seconds: f64) -> Vec<String> {
-    ssh_command(
+    ssh_argv(
         host,
-        &["avatar-wake", "--heard-within", &format!("{seconds:.1}")],
+        ConnectPatience::Probe,
+        [
+            "avatar-wake",
+            "--heard-within",
+            format!("{seconds:.1}").as_str(),
+        ],
     )
 }
 

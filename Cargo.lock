@@ -191,6 +191,7 @@ dependencies = [
  "avatar-doctor",
  "avatar-floor",
  "avatar-holder",
+ "avatar-host-reach",
  "avatar-listening",
  "avatar-live",
  "avatar-wake",
@@ -241,6 +242,7 @@ dependencies = [
  "avatar-doctor",
  "avatar-floor",
  "avatar-holder",
+ "avatar-host-reach",
  "avatar-listening",
  "avatar-live",
  "avatar-mac",
@@ -292,6 +294,7 @@ version = "0.1.0"
 dependencies = [
  "avatar-floor",
  "avatar-holder",
+ "avatar-host-reach",
  "avatar-listening",
  "avatar-transcript",
  "clap",
@@ -320,6 +323,7 @@ dependencies = [
 name = "avatar-doctor"
 version = "0.1.0"
 dependencies = [
+ "avatar-host-reach",
  "jiff",
  "proptest",
  "serde",
@@ -345,6 +349,14 @@ dependencies = [
  "clap",
  "proptest",
  "serde_json",
+]
+
+[[package]]
+name = "avatar-host-reach"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "shlex",
 ]
 
 [[package]]
@@ -394,6 +406,7 @@ dependencies = [
  "avatar-adapters",
  "avatar-conversation",
  "avatar-floor",
+ "avatar-host-reach",
  "avatar-listening",
  "avatar-live",
  "avatar-room-audio",
@@ -438,6 +451,7 @@ name = "avatar-seat"
 version = "0.1.0"
 dependencies = [
  "avatar-floor",
+ "avatar-host-reach",
  "axum",
  "futures-util",
  "nix",
@@ -481,6 +495,7 @@ version = "0.1.0"
 dependencies = [
  "avatar-floor",
  "avatar-holder",
+ "avatar-host-reach",
  "avatar-listening",
  "avatar-routing",
  "proptest",

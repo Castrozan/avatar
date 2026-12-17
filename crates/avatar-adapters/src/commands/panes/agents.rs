@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use avatar_wake::reach::ssh_command;
+use avatar_host_reach::{ConnectPatience, ssh_argv};
 use serde_json::Value;
 
 use crate::commands::programs::Programs;
@@ -42,7 +42,7 @@ impl AgentDirectory {
 
 fn listing_command(host: Option<&str>) -> Vec<String> {
     match host {
-        Some(host) => ssh_command(host, &LISTING),
+        Some(host) => ssh_argv(host, ConnectPatience::Probe, LISTING),
         None => LISTING.map(str::to_owned).to_vec(),
     }
 }

@@ -1,3 +1,5 @@
+use avatar_host_reach::{ConnectPatience, join, ssh_argv};
+
 use crate::room_reach::{
     CALLER_HOLDS_INPUT_VARIABLE, ForwardedCommand, forwarding_plan, this_host,
 };
@@ -9,25 +11,9 @@ use crate::talk::state::this_pane;
 const ROOM_VARIABLE: &str = "AVATAR_ROOM";
 const HOST_VARIABLE: &str = "AVATAR_AGENT_HOST";
 const LONGEST_SEAT_SECONDS: f64 = 43_200.0;
-const REACH_HOST: [&str; 5] = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
-
-fn shell_quote(argument: &str) -> String {
-    let safe =
-        |character: char| character.is_ascii_alphanumeric() || "_@%+=:,./-".contains(character);
-    if !argument.is_empty() && argument.chars().all(safe) {
-        return argument.to_owned();
-    }
-    format!("'{}'", argument.replace('\'', "'\"'\"'"))
-}
 
 pub(super) fn on_host(room: &str, command: &[String]) -> Vec<String> {
-    let joined: Vec<String> = command
-        .iter()
-        .map(|argument| shell_quote(argument))
-        .collect();
-    let mut argv: Vec<String> = REACH_HOST.iter().map(|part| (*part).to_owned()).collect();
-    argv.extend([room.to_owned(), joined.join(" ")]);
-    argv
+    ssh_argv(room, ConnectPatience::Command, [join(command)])
 }
 
 fn ending_with_its_caller(command: &[String]) -> Vec<String> {

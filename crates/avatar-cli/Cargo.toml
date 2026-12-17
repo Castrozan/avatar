@@ -19,6 +19,7 @@ avatar-conversation = { version = "0.1.0", path = "../libraries/avatar-conversat
 avatar-discord = { version = "0.1.0", path = "../platforms/avatar-discord" }
 avatar-doctor = { version = "0.1.0", path = "../libraries/avatar-doctor" }
 avatar-holder = { version = "0.1.0", path = "../libraries/avatar-holder" }
+avatar-host-reach = { version = "0.1.0", path = "../libraries/avatar-host-reach" }
 avatar-live = { version = "0.1.0", path = "../avatar-live" }
 avatar-mac = { version = "0.1.0", path = "../platforms/avatar-mac" }
 avatar-listening = { version = "0.1.0", path = "../avatar-listening" }

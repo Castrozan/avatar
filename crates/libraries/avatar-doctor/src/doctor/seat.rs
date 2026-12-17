@@ -1,3 +1,5 @@
+use avatar_host_reach::{ConnectPatience, ssh_argv};
+
 use super::command::{CommandOutput, CommandRunner};
 use super::failure::DoctorError;
 use super::finding::Finding;
@@ -5,8 +7,6 @@ use super::host::transcriber_answers;
 use super::mac::mac_agents_loaded;
 use super::page::PageProbe;
 use super::wake::wake_microphone_hears;
-
-const REACH: [&str; 5] = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5"];
 
 pub(crate) fn seat_findings(
     runner: &impl CommandRunner,
@@ -47,15 +47,18 @@ fn unreachable_seat(
     Ok(findings)
 }
 
-fn reach_command<'a>(host: &'a str, rest: &[&'a str]) -> Vec<&'a str> {
-    let mut command = REACH.to_vec();
-    command.push(host);
-    command.extend_from_slice(rest);
-    command
+fn run_on_host(
+    runner: &impl CommandRunner,
+    host: &str,
+    remote: &[&str],
+) -> Result<CommandOutput, DoctorError> {
+    let argv = ssh_argv(host, ConnectPatience::Probe, remote.iter().copied());
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    runner.run(&words, &[])
 }
 
 fn host_reachable(runner: &impl CommandRunner, host: &str) -> Result<Finding, DoctorError> {
-    let output = runner.run(&reach_command(host, &["true"]), &[])?;
+    let output = run_on_host(runner, host, &["true"])?;
     let detail = reach_detail(&output);
     Ok(Finding::new(
         format!("reach {host}"),
@@ -76,7 +79,7 @@ fn findings_reported_by(
     runner: &impl CommandRunner,
     host: &str,
 ) -> Result<Vec<Finding>, DoctorError> {
-    let output = runner.run(&reach_command(host, &["avatar-doctor", "--json"]), &[])?;
+    let output = run_on_host(runner, host, &["avatar-doctor", "--json"])?;
     reported_findings(&output.stdout, host)
 }
 

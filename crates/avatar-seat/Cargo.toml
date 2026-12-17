@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 avatar-floor = { version = "0.1.0", path = "../libraries/avatar-floor" }
+avatar-host-reach = { version = "0.1.0", path = "../libraries/avatar-host-reach" }
 axum.workspace = true
 futures-util.workspace = true
 nix.workspace = true

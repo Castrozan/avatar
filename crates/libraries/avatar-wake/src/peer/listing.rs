@@ -1,9 +1,10 @@
 use avatar_floor::quiet::Seat;
+use avatar_host_reach::{ConnectPatience, ssh_argv};
 use avatar_routing::names::session::Session;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::reach::{CommandRunner, ssh_command};
+use crate::reach::CommandRunner;
 
 pub const PEER_TIMEOUT_SECONDS: u64 = 10;
 pub const DISCORD_SEAT: &str = "discord";
@@ -35,7 +36,7 @@ struct WireSession {
 
 #[must_use]
 pub fn peer_listing_command(host: &str) -> Vec<String> {
-    ssh_command(host, &["avatar-wake", "--sessions"])
+    ssh_argv(host, ConnectPatience::Probe, ["avatar-wake", "--sessions"])
 }
 
 #[must_use]

@@ -1,7 +1,7 @@
 use avatar_floor::agent_pane::{agent_pane, as_the_caller, caller_host};
+use avatar_host_reach::{ConnectPatience, join, ssh_argv};
 
 use super::carry::{Environment, RemoteTalk};
-use super::quoting::shell_join;
 use super::{HOST_ENVIRONMENT_VARIABLE, LONGEST_SEAT_SECONDS};
 use crate::edges::EdgeFailure;
 
@@ -14,12 +14,11 @@ fn as_this_caller(environment: &Environment) -> Vec<String> {
 pub(crate) fn forward_command(talk: &RemoteTalk<'_>, arguments: &[String]) -> Vec<String> {
     let caller = as_this_caller(talk.environment);
     let remote = [caller, vec!["avatar".to_owned()], arguments.to_vec()].concat();
-    let reach = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"].map(str::to_owned);
-    let host = talk.local.config.avatar_host.clone();
-    reach
-        .into_iter()
-        .chain([host, shell_join(&remote)])
-        .collect()
+    ssh_argv(
+        &talk.local.config.avatar_host,
+        ConnectPatience::Command,
+        [join(&remote)],
+    )
 }
 
 pub(crate) fn forward(talk: &RemoteTalk<'_>, arguments: &[String]) -> Result<i32, EdgeFailure> {

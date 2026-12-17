@@ -2,9 +2,9 @@ use std::io;
 use std::time::Duration;
 
 use avatar_adapters::process::run_captured;
-use avatar_adapters::shell_quote::join;
+use avatar_host_reach::{ConnectPatience, join, ssh_argv};
 use avatar_wake::listener::BoundaryFailure;
-use avatar_wake::reach::{CommandRunner, ssh_command};
+use avatar_wake::reach::CommandRunner;
 
 pub(crate) struct Shell;
 
@@ -23,7 +23,7 @@ const fn seconds(count: u64) -> Duration {
 pub(crate) fn on_host(host: Option<&str>, remote: &[&str]) -> Vec<String> {
     let words: Vec<String> = remote.iter().map(|word| (*word).to_owned()).collect();
     match host {
-        Some(name) => ssh_command(name, &[&join(&words)]),
+        Some(name) => ssh_argv(name, ConnectPatience::Probe, [join(&words)]),
         None => words,
     }
 }

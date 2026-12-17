@@ -1,5 +1,4 @@
 mod command;
-mod quoting;
 mod reach;
 
 use avatar_floor::addressee::Addressee;

@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use avatar_adapters::process::{Captured, run_captured};
-use avatar_adapters::shell_quote::join;
 use avatar_floor::addressee::Addressee;
+use avatar_host_reach::{ConnectPatience, join, ssh_argv};
 use avatar_listening::listener::runtime::listening;
 use avatar_listening::listener::units::LaunchdUnits;
 use avatar_listening::user_units::launchd::process::ProcessLaunchctl;
@@ -15,7 +15,6 @@ use super::stage::SystemWaiting;
 use crate::waiting::Clock;
 
 const OPEN_TIMEOUT: Duration = Duration::from_mins(2);
-const CONNECT_OPTIONS: [&str; 4] = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5"];
 
 #[derive(Debug, Clone)]
 pub struct MacWakeEdges {
@@ -50,13 +49,9 @@ impl MacWakeEdges {
     }
 
     fn ssh_command(&self, command: &[String]) -> Vec<String> {
-        let program = self.ssh.to_string_lossy().into_owned();
-        let options = CONNECT_OPTIONS.map(str::to_owned);
-        let remote = [self.avatar_host.clone(), join(command)];
-        std::iter::once(program)
-            .chain(options)
-            .chain(remote)
-            .collect()
+        let mut argv = ssh_argv(&self.avatar_host, ConnectPatience::Probe, [join(command)]);
+        argv[0] = self.ssh.to_string_lossy().into_owned();
+        argv
     }
 }
 

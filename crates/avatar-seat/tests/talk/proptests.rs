@@ -1,5 +1,6 @@
+use avatar_host_reach::join;
 use avatar_seat::talk::{
-    asks_for_the_remote_seat, opens_a_seated_conversation, shell_join, with_the_remote_seat,
+    asks_for_the_remote_seat, opens_a_seated_conversation, with_the_remote_seat,
 };
 use proptest::prelude::*;
 
@@ -37,7 +38,7 @@ proptest! {
 }
 
 fn check_quoting(case: &Quoted) {
-    assert_eq!(shell_join(&case.words), case.joined);
+    assert_eq!(join(&case.words), case.joined);
 }
 
 #[test]

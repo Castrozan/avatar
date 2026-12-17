@@ -12,6 +12,7 @@ avatar-conversation = { version = "0.1.0", path = "../libraries/avatar-conversat
 avatar-doctor = { version = "0.1.0", path = "../libraries/avatar-doctor" }
 avatar-floor = { version = "0.1.0", path = "../libraries/avatar-floor" }
 avatar-holder = { version = "0.1.0", path = "../libraries/avatar-holder" }
+avatar-host-reach = { version = "0.1.0", path = "../libraries/avatar-host-reach" }
 avatar-listening = { version = "0.1.0", path = "../avatar-listening" }
 avatar-live = { version = "0.1.0", path = "../avatar-live" }
 avatar-wake = { version = "0.1.0", path = "../libraries/avatar-wake" }
