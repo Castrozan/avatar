@@ -32,7 +32,7 @@ pub(super) fn seed(store: &Path) -> TestResult {
         label: "Lucas".to_owned(),
         kind: VoiceKind::Enrolled,
     };
-    let meeting = archive.open_meeting(1_700_000_000.0, Some("Sync"), None)?;
+    let meeting = archive.open_meeting(1_700_000_000.0, Some("Sync"))?;
     archive.move_heard_until(meeting, 1_700_000_100.0)?;
     archive.keep(&heard(1_700_000_010.0, "budget review", Some(lucas)))?;
     archive.keep(&heard(1_700_000_500.0, "after the call", None))?;

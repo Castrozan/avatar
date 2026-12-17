@@ -1,3 +1,4 @@
+use super::Trace;
 use avatar_transcript::archive::error::ArchiveResult;
 use avatar_transcript::archive::ports::{Attribution, Capture, MeetingRecorder};
 use avatar_transcript::archive::utterance::KeptUtterance;
@@ -9,7 +10,6 @@ const MEETING: i64 = 7;
 pub(in crate::recording) struct OpenedMeeting {
     pub(in crate::recording) started_at: f64,
     pub(in crate::recording) title: Option<String>,
-    pub(in crate::recording) application: Option<String>,
 }
 
 pub(in crate::recording) struct MemoryArchive {
@@ -19,10 +19,15 @@ pub(in crate::recording) struct MemoryArchive {
     pub(in crate::recording) attributions: RefCell<Vec<(Attribution, f64)>>,
     pub(in crate::recording) heard_until: RefCell<Vec<f64>>,
     pub(in crate::recording) captures: RefCell<Vec<Capture>>,
+    pub(in crate::recording) trace: Trace,
 }
 
 impl MemoryArchive {
-    pub(in crate::recording) fn new(clock: &Rc<Cell<f64>>, utterances: Vec<KeptUtterance>) -> Self {
+    pub(in crate::recording) fn new(
+        clock: &Rc<Cell<f64>>,
+        utterances: Vec<KeptUtterance>,
+        trace: &Trace,
+    ) -> Self {
         Self {
             clock: Rc::clone(clock),
             utterances,
@@ -30,24 +35,25 @@ impl MemoryArchive {
             attributions: RefCell::default(),
             heard_until: RefCell::default(),
             captures: RefCell::default(),
+            trace: Rc::clone(trace),
         }
     }
 }
 
 impl MeetingRecorder for MemoryArchive {
-    fn open_meeting(
-        &self,
-        started_at: f64,
-        title: Option<&str>,
-        application: Option<&str>,
-    ) -> ArchiveResult<i64> {
-        let (title, application) = (title.map(str::to_owned), application.map(str::to_owned));
-        self.opened.borrow_mut().push(OpenedMeeting {
-            started_at,
-            title,
-            application,
-        });
+    fn open_meeting(&self, started_at: f64, title: Option<&str>) -> ArchiveResult<i64> {
+        let title = title.map(str::to_owned);
+        self.trace.borrow_mut().push("open".to_owned());
+        self.opened
+            .borrow_mut()
+            .push(OpenedMeeting { started_at, title });
         Ok(MEETING)
+    }
+
+    fn record_application(&self, _meeting_id: i64, application: &str) -> ArchiveResult<()> {
+        let recorded = format!("application {application}");
+        self.trace.borrow_mut().push(recorded);
+        Ok(())
     }
 
     fn move_heard_until(&self, _meeting_id: i64, heard_until: f64) -> ArchiveResult<()> {

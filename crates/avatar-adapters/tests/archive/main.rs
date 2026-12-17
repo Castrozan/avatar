@@ -57,7 +57,7 @@ fn keep_at(archive: &SqliteArchive, seconds: &[f64]) -> ArchiveResult<Vec<i64>> 
 }
 
 fn cover(archive: &SqliteArchive, start: f64, end: f64) -> ArchiveResult<i64> {
-    let meeting = archive.open_meeting(start, None, None)?;
+    let meeting = archive.open_meeting(start, None)?;
     archive.move_heard_until(meeting, end)?;
     Ok(meeting)
 }

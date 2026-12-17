@@ -56,7 +56,7 @@ fn the_list_gives_each_meeting_its_captures_with_the_presenter() -> TestResult {
 #[test]
 fn a_meeting_without_pictures_lists_an_empty_captures_array() -> TestResult {
     let machine = machine_without_a_browser()?;
-    archive_of(&machine)?.open_meeting(1_700_000_000.0, None, None)?;
+    archive_of(&machine)?.open_meeting(1_700_000_000.0, None)?;
     let listed = meeting_command(&machine, &["meeting", "list"]).output()?;
     let line: Value = serde_json::from_str(text(&listed.stdout).trim())?;
     assert_eq!(line["captures"], serde_json::json!([]));

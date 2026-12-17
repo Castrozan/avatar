@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::io;
 
 pub trait MeetingPage {
+    fn connect(&mut self, pace: &mut dyn Pace);
     fn observe(&mut self) -> Option<PageObservation>;
     fn capture_screen(&mut self) -> Option<Vec<u8>>;
     fn application(&self) -> Option<&'static str>;

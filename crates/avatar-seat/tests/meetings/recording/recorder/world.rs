@@ -1,11 +1,9 @@
 use super::super::fakes::{
-    MemoryAnnouncer, MemoryArchive, MemoryShelf, ScriptedPage, ScriptedRoom, SteppingPace,
+    MemoryAnnouncer, MemoryArchive, MemoryShelf, ScriptedPage, ScriptedRoom, SteppingPace, Trace,
 };
-use super::script::{Script, Written, written_fields};
+use super::script::Script;
 use avatar_seat::meetings::recording::ports::Ports;
 use avatar_seat::meetings::recording::recorder::{Ending, Settings, record_meeting};
-use avatar_transcript::archive::ports::Attribution;
-use serde_json::Value;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -27,14 +25,23 @@ struct World {
     announcer: MemoryAnnouncer,
 }
 
-fn world_of(script: Script, clock: &Rc<Cell<f64>>) -> World {
+fn page_of(script: &mut Script, trace: &Trace) -> ScriptedPage {
+    let observations = std::mem::take(&mut script.observations);
+    ScriptedPage {
+        connecting: script.connecting,
+        trace: Rc::clone(trace),
+        ..ScriptedPage::new(observations, script.application)
+    }
+}
+
+fn world_of(mut script: Script, clock: &Rc<Cell<f64>>, trace: &Trace) -> World {
     World {
-        page: ScriptedPage::new(script.observations, script.application),
+        page: page_of(&mut script, trace),
         room: ScriptedRoom::new(script.listening, script.hears_for),
-        archive: MemoryArchive::new(clock, script.utterances),
+        archive: MemoryArchive::new(clock, script.utterances, trace),
         pace: SteppingPace::new(clock, script.waits),
         shelf: MemoryShelf::default(),
-        announcer: MemoryAnnouncer::default(),
+        announcer: MemoryAnnouncer::tracing(trace),
     }
 }
 
@@ -71,35 +78,7 @@ fn outcome_of(world: World, ending: Result<Ending, String>, finished_at: f64) ->
 
 pub(super) fn run(script: Script) -> Outcome {
     let clock = Rc::new(Cell::new(script.started));
-    let mut world = world_of(script, &clock);
+    let mut world = world_of(script, &clock, &Trace::default());
     let ending = play(&mut world);
     outcome_of(world, ending, clock.get())
-}
-
-impl Outcome {
-    pub(super) fn event_names(&self) -> Vec<String> {
-        let events = self.announcer.events.iter();
-        let names = events.map(|event| event["meeting"].as_str());
-        names
-            .map(|name| name.unwrap_or_default().to_owned())
-            .collect()
-    }
-
-    pub(super) fn last_event(&self) -> Value {
-        self.announcer.events.last().cloned().unwrap_or_default()
-    }
-
-    pub(super) fn written(&self) -> Vec<Written> {
-        let written = self.archive.attributions.borrow();
-        written
-            .iter()
-            .map(|(attribution, _)| written_fields(attribution))
-            .collect()
-    }
-
-    pub(super) fn written_at(&self) -> Vec<(i64, f64)> {
-        let written = self.archive.attributions.borrow();
-        let when = |(attribution, time): &(Attribution, f64)| (attribution.utterance_id, *time);
-        written.iter().map(when).collect()
-    }
 }

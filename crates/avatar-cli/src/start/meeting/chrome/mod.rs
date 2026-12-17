@@ -21,19 +21,17 @@ const STOPPED_FIRST: &str = "stopped before Chrome allowed the connection";
 
 pub(super) struct ChromeMeetingPage {
     runtime: Runtime,
+    directory: PathBuf,
     connection: Connection,
 }
 
 impl ChromeMeetingPage {
-    pub(super) fn connect(pace: &mut dyn Pace, directory: PathBuf) -> io::Result<Self> {
-        let runtime = browser_runtime()?;
-        let connection = opened(&runtime, pace, directory)?;
-        let mut call_page = Self {
-            runtime,
-            connection,
-        };
-        call_page.attach_when_needed();
-        Ok(call_page)
+    pub(super) fn unconnected(directory: PathBuf) -> io::Result<Self> {
+        Ok(Self {
+            runtime: browser_runtime()?,
+            directory,
+            connection: Connection::Unconnected,
+        })
     }
 
     fn attach_when_needed(&mut self) {
@@ -47,6 +45,12 @@ impl ChromeMeetingPage {
 }
 
 impl MeetingPage for ChromeMeetingPage {
+    fn connect(&mut self, pace: &mut dyn Pace) {
+        let directory = self.directory.clone();
+        self.connection = opened(&self.runtime, pace, directory);
+        self.attach_when_needed();
+    }
+
     fn observe(&mut self) -> Option<PageObservation> {
         self.attach_when_needed();
         let observed = evaluate(&self.runtime, &self.connection, PageRequest::Observe)?;
@@ -74,14 +78,15 @@ impl MeetingPage for ChromeMeetingPage {
     }
 }
 
-fn opened(runtime: &Runtime, pace: &mut dyn Pace, directory: PathBuf) -> io::Result<Connection> {
+fn opened(runtime: &Runtime, pace: &mut dyn Pace, directory: PathBuf) -> Connection {
     let opening = runtime.spawn(open_browser(directory));
     while !opening.is_finished() && pace.wait(CONNECT_SLICE_SECONDS) {}
     if opening.is_finished() {
-        return Ok(runtime.block_on(opening)?);
+        let joined = runtime.block_on(opening);
+        return joined.unwrap_or_else(|failure| Connection::Unavailable(failure.to_string()));
     }
     opening.abort();
-    Ok(Connection::Unavailable(STOPPED_FIRST.to_owned()))
+    Connection::Unavailable(STOPPED_FIRST.to_owned())
 }
 
 fn evaluate(runtime: &Runtime, connection: &Connection, request: PageRequest) -> Option<Value> {

@@ -1,6 +1,8 @@
 mod endings;
+mod outcome;
 mod properties;
 mod script;
+mod waiting;
 mod world;
 
 use avatar_seat::meetings::recording::recorder::Ending;
@@ -9,13 +11,12 @@ use serde_json::json;
 use world::run;
 
 #[test]
-fn a_meeting_is_opened_once_with_its_title_and_application() {
+fn a_meeting_is_opened_once_with_its_title() {
     let outcome = run(call_for(3));
     let opened = outcome.archive.opened.borrow();
     let starts: Vec<f64> = opened.iter().map(|meeting| meeting.started_at).collect();
     assert_eq!(starts, [100.0]);
     assert_eq!(opened[0].title.as_deref(), Some("Planning"));
-    assert_eq!(opened[0].application.as_deref(), Some("google_meet"));
 }
 
 #[test]

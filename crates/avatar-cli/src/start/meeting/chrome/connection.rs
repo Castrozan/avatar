@@ -11,6 +11,7 @@ const REQUEST_LIMIT: Duration = Duration::from_secs(10);
 const NOT_ALLOWED: &str = "Chrome did not allow the connection within 60 s";
 
 pub(super) enum Connection {
+    Unconnected,
     Unavailable(String),
     Browser(WebSocketDevToolsSession),
     Attached(

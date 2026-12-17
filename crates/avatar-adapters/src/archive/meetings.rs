@@ -14,17 +14,18 @@ impl SqliteArchive {
 }
 
 impl MeetingRecorder for SqliteArchive {
-    fn open_meeting(
-        &self,
-        started_at: f64,
-        title: Option<&str>,
-        application: Option<&str>,
-    ) -> ArchiveResult<i64> {
-        let params = params![started_at, title, application];
+    fn open_meeting(&self, started_at: f64, title: Option<&str>) -> ArchiveResult<i64> {
+        let params = params![started_at, title];
         self.connection
             .execute(sql::OPEN_MEETING, params)
             .map(|_| self.connection.last_insert_rowid())
             .map_err(failure)
+    }
+
+    fn record_application(&self, meeting_id: i64, application: &str) -> ArchiveResult<()> {
+        let params = params![meeting_id, application];
+        let recorded = self.connection.execute(sql::RECORD_APPLICATION, params);
+        recorded.map(drop).map_err(failure)
     }
 
     fn move_heard_until(&self, meeting_id: i64, heard_until: f64) -> ArchiveResult<()> {

@@ -1,5 +1,5 @@
 use avatar_transcript::archive::line::Line;
-use avatar_transcript::archive::ports::{ArchiveReader, UtteranceKeeper};
+use avatar_transcript::archive::ports::{ArchiveReader, MeetingRecorder, UtteranceKeeper};
 use avatar_transcript::archive::query::{MeetingChoice, Query};
 use proptest::prelude::*;
 
@@ -73,5 +73,18 @@ fn an_unknown_meeting_or_no_meeting_at_all_selects_nothing() -> Outcome {
     let latest = archive.lines(&in_meeting(MeetingChoice::Latest))?;
     let unknown = archive.lines(&in_meeting(MeetingChoice::Id(7)))?;
     assert!(latest.is_empty() && unknown.is_empty());
+    Ok(())
+}
+
+#[test]
+fn an_application_recorded_after_opening_is_listed() -> Outcome {
+    let (_directory, archive) = open_temp()?;
+    let meeting = archive.open_meeting(10.0, None)?;
+    assert_eq!(archive.meetings(10)?[0].application, None);
+    archive.record_application(meeting, "meet")?;
+    assert_eq!(
+        archive.meetings(10)?[0].application.as_deref(),
+        Some("meet")
+    );
     Ok(())
 }

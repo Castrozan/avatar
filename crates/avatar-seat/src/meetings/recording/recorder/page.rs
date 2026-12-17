@@ -6,6 +6,22 @@ use super::utterances::reported;
 use avatar_transcript::archive::ports::Capture;
 use serde_json::json;
 
+pub(super) fn connect_page(recorder: &Recorder, ports: &mut Ports) {
+    ports.page.connect(&mut *ports.pace);
+    record_application(recorder.meeting, ports);
+    let reason = ports.page.unavailable_reason();
+    let unavailable = reason.map(|reason| json!({"meeting": "page_unavailable", "reason": reason}));
+    if let Some(event) = unavailable {
+        ports.announcer.announce(&event);
+    }
+}
+
+fn record_application(meeting: i64, ports: &mut Ports) {
+    let application = ports.page.application();
+    let written = application.map(|name| ports.archive.record_application(meeting, name));
+    written.and_then(|result| reported(ports.announcer, result));
+}
+
 pub(super) fn watch_page(recorder: &mut Recorder, ports: &mut Ports, now: f64) -> bool {
     let observation = ports.page.observe();
     let in_call = observation.as_ref().is_some_and(|seen| seen.in_call);

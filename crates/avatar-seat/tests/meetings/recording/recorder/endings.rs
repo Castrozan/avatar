@@ -49,9 +49,6 @@ fn an_unavailable_page_is_announced_and_leaves_the_application_empty() {
         waits: 1,
         ..call_for(0)
     });
-    assert_eq!(
-        outcome.event_names(),
-        ["started", "page_unavailable", "ended"]
-    );
-    assert_eq!(outcome.archive.opened.borrow()[0].application, None);
+    assert_eq!(outcome.announced("page_unavailable"), 1);
+    assert_eq!(outcome.applications_recorded(), 0);
 }

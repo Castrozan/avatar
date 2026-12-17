@@ -1,6 +1,6 @@
 use avatar_seat::meetings::recording::ports::{Announcer, CaptureShelf, Pace};
 use serde_json::Value;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::io;
 use std::rc::Rc;
 
@@ -16,13 +16,27 @@ impl CaptureShelf for MemoryShelf {
     }
 }
 
+pub(in crate::recording) type Trace = Rc<RefCell<Vec<String>>>;
+
 #[derive(Default)]
 pub(in crate::recording) struct MemoryAnnouncer {
     pub(in crate::recording) events: Vec<Value>,
+    pub(in crate::recording) trace: Trace,
+}
+
+impl MemoryAnnouncer {
+    pub(in crate::recording) fn tracing(trace: &Trace) -> Self {
+        Self {
+            events: Vec::new(),
+            trace: Rc::clone(trace),
+        }
+    }
 }
 
 impl Announcer for MemoryAnnouncer {
     fn announce(&mut self, event: &Value) {
+        let name = event["meeting"].as_str().unwrap_or_default();
+        self.trace.borrow_mut().push(format!("announce {name}"));
         self.events.push(event.clone());
     }
 }

@@ -36,7 +36,9 @@ INSERT INTO utterances(started_at, ended_at, source, text, voice, voice_kind)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6)";
 
 pub(super) const OPEN_MEETING: &str = "
-INSERT INTO meetings(started_at, heard_until, title, application) VALUES (?1, ?1, ?2, ?3)";
+INSERT INTO meetings(started_at, heard_until, title) VALUES (?1, ?1, ?2)";
+
+pub(super) const RECORD_APPLICATION: &str = "UPDATE meetings SET application = ?2 WHERE id = ?1";
 
 pub(super) const MOVE_HEARD_UNTIL: &str = "UPDATE meetings SET heard_until = ?2 WHERE id = ?1";
 

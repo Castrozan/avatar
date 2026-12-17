@@ -11,6 +11,7 @@ pub(super) struct Script {
     pub(super) listening: Listening,
     pub(super) hears_for: usize,
     pub(super) application: Option<&'static str>,
+    pub(super) connecting: Option<f64>,
 }
 
 pub(super) type Written = (i64, Option<String>, Option<String>);
@@ -52,6 +53,7 @@ pub(super) fn script(started: f64) -> Script {
         listening: Listening::Started,
         hears_for: usize::MAX,
         application: Some("google_meet"),
+        connecting: None,
     }
 }
 

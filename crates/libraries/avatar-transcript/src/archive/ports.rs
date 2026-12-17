@@ -23,12 +23,8 @@ pub trait UtteranceKeeper {
 }
 
 pub trait MeetingRecorder {
-    fn open_meeting(
-        &self,
-        started_at: f64,
-        title: Option<&str>,
-        application: Option<&str>,
-    ) -> ArchiveResult<i64>;
+    fn open_meeting(&self, started_at: f64, title: Option<&str>) -> ArchiveResult<i64>;
+    fn record_application(&self, meeting_id: i64, application: &str) -> ArchiveResult<()>;
     fn move_heard_until(&self, meeting_id: i64, heard_until: f64) -> ArchiveResult<()>;
     fn attribute(&self, attribution: &Attribution) -> ArchiveResult<()>;
     fn record_capture(&self, capture: &Capture) -> ArchiveResult<()>;

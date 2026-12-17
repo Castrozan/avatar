@@ -28,21 +28,20 @@ fn utterances_after_a_cursor_are_returned_by_id_within_the_window() -> Outcome {
 #[test]
 fn moving_heard_until_widens_the_meeting_window() -> Outcome {
     let (_directory, archive) = open_temp()?;
-    let meeting = archive.open_meeting(10.0, Some("Standup"), Some("meet"))?;
+    let meeting = archive.open_meeting(10.0, Some("Standup"))?;
     archive.keep(&heard(50.0, "later"))?;
     assert_eq!(archive.lines(&everything())?[0].meeting, None);
     archive.move_heard_until(meeting, 60.0)?;
     assert_eq!(archive.lines(&everything())?[0].meeting, Some(meeting));
     let listed = &archive.meetings(10)?[0];
     assert_eq!(listed.title.as_deref(), Some("Standup"));
-    assert_eq!(listed.application.as_deref(), Some("meet"));
     Ok(())
 }
 
 fn open_meetings(archive: &SqliteArchive, seconds: &[f64]) -> ArchiveResult<Vec<i64>> {
     let opened = seconds
         .iter()
-        .map(|second| archive.open_meeting(*second, None, None));
+        .map(|second| archive.open_meeting(*second, None));
     opened.collect()
 }
 

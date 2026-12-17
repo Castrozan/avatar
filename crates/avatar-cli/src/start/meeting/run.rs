@@ -55,8 +55,8 @@ fn record(
     let signals = SystemPace::stopping_on_signals();
     let mut pace = signals.map_err(|failure| failure.to_string())?;
     let directory = browser_directory(configuration.meeting.browser_directory.as_deref());
-    let connected = ChromeMeetingPage::connect(&mut pace, directory);
-    let mut call_page = connected.map_err(|failure| failure.to_string())?;
+    let unconnected = ChromeMeetingPage::unconnected(directory);
+    let mut call_page = unconnected.map_err(|failure| failure.to_string())?;
     record_into(start, (room, &archive), (&mut call_page, &mut pace))
 }
 

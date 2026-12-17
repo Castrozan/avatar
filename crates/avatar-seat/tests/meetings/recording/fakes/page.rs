@@ -1,11 +1,14 @@
+use super::Trace;
 use avatar_seat::meetings::recording::observation::PageObservation;
-use avatar_seat::meetings::recording::ports::{CallRoom, Listening, MeetingPage};
+use avatar_seat::meetings::recording::ports::{CallRoom, Listening, MeetingPage, Pace};
 use std::collections::VecDeque;
 
 pub(in crate::recording) struct ScriptedPage {
     pub(in crate::recording) observations: VecDeque<Option<PageObservation>>,
     pub(in crate::recording) image: Vec<u8>,
     pub(in crate::recording) application: Option<&'static str>,
+    pub(in crate::recording) connecting: Option<f64>,
+    pub(in crate::recording) trace: Trace,
 }
 
 impl ScriptedPage {
@@ -17,11 +20,19 @@ impl ScriptedPage {
             observations: observations.into(),
             image: vec![1, 2, 3],
             application,
+            connecting: None,
+            trace: Trace::default(),
         }
     }
 }
 
 impl MeetingPage for ScriptedPage {
+    fn connect(&mut self, pace: &mut dyn Pace) {
+        self.trace.borrow_mut().push("connect".to_owned());
+        let connected = self.connecting.is_none_or(|seconds| pace.wait(seconds));
+        self.application = self.application.filter(|_| connected);
+    }
+
     fn observe(&mut self) -> Option<PageObservation> {
         self.observations.pop_front().flatten()
     }

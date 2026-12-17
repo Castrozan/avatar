@@ -3,7 +3,7 @@ mod state;
 mod utterances;
 
 use super::ports::{Listening, Ports};
-use page::watch_page;
+use page::{connect_page, watch_page};
 use serde_json::json;
 use state::Recorder;
 pub use state::{Ending, Settings};
@@ -17,6 +17,7 @@ pub fn record_meeting(ports: &mut Ports, settings: &Settings) -> Result<Ending, 
         Ok(recorder) => recorder,
         Err(failure) => return release(ports, listening).and(Err(failure)),
     };
+    connect_page(&recorder, ports);
     let ending = follow(&mut recorder, ports, settings);
     let released = release(ports, listening);
     finish(&mut recorder, ports, ending);
@@ -25,21 +26,11 @@ pub fn record_meeting(ports: &mut Ports, settings: &Settings) -> Result<Ending, 
 
 fn open(ports: &mut Ports, settings: &Settings) -> Result<Recorder, String> {
     let now = ports.pace.now();
-    let (title, application) = (settings.title.as_deref(), ports.page.application());
-    let opened = ports.archive.open_meeting(now, title, application);
+    let opened = ports.archive.open_meeting(now, settings.title.as_deref());
     let meeting = opened.map_err(|failure| failure.to_string())?;
-    announce_start(ports, meeting);
-    Ok(Recorder::opened(meeting, now))
-}
-
-fn announce_start(ports: &mut Ports, meeting: i64) {
     let started = json!({"meeting": "started", "id": meeting, "notice": NOTICE});
     ports.announcer.announce(&started);
-    let reason = ports.page.unavailable_reason();
-    let unavailable = reason.map(|reason| json!({"meeting": "page_unavailable", "reason": reason}));
-    if let Some(event) = unavailable {
-        ports.announcer.announce(&event);
-    }
+    Ok(Recorder::opened(meeting, now))
 }
 
 fn release(ports: &mut Ports, listening: Listening) -> Result<(), String> {
