@@ -33,6 +33,7 @@ shlex = "2"
 tract-onnx = "0.22"
 rusqlite = { version = "0.43", features = ["bundled", "functions"] }
 rubato = { version = "0.16", default-features = false, features = ["fft_resampler"] }
+realfft = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

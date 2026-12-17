@@ -1,5 +1,6 @@
 pub mod barge_in;
 pub mod conversation_state;
+pub mod fbank;
 pub mod listener;
 pub mod mel;
 mod signal;

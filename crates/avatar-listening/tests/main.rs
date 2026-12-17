@@ -2,6 +2,7 @@ mod barge_in;
 mod conversation_state;
 mod edges;
 mod mel;
+mod speaker_embedding;
 mod speech_segmenter;
 mod support;
 mod turn_detector;

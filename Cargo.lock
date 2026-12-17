@@ -375,6 +375,7 @@ dependencies = [
  "nix",
  "num-traits",
  "proptest",
+ "realfft",
  "regex",
  "serde",
  "serde_json",
