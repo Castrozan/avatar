@@ -3,14 +3,13 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use crate::daemons::discord_voice::{self, DiscordVoiceOptions};
-use crate::daemons::listener;
-use crate::daemons::live::{self, LiveOptions};
+use crate::daemons::DaemonCommand;
 use crate::doctor::switch_latency::{self, SwitchLatencyOptions};
 use crate::doctor::{self, DoctorOptions};
 use crate::holder::{self, HolderOptions};
 use crate::mac::{self, MacOptions};
 use crate::start::MeetingCommand;
+use crate::support::configuration::Configuration;
 use crate::talk::{self, TalkOptions};
 use crate::tools::{ToolCommand, report};
 use crate::wake::{self, WakeOptions};
@@ -24,35 +23,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    #[command(about = "Print this machine's effective avatar configuration")]
+    Config,
     #[command(flatten)]
     Tool(ToolCommand),
     #[command(flatten)]
     Conversation(ConversationCommand),
     #[command(flatten)]
     Daemon(DaemonCommand),
-}
-
-#[derive(Subcommand)]
-enum DaemonCommand {
-    #[command(about = "Run the listener daemon that transcribes the configured audio sources")]
-    Listener,
-    #[command(about = "Run the live duplex voice bridge to the room holder")]
-    Live(LiveOptions),
-    #[command(
-        name = "discord-voice",
-        about = "Join, hear and speak in a Discord voice call through the bot"
-    )]
-    DiscordVoice(DiscordVoiceOptions),
-}
-
-impl DaemonCommand {
-    fn run(self) -> io::Result<ExitCode> {
-        match self {
-            Self::Listener => listener::run().map(|()| ExitCode::SUCCESS),
-            Self::Live(options) => live::run(&options),
-            Self::DiscordVoice(options) => discord_voice::run(&options),
-        }
-    }
 }
 
 #[derive(Subcommand)]
@@ -93,8 +71,9 @@ impl ConversationCommand {
 }
 
 impl Command {
-    fn run(self) -> io::Result<ExitCode> {
+    fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
+            Self::Config => print_configuration(configuration),
             Self::Tool(command) => command.run(),
             Self::Conversation(command) => command.run(),
             Self::Daemon(command) => command.run(),
@@ -102,8 +81,17 @@ impl Command {
     }
 }
 
+fn print_configuration(configuration: &Configuration) -> io::Result<ExitCode> {
+    println!("{}", configuration.render().map_err(io::Error::other)?);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn run_with_configuration(command: Command) -> io::Result<ExitCode> {
+    command.run(&Configuration::load()?)
+}
+
 pub(crate) fn run() -> ExitCode {
-    match Cli::parse().command.run() {
+    match run_with_configuration(Cli::parse().command) {
         Ok(code) => code,
         Err(error) => report(&error),
     }

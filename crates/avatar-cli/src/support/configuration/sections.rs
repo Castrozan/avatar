@@ -1,0 +1,97 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Role {
+    #[default]
+    Host,
+    Remote,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct MachineConfiguration {
+    pub(crate) name: Option<String>,
+    pub(crate) role: Role,
+    pub(crate) host: Option<String>,
+    pub(crate) peers: Vec<String>,
+    pub(crate) browser_application: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct AssetConfiguration {
+    pub(crate) data_directory: Option<PathBuf>,
+    pub(crate) renderer_root: Option<PathBuf>,
+    pub(crate) seat_page: Option<PathBuf>,
+    pub(crate) wake_page: Option<PathBuf>,
+    pub(crate) character_voices: Option<PathBuf>,
+    pub(crate) servant_characters: Option<PathBuf>,
+    pub(crate) servant_roster: Option<PathBuf>,
+    pub(crate) turn_model: Option<PathBuf>,
+    pub(crate) voice_activity_model: Option<PathBuf>,
+    pub(crate) speaker_model: Option<PathBuf>,
+    pub(crate) voice_directory: Option<PathBuf>,
+    pub(crate) ordinary_words: Vec<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct VoiceConfiguration {
+    pub(crate) cloud_voice: String,
+    pub(crate) cloud_language: String,
+    pub(crate) local_voice: String,
+    pub(crate) audio_monitor: Option<String>,
+}
+
+impl Default for VoiceConfiguration {
+    fn default() -> Self {
+        Self {
+            cloud_voice: String::new(),
+            cloud_language: "pt-br".to_owned(),
+            local_voice: "pt_BR-faber-medium".to_owned(),
+            audio_monitor: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct PortConfiguration {
+    pub(crate) websocket: u16,
+    pub(crate) http: u16,
+    pub(crate) renderer: u16,
+}
+
+impl Default for PortConfiguration {
+    fn default() -> Self {
+        Self {
+            websocket: 8765,
+            http: 8766,
+            renderer: 3000,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct CameraConfiguration {
+    pub(crate) device: PathBuf,
+}
+
+impl Default for CameraConfiguration {
+    fn default() -> Self {
+        Self {
+            device: PathBuf::from("/dev/video10"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DiscordConfiguration {
+    pub(crate) bot_token_file: PathBuf,
+    pub(crate) listener_user_id: String,
+}

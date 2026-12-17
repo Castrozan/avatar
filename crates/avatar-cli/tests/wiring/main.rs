@@ -44,6 +44,13 @@ impl Machine {
         Ok(())
     }
 
+    pub(crate) fn configure(&self, configuration: &str) -> TestResult {
+        let directory = self.path(".config/avatar");
+        fs::create_dir_all(&directory)?;
+        fs::write(directory.join("config.json"), configuration)?;
+        Ok(())
+    }
+
     pub(crate) fn path(&self, relative: &str) -> std::path::PathBuf {
         self.home.path().join(relative)
     }
@@ -90,4 +97,16 @@ impl Machine {
 
 pub(crate) fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+#[test]
+fn the_binary_runs_with_the_configuration_found_under_home() -> TestResult {
+    let machine = Machine::with_tools(&[])?;
+    machine.configure(r#"{"machine": {"role": "remote", "host": "chise"}}"#)?;
+    let output = machine.run(&["config"])?;
+    let printed: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+    assert_eq!(printed["machine"]["role"], "remote");
+    assert_eq!(printed["machine"]["host"], "chise");
+    assert_eq!(printed["ports"]["websocket"], 8765);
+    Ok(())
 }
