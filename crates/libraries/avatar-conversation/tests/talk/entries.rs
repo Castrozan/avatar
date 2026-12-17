@@ -1,5 +1,4 @@
 use avatar_conversation::talk::state::seat::{parse_seat, seat_microphone_ready};
-use avatar_conversation::talk::surfaces::desktop;
 use avatar_conversation::talk::surfaces::discord;
 use avatar_conversation::talk::surfaces::seat_preparation::prepare;
 use avatar_conversation::talk::surfaces::window::reveal_window;
@@ -50,8 +49,6 @@ fn seat_entry(entry: &str, world: &mut World, scenario: &Value) -> Entry {
 pub(super) fn direct_entry(entry: &str, world: &mut World, scenario: &Value) -> Entry {
     match entry {
         "reveal_window" => reveal_window(world).map(|()| Value::Null),
-        "desktop_show" => desktop::show(world).map(|()| Value::Null),
-        "desktop_hide" => desktop::hide(world).map(|()| Value::Null),
         entry if entry.starts_with("discord") => discord_entry(entry, world),
         entry => seat_entry(entry, world, scenario),
     }

@@ -27,8 +27,7 @@ fn silence_and_leave(boundary: &mut impl Boundaries, seat: Seat) -> Result<(), T
 pub fn close_conversation(boundary: &mut impl Boundaries) -> Result<(), TalkFailure> {
     let seat = current_seat(boundary)?;
     silence_and_leave(boundary, seat)?;
-    let stop = ["systemctl", "--user", "stop", CONVERSATION_TARGET];
-    run_checked(boundary, &stop, Some(COMMAND_TIMEOUT_SECONDS))?;
+    boundary.stop(CONVERSATION_TARGET)?;
     boundary.erase_session_records()?;
     stop_the_avatar(boundary)?;
     boundary.print_out(&format!("{}\n", closed_line()));

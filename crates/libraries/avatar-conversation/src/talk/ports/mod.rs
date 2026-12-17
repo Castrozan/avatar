@@ -14,7 +14,7 @@ pub use files::Files;
 pub use floor::{AgentPane, Floor, RoomClaim, RoomClaims};
 pub use listener::{ListenerSession, ListeningRequest};
 pub use process::{Invocation, ProcessFailure, ProcessOutput, Subprocess};
-pub use system::{Clock, Console, Environment};
+pub use system::{Clock, Console, Desktop, Environment};
 pub use units::{Readiness, Units};
 
 pub trait Boundaries:
@@ -24,6 +24,7 @@ pub trait Boundaries:
     + Environment
     + Files
     + Units
+    + Desktop
     + ListenerSession
     + Floor
     + ActivityLog
@@ -40,6 +41,7 @@ impl<Candidate> Boundaries for Candidate where
         + Environment
         + Files
         + Units
+        + Desktop
         + ListenerSession
         + Floor
         + ActivityLog

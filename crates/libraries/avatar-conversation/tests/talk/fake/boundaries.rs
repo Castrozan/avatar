@@ -1,7 +1,6 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    ActivityLog, AgentPane, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness,
-    Units,
+    ActivityLog, AgentPane, ConsumerLock, Desktop, Floor, ListenerSession, ListeningRequest,
 };
 use avatar_floor::addressee::Addressee;
 use avatar_listening::conversation_state::ListenerPurpose;
@@ -19,10 +18,6 @@ fn purpose_name(purpose: ListenerPurpose) -> &'static str {
     }
 }
 
-fn check_names(checks: &[Readiness]) -> Vec<&'static str> {
-    checks.iter().map(|check| check.name()).collect()
-}
-
 fn acquire_consumer(world: &mut World, member: &str) -> Result<(), TalkFailure> {
     let busy = world.scenario_field("consumer_busy") == &Value::Bool(true);
     if !busy {
@@ -30,34 +25,6 @@ fn acquire_consumer(world: &mut World, member: &str) -> Result<(), TalkFailure> 
     }
     busy.then(|| TalkFailure::new(BUSY_MESSAGE))
         .map_or(Ok(()), Err)
-}
-
-impl Units for World {
-    fn unit_active(&mut self, unit: &str) -> bool {
-        let series = self.scenario_field("units")[unit].clone();
-        self.timeline(&series, &Value::Bool(false)) == Value::Bool(true)
-    }
-
-    fn bring_up(&mut self, target: &str, checks: &[Readiness]) -> Result<(), TalkFailure> {
-        self.stamp(json!({"call": "bring_up", "target": target, "checks": check_names(checks)}));
-        self.scripted("calls", "bring_up").map(|_| ())
-    }
-
-    fn wait_until_ready(
-        &mut self,
-        units: &[&str],
-        checks: &[Readiness],
-    ) -> Result<(), TalkFailure> {
-        self.stamp(
-            json!({"call": "wait_until_ready", "units": units, "checks": check_names(checks)}),
-        );
-        self.scripted("calls", "wait_until_ready").map(|_| ())
-    }
-
-    fn remote_seat_listening(&mut self) -> bool {
-        let series = self.scenario_field("remote_seat_listening").clone();
-        self.timeline(&series, &Value::Bool(false)) == Value::Bool(true)
-    }
 }
 
 impl ListenerSession for World {
@@ -110,5 +77,17 @@ impl ConsumerLock for World {
 
     fn release(&mut self) {
         self.stamp(json!({"call": "consumer", "event": "release"}));
+    }
+}
+
+impl Desktop for World {
+    fn present_avatar_window(&mut self) -> Result<(), TalkFailure> {
+        self.stamp(json!({"call": "present_avatar_window"}));
+        self.scripted("calls", "present_avatar_window").map(|_| ())
+    }
+
+    fn hide_avatar_window(&mut self) -> Result<(), TalkFailure> {
+        self.stamp(json!({"call": "hide_avatar_window"}));
+        self.scripted("calls", "hide_avatar_window").map(|_| ())
     }
 }

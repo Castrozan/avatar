@@ -1,7 +1,7 @@
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    ActivityLog, Channel, ConsumerLock, Floor, Invocation, ListenerSession, ListeningRequest,
-    ProcessFailure, ProcessOutput, Readiness, RoomClaim, RoomClaims, Subprocess, Units,
+    ActivityLog, Channel, ConsumerLock, Desktop, Floor, Invocation, ListenerSession,
+    ListeningRequest, ProcessFailure, ProcessOutput, RoomClaim, RoomClaims, Subprocess,
 };
 use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::AddressedTo;
@@ -26,25 +26,13 @@ impl Subprocess for Fake {
     }
 }
 
-impl Units for Fake {
-    fn unit_active(&mut self, unit: &str) -> bool {
-        self.active.contains(unit)
-    }
-
-    fn bring_up(&mut self, _target: &str, _checks: &[Readiness]) -> Result<(), TalkFailure> {
+impl Desktop for Fake {
+    fn present_avatar_window(&mut self) -> Result<(), TalkFailure> {
         Ok(())
     }
 
-    fn wait_until_ready(
-        &mut self,
-        _units: &[&str],
-        _checks: &[Readiness],
-    ) -> Result<(), TalkFailure> {
+    fn hide_avatar_window(&mut self) -> Result<(), TalkFailure> {
         Ok(())
-    }
-
-    fn remote_seat_listening(&mut self) -> bool {
-        false
     }
 }
 

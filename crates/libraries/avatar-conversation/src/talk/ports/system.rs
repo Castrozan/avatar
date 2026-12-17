@@ -1,3 +1,5 @@
+use crate::talk::TalkFailure;
+
 pub trait Clock {
     fn monotonic(&self) -> f64;
     fn wall(&self) -> f64;
@@ -12,4 +14,9 @@ pub trait Console {
 pub trait Environment {
     fn variable(&self, name: &str) -> Option<String>;
     fn hostname(&self) -> String;
+}
+
+pub trait Desktop {
+    fn present_avatar_window(&mut self) -> Result<(), TalkFailure>;
+    fn hide_avatar_window(&mut self) -> Result<(), TalkFailure>;
 }

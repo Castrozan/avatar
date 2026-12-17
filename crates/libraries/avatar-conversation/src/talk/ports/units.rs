@@ -26,4 +26,6 @@ pub trait Units {
     fn wait_until_ready(&mut self, units: &[&str], checks: &[Readiness])
     -> Result<(), TalkFailure>;
     fn remote_seat_listening(&mut self) -> bool;
+    fn start(&mut self, unit: &str) -> Result<(), TalkFailure>;
+    fn stop(&mut self, unit: &str) -> Result<(), TalkFailure>;
 }

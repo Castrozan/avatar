@@ -1,8 +1,7 @@
+use avatar_conversation::talk::TalkFailure;
+use avatar_conversation::talk::ports::exec::run_checked;
+use avatar_conversation::talk::ports::{Clock, Subprocess};
 use serde_json::Value;
-
-use crate::talk::failure::TalkFailure;
-use crate::talk::ports::exec::run_checked;
-use crate::talk::ports::{Clock, Subprocess};
 
 const WINDOW_CLASS: &str = "avatar-browser";
 const CONTROLS_TITLE: &str = "localhost_/controls.html";
@@ -74,7 +73,7 @@ fn move_to_workspace(process: &mut impl Subprocess, destination: &str) -> Result
     dispatch(process, ["movetoworkspacesilent", destination])
 }
 
-pub fn show(boundary: &mut (impl Subprocess + Clock)) -> Result<(), TalkFailure> {
+pub fn present_avatar_window(boundary: &mut (impl Subprocess + Clock)) -> Result<(), TalkFailure> {
     let window = wait_for_avatar_window(boundary)?;
     let target = format!("address:{}", scalar_text(&window["address"]));
     let workspace = focused_workspace(boundary)?;
@@ -85,7 +84,7 @@ pub fn show(boundary: &mut (impl Subprocess + Clock)) -> Result<(), TalkFailure>
     Ok(())
 }
 
-pub fn hide(process: &mut impl Subprocess) -> Result<(), TalkFailure> {
+pub fn hide_avatar_window(process: &mut impl Subprocess) -> Result<(), TalkFailure> {
     let Some(window) = avatar_window(process)? else {
         return Ok(());
     };

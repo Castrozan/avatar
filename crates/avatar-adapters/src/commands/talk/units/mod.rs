@@ -4,6 +4,7 @@ use avatar_conversation::talk::ports::{Readiness, Units};
 use avatar_listening::user_units::{Clock, UnitStatus, unit_active};
 
 use bring_up::bring_up;
+use switching::switch;
 use waiting::wait_for_units;
 
 use super::health::HealthProbe;
@@ -12,6 +13,7 @@ use crate::clock::monotonic_seconds;
 
 mod bring_up;
 mod readiness;
+mod switching;
 mod waiting;
 
 #[derive(Clone, Copy, Debug)]
@@ -87,5 +89,13 @@ impl Units for SystemdUnits {
 
     fn remote_seat_listening(&mut self) -> bool {
         self.health.remote_seat_listening()
+    }
+
+    fn start(&mut self, unit: &str) -> Result<(), TalkFailure> {
+        switch(self, "start", unit)
+    }
+
+    fn stop(&mut self, unit: &str) -> Result<(), TalkFailure> {
+        switch(self, "stop", unit)
     }
 }

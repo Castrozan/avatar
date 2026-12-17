@@ -1,6 +1,7 @@
+use avatar_adapters::commands::{hide_avatar_window, present_avatar_window};
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{
-    AgentPane, Channel, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness,
+    AgentPane, Channel, ConsumerLock, Desktop, Floor, ListenerSession, ListeningRequest, Readiness,
     RoomClaim, RoomClaims, Units,
 };
 use avatar_floor::addressee::Addressee;
@@ -28,6 +29,24 @@ impl<Booted: Units, Listening> Units for TalkBoundaries<Booted, Listening> {
 
     fn remote_seat_listening(&mut self) -> bool {
         self.units.remote_seat_listening()
+    }
+
+    fn start(&mut self, unit: &str) -> Result<(), TalkFailure> {
+        self.units.start(unit)
+    }
+
+    fn stop(&mut self, unit: &str) -> Result<(), TalkFailure> {
+        self.units.stop(unit)
+    }
+}
+
+impl<Booted, Listening> Desktop for TalkBoundaries<Booted, Listening> {
+    fn present_avatar_window(&mut self) -> Result<(), TalkFailure> {
+        present_avatar_window(self)
+    }
+
+    fn hide_avatar_window(&mut self) -> Result<(), TalkFailure> {
+        hide_avatar_window(self)
     }
 }
 

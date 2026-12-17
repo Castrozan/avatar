@@ -6,6 +6,7 @@ mod host;
 mod live;
 mod services;
 mod turns;
+mod units;
 
 use std::error::Error;
 use std::path::Path;

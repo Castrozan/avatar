@@ -39,4 +39,12 @@ impl Units for LaunchdTalkUnits {
     fn remote_seat_listening(&mut self) -> bool {
         false
     }
+
+    fn start(&mut self, _unit: &str) -> Result<(), TalkFailure> {
+        Err(TalkFailure::new(NOT_ON_A_MAC))
+    }
+
+    fn stop(&mut self, _unit: &str) -> Result<(), TalkFailure> {
+        Err(TalkFailure::new(NOT_ON_A_MAC))
+    }
 }

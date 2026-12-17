@@ -86,7 +86,7 @@ Python or torch.
 The renderer presents its canvas only while an agent shows the window: a presented canvas in a hidden window intermittently
 stalled the camera near one frame per second, while a hidden canvas held 60.
 
-The window code is the Hyprland boundary in `crates/libraries/avatar-conversation/src/talk/surfaces/desktop.rs`; the rest of the conversation
+The window code is the Hyprland boundary in `crates/avatar-adapters/src/commands/talk/hyprland_desktop.rs`; the rest of the conversation
 depends only on the shared services. It addresses the first Hyprland instance by index, because a command forwarded
 over ssh carries no `HYPRLAND_INSTANCE_SIGNATURE`. This module is NixOS only because its audio graph is PipeWire.
 
