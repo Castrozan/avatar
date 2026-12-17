@@ -83,3 +83,7 @@ def play(file, sink):
     completed = run(["paplay", f"--device={sink}", str(file)], timeout=60)
     if completed.returncode != 0:
         raise CheckFailure(f"paplay {sink}: {completed.stderr.strip()}")
+
+
+def start_playing(file, sink):
+    return subprocess.Popen(["paplay", f"--device={sink}", str(file)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

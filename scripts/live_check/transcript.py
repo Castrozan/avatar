@@ -132,6 +132,14 @@ def check_meeting_stop(meeting):
     return report("meeting_stopped", code == 0 and exited, {"stop_exit_code": code, "start_process_ended": exited})
 
 
+def check_meeting_listed(meeting):
+    listed = run(["avatar", "meeting", "list"], timeout=60)
+    entries = [parse_event(line) for line in listed.stdout.splitlines() if line.strip()]
+    entry = next((entry for entry in entries if entry.get("id") == meeting.identifier()), None)
+    application = entry.get("application") if entry else None
+    report("meeting_listed_with_application", listed.returncode == 0 and isinstance(application, str) and bool(application), {"entry": entry})
+
+
 def check_meeting_start(meeting):
     started = meeting.started.wait(60)
     first = meeting.events[0] if meeting.events else None

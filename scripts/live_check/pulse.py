@@ -12,6 +12,7 @@ MICROPHONE_PIPE = "live_check_microphone_pipe"
 MICROPHONE = "live_check_microphone"
 GUEST_SINK = "live_check_guest"
 CHROME_INPUT = "Google Chrome input"
+CHROME_OUTPUT = "Google Chrome"
 
 
 def pactl(*arguments):
@@ -58,15 +59,46 @@ def wake_capture_on(source, timeout):
     return wait_for(settled, timeout, interval=1.0)
 
 
-def chrome_inputs():
-    return {output["index"] for output in pactl_list("source-outputs") if output["properties"].get("application.name") == CHROME_INPUT}
+def parent_process(process_identifier):
+    try:
+        return int(Path(f"/proc/{process_identifier}/stat").read_text().rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
 
 
-def route_new_chrome_inputs_to_guest(known):
-    fresh = chrome_inputs() - known
+def browser_streams(kind, application, browser_process):
+    return {
+        entry["index"]
+        for entry in pactl_list(kind)
+        if entry["properties"].get("application.name") == application and parent_process(entry["properties"].get("application.process.id")) == browser_process
+    }
+
+
+def chrome_inputs(browser_process):
+    return browser_streams("source-outputs", CHROME_INPUT, browser_process)
+
+
+def route_new_chrome_inputs_to_guest(browser_process, known):
+    fresh = chrome_inputs(browser_process) - known
     for index in fresh:
         pactl("move-source-output", str(index), f"{GUEST_SINK}.monitor")
     return fresh
+
+
+def chrome_outputs(browser_process):
+    return browser_streams("sink-inputs", CHROME_OUTPUT, browser_process)
+
+
+def route_new_chrome_outputs_off_call(browser_process, known):
+    fresh = chrome_outputs(browser_process) - known
+    for index in fresh:
+        pactl("move-sink-input", str(index), GUEST_SINK)
+    return fresh
+
+
+def chrome_outputs_on_call(browser_process):
+    devices = stream_devices("sink-inputs", "sinks", "sink")
+    return {index for index in chrome_outputs(browser_process) if devices.get(index) == CALL_SINK}
 
 
 def persist_rig(original, modules):

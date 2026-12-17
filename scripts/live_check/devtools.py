@@ -133,6 +133,9 @@ class Page:
         self.devtools.call("Target.detachFromTarget", {"sessionId": self.session})
         self.session = None
 
+    def activate(self):
+        self.devtools.call("Target.activateTarget", {"targetId": self.target_id})
+
     def call(self, method, parameters=None):
         return self.devtools.call(method, parameters, self.session)
 
