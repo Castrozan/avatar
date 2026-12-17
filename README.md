@@ -93,6 +93,7 @@ the `services.avatar` options.
 | `programs` | `search_path`, a list of directories; the binary re-executes itself once with `PATH` set to them followed by the inherited `PATH`, so it and everything it spawns find the tools it calls |
 | `ports` | `websocket` (8765), `http` (8766), `renderer` (3000) |
 | `camera` | `device` (`/dev/video10`) |
+| `meeting` | `browser_directory`, the user-data directory of the Chrome that holds the call; unset, `avatar meeting start` uses the Chrome default of the system |
 | `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |
 
 ```json

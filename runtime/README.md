@@ -162,8 +162,13 @@ by its words, or else the latest name shown before it. Lines from the user's mic
 call's mute state: `avatar` for dictation while muted, `call` for speech to the room. Each time the shared screen settles
 on new content the picture is saved under `$XDG_STATE_HOME/avatar/captures/<meeting id>/` with its presenter.
 
-The call page is read from the first Google Meet tab of the user's Chrome, which needs remote debugging enabled at
-`chrome://inspect/#remote-debugging` and asks the user once to allow the connection; captions must be on in the call.
+The call page is read from the first Google Meet tab in the default browser context of the user's Chrome (a Meet tab in
+another context, such as a private window, is used only when no default one is open), which needs remote debugging
+enabled at `chrome://inspect/#remote-debugging` and asks the user once to allow the connection; captions must be on in
+the call. Chrome is found through the `DevToolsActivePort` file in its user-data directory, taken from
+`AVATAR_MEETING_BROWSER_DIRECTORY`, else `meeting.browser_directory` in the configuration (Nix option
+`services.avatar.meeting.browserDirectory`), else `~/.config/google-chrome` on Linux and
+`~/Library/Application Support/Google/Chrome` on macOS.
 Without the page the meeting is still recorded, and says so in a `page_unavailable` event. Each meeting application has
 one adapter under `crates/avatar-cli/src/start/meeting/pages`, which is the only place that knows its page.
 

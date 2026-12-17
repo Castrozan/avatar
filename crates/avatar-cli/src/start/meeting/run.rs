@@ -7,18 +7,23 @@ use avatar_seat::meetings::recording::ports::{CallRoom, Ports};
 use avatar_seat::meetings::recording::recorder::{Settings, record_meeting};
 use serde_json::json;
 
-use super::chrome::ChromeMeetingPage;
+use super::chrome::{ChromeMeetingPage, browser_directory};
 use super::claim::{claim, stop_the_holder};
 use super::events::StandardEvents;
 use super::list::print_meetings;
 use super::pace::SystemPace;
 use super::shelf::DirectoryShelf;
 use super::{MeetingAction, MeetingStart};
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 
-pub(super) fn carry_out(action: &MeetingAction, room: &mut dyn CallRoom) -> ExitCode {
+pub(super) fn carry_out(
+    action: &MeetingAction,
+    configuration: &Configuration,
+    room: &mut dyn CallRoom,
+) -> ExitCode {
     let outcome = match action {
-        MeetingAction::Start(start) => record(start, room),
+        MeetingAction::Start(start) => record(start, configuration, room),
         MeetingAction::Stop => stop(),
         MeetingAction::List(list) => print_meetings(list.limit),
     };
@@ -40,12 +45,17 @@ fn stop() -> Result<(), String> {
     Ok(())
 }
 
-fn record(start: &MeetingStart, room: &mut dyn CallRoom) -> Result<(), String> {
+fn record(
+    start: &MeetingStart,
+    configuration: &Configuration,
+    room: &mut dyn CallRoom,
+) -> Result<(), String> {
     let _claim = claim(&session_directory())?;
     let archive = open_archive(&default_path())?;
     let signals = SystemPace::stopping_on_signals();
     let mut pace = signals.map_err(|failure| failure.to_string())?;
-    let connected = ChromeMeetingPage::connect(&mut pace);
+    let directory = browser_directory(configuration.meeting.browser_directory.as_deref());
+    let connected = ChromeMeetingPage::connect(&mut pace, directory);
     let mut call_page = connected.map_err(|failure| failure.to_string())?;
     record_into(start, (room, &archive), (&mut call_page, &mut pace))
 }

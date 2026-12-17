@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use sections::{
     AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
-    PortConfiguration, ProgramConfiguration, VoiceConfiguration,
+    MeetingConfiguration, PortConfiguration, ProgramConfiguration, VoiceConfiguration,
 };
 
 pub(crate) use sections::Role;
@@ -22,6 +22,7 @@ pub(crate) struct Configuration {
     pub(crate) voice: VoiceConfiguration,
     pub(crate) ports: PortConfiguration,
     pub(crate) camera: CameraConfiguration,
+    pub(crate) meeting: MeetingConfiguration,
     pub(crate) discord: Option<DiscordConfiguration>,
     pub(crate) programs: ProgramConfiguration,
 }

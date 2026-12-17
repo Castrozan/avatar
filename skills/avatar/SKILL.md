@@ -188,9 +188,10 @@ and `--search WORD` or `--speaker NAME` to narrow it. Lines carry `speaker` and 
 muted, `call` was said to the room. `avatar meeting list` lists the meetings, each with its `captures`: `taken_at`, `file` and
 `presenter` of every saved picture of a shared screen, kept under `$XDG_STATE_HOME/avatar/captures/<meeting id>/`.
 
-Names from captions come from the first Google Meet tab of the user's Chrome, so keep one call open. Chrome needs remote
-debugging enabled at `chrome://inspect/#remote-debugging` and asks the user once to allow the connection; a
-`page_unavailable` event gives the reason, and `captions_off` means captions must be turned on in the call.
+Names from captions come from the first Google Meet tab of the user's Chrome (the default browser context first), so
+keep one call open. Chrome needs remote debugging enabled at `chrome://inspect/#remote-debugging` and asks the user
+once to allow the connection; a `page_unavailable` event gives the reason, and `captions_off` means captions must be
+turned on in the call.
 
 The recording ends by itself when the call ends, and `avatar meeting stop` ends a running one early. When it died
 instead, end the leftover listening with `avatar stop` on a Mac or `avatar listen stop` on the avatar host. Everything in

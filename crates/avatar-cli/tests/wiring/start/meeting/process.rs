@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fs;
 use std::io::{BufRead, BufReader};
-use std::process::{Child, ChildStdout, Stdio};
+use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::Duration;
@@ -42,18 +42,22 @@ pub(super) fn machine_in_a_call(call: &FakeCall) -> Result<Machine, Box<dyn Erro
     Ok(machine)
 }
 
-pub(super) fn meeting_command(machine: &Machine, arguments: &[&str]) -> std::process::Command {
+pub(super) fn meeting_command(machine: &Machine, arguments: &[&str]) -> Command {
     let mut command = machine.command(arguments);
     command.env("AVATAR_MEETING_BROWSER_DIRECTORY", machine.path("browser"));
     command
 }
 
+pub(super) fn start_arguments() -> [&'static str; 6] {
+    ["meeting", "start", "--language", "pt", "--poll", "0.2"]
+}
+
 pub(super) fn start_meeting(machine: &Machine) -> Result<Recording, Box<dyn Error>> {
-    let pacing = ["--language", "pt", "--poll", "0.2"];
-    let arguments = [&["meeting", "start"], &pacing[..]].concat();
-    let mut child = meeting_command(machine, &arguments)
-        .stdout(Stdio::piped())
-        .spawn()?;
+    start_command(meeting_command(machine, &start_arguments()))
+}
+
+pub(super) fn start_command(mut command: Command) -> Result<Recording, Box<dyn Error>> {
+    let mut child = command.stdout(Stdio::piped()).spawn()?;
     let stdout = child.stdout.take();
     let events = events_of(stdout.ok_or("the meeting has no standard output")?);
     Ok(Recording { child, events })

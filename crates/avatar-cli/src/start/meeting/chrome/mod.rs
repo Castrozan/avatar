@@ -1,7 +1,9 @@
 mod connection;
+mod directory;
 
 use std::io;
 use std::mem;
+use std::path::PathBuf;
 
 use avatar_seat::meetings::recording::observation::PageObservation;
 use avatar_seat::meetings::recording::ports::{MeetingPage, Pace};
@@ -12,6 +14,7 @@ use tokio::runtime::Runtime;
 
 use super::pages::PageRequest;
 use connection::{Connection, attach_to_a_meeting, open_browser};
+pub(super) use directory::browser_directory;
 
 const CONNECT_SLICE_SECONDS: f64 = 0.1;
 const STOPPED_FIRST: &str = "stopped before Chrome allowed the connection";
@@ -22,9 +25,9 @@ pub(super) struct ChromeMeetingPage {
 }
 
 impl ChromeMeetingPage {
-    pub(super) fn connect(pace: &mut dyn Pace) -> io::Result<Self> {
+    pub(super) fn connect(pace: &mut dyn Pace, directory: PathBuf) -> io::Result<Self> {
         let runtime = browser_runtime()?;
-        let connection = opened(&runtime, pace)?;
+        let connection = opened(&runtime, pace, directory)?;
         let mut call_page = Self {
             runtime,
             connection,
@@ -71,8 +74,8 @@ impl MeetingPage for ChromeMeetingPage {
     }
 }
 
-fn opened(runtime: &Runtime, pace: &mut dyn Pace) -> io::Result<Connection> {
-    let opening = runtime.spawn(open_browser());
+fn opened(runtime: &Runtime, pace: &mut dyn Pace, directory: PathBuf) -> io::Result<Connection> {
+    let opening = runtime.spawn(open_browser(directory));
     while !opening.is_finished() && pace.wait(CONNECT_SLICE_SECONDS) {}
     if opening.is_finished() {
         return Ok(runtime.block_on(opening)?);

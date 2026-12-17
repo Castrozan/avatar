@@ -2,7 +2,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{BrowserError, DevToolsSession, PageTarget, select_page_target};
+use super::evaluation::evaluation_value;
+use super::{BrowserError, DevToolsSession, PageTarget, select_default_context_page};
 
 pub struct PageReader<Session> {
     session: Session,
@@ -61,7 +62,23 @@ async fn find_page(
         .send_and_await_result("Target.getTargets", json!({}), timeout)
         .await?;
     let targets = page_targets(&listed);
-    Ok(select_page_target(&targets, url_fragment).map(|target| target.id.clone()))
+    let other_contexts = other_browser_contexts(session, timeout).await?;
+    let chosen = select_default_context_page(&targets, url_fragment, &other_contexts);
+    Ok(chosen.map(|target| target.id.clone()))
+}
+
+async fn other_browser_contexts(
+    session: &impl DevToolsSession,
+    timeout: Duration,
+) -> Result<Vec<String>, BrowserError> {
+    let listed = session
+        .send_and_await_result("Target.getBrowserContexts", json!({}), timeout)
+        .await?;
+    let contexts = listed["browserContextIds"].as_array().into_iter().flatten();
+    Ok(contexts
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect())
 }
 
 async fn attach_to(
@@ -87,26 +104,10 @@ fn page_target(info: &Value) -> PageTarget {
         target_type: text_field(info, "type"),
         url: info["url"].as_str().map(str::to_owned),
         web_socket_debugger_url: None,
+        browser_context_id: info["browserContextId"].as_str().map(str::to_owned),
     }
 }
 
 fn text_field(value: &Value, field: &str) -> String {
     value[field].as_str().unwrap_or_default().to_owned()
-}
-
-fn evaluation_value(answer: &Value) -> Result<Value, BrowserError> {
-    match answer.get("exceptionDetails") {
-        Some(details) => Err(BrowserError::Protocol {
-            message: exception_message(details),
-        }),
-        None => Ok(answer["result"]["value"].clone()),
-    }
-}
-
-fn exception_message(details: &Value) -> String {
-    details["exception"]["description"]
-        .as_str()
-        .or_else(|| details["text"].as_str())
-        .unwrap_or("page script failed")
-        .to_owned()
 }

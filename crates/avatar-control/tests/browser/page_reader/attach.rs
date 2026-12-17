@@ -7,11 +7,11 @@ use serde_json::{Value, json};
 use super::super::cdp::{Script, serve_cdp};
 use super::super::support::{Recorded, TestResult, message_id, result_reply, sent};
 
-type Attached = Result<PageReader<WebSocketDevToolsSession>, WebSocketDevToolsSession>;
+pub(super) type Attached = Result<PageReader<WebSocketDevToolsSession>, WebSocketDevToolsSession>;
 
 const GENEROUS: Duration = Duration::from_secs(5);
 
-async fn attach_with(script: Script) -> Result<(Attached, Recorded), Box<dyn Error>> {
+pub(super) async fn attach_with(script: Script) -> Result<(Attached, Recorded), Box<dyn Error>> {
     let server = serve_cdp(script).await?;
     let url = format!("ws://127.0.0.1:{}/devtools/page/1", server.port);
     let session = WebSocketDevToolsSession::connect(&url).await?;
@@ -39,6 +39,7 @@ fn evaluation(message: &Value) -> Value {
 fn answer_meeting(message: &Value) -> Vec<String> {
     let result = match message["method"].as_str() {
         Some("Target.getTargets") => targets(),
+        Some("Target.getBrowserContexts") => json!({"browserContextIds": []}),
         Some("Target.attachToTarget") => json!({"sessionId": "page-session"}),
         _ => evaluation(message),
     };
@@ -53,7 +54,7 @@ async fn attaches_to_the_matching_page_and_evaluates_on_its_session() -> TestRes
     let frames = sent(&recorded);
     let expected = json!({"expression": "speaker()", "returnByValue": true, "awaitPromise": true});
     assert_eq!(
-        (&frames[2]["sessionId"], &frames[2]["params"]),
+        (&frames[3]["sessionId"], &frames[3]["params"]),
         (&json!("page-session"), &expected)
     );
     Ok(())
@@ -66,7 +67,7 @@ async fn browser_requests_attach_flat_to_the_first_matching_page() -> TestResult
     let frames = sent(&recorded);
     let attach = json!({"targetId": "meeting", "flatten": true});
     assert_eq!(
-        (frames[0].get("sessionId"), &frames[1]["params"]),
+        (frames[0].get("sessionId"), &frames[2]["params"]),
         (None, &attach)
     );
     Ok(())
@@ -95,6 +96,6 @@ fn answer_without_meeting(message: &Value) -> Vec<String> {
 async fn without_a_matching_page_the_session_is_handed_back() -> TestResult {
     let (attached, recorded) = attach_with(answer_without_meeting).await?;
     assert!(attached.is_err());
-    assert_eq!(sent(&recorded).len(), 1);
+    assert_eq!(sent(&recorded).len(), 2);
     Ok(())
 }

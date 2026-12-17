@@ -1,5 +1,6 @@
 mod browser;
 mod control;
+mod directories;
 mod listing;
 mod process;
 mod recorded;

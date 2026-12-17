@@ -87,3 +87,16 @@ fn the_rendered_configuration_reads_back_unchanged() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn the_meeting_browser_directory_is_unset_until_the_file_names_it() -> TestResult {
+    assert_eq!(Configuration::default().meeting.browser_directory, None);
+    let named = Configuration::parse(
+        r#"{"meeting": {"browser_directory": "/home/user/.config/chrome-global"}}"#,
+    )?;
+    assert_eq!(
+        named.meeting.browser_directory.as_deref(),
+        Some(Path::new("/home/user/.config/chrome-global"))
+    );
+    Ok(())
+}

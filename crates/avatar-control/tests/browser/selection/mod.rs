@@ -1,3 +1,4 @@
+mod default_context;
 mod fragments;
 
 use avatar_control::browser::{PageTarget, select_page_target};

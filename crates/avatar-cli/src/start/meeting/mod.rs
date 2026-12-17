@@ -52,8 +52,8 @@ struct MeetingList {
     limit: usize,
 }
 
-pub(crate) fn run(options: &MeetingOptions) -> ExitCode {
-    run::carry_out(&options.action, &mut ListenProgramRoom)
+pub(crate) fn run(options: &MeetingOptions, configuration: &Configuration) -> ExitCode {
+    run::carry_out(&options.action, configuration, &mut ListenProgramRoom)
 }
 
 pub(crate) fn run_on_mac(
@@ -61,5 +61,5 @@ pub(crate) fn run_on_mac(
     configuration: &Configuration,
 ) -> io::Result<ExitCode> {
     let mut room = MacCallRoom::new(crate::mac::room(configuration)?);
-    Ok(run::carry_out(&options.action, &mut room))
+    Ok(run::carry_out(&options.action, configuration, &mut room))
 }

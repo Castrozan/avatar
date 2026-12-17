@@ -63,6 +63,9 @@ in
 // lib.optionalAttrs isHost {
   camera.device = "/dev/video10";
 }
+// lib.optionalAttrs (avatar.meeting.browserDirectory != null) {
+  meeting.browser_directory = avatar.meeting.browserDirectory;
+}
 // lib.optionalAttrs (isHost && avatar.discordVoice.enable) {
   discord = {
     bot_token_file = avatar.discordVoice.botTokenFile;

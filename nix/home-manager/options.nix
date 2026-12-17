@@ -99,6 +99,14 @@ in
       };
     };
 
+    meeting = {
+      browserDirectory = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        description = "Absolute path of the user-data directory of the Chrome that holds the call, the directory where its `DevToolsActivePort` file lives; `avatar meeting start` reads the call page through it. Unset, it uses the Chrome default of the operating system, and `AVATAR_MEETING_BROWSER_DIRECTORY` overrides both.";
+      };
+    };
+
     mac = {
       browserApplication = mkOption {
         type = types.str;

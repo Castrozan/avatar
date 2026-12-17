@@ -22,6 +22,14 @@ pub(super) fn target(id: &str, target_type: &str, url: Option<&str>) -> PageTarg
         target_type: target_type.to_owned(),
         url: url.map(str::to_owned),
         web_socket_debugger_url: None,
+        browser_context_id: None,
+    }
+}
+
+pub(super) fn page_in(id: &str, url: &str, context: &str) -> PageTarget {
+    PageTarget {
+        browser_context_id: Some(context.to_owned()),
+        ..target(id, "page", Some(url))
     }
 }
 

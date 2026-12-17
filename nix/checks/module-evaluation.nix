@@ -102,6 +102,11 @@ let
   discordBridgeOnARemote = withTheDiscordBridge // {
     hostName = "avatar-mac";
   };
+  withTheMeetingBrowser = {
+    hostName = "avatar-host";
+    meeting.browserDirectory = "/home/avatar/.config/chrome-global";
+  };
+  meetingBrowserConfiguration = configurationFor withTheMeetingBrowser;
   hostConfiguration = configurationFor { hostName = "avatar-host"; };
   remoteConfiguration = configurationFor { hostName = "avatar-mac"; };
   discordConfiguration = configurationFor withTheDiscordBridge;
@@ -250,6 +255,11 @@ let
             device = "/dev/video10";
           }
         && !(hostConfiguration ? discord);
+      "the meeting browser directory is written only when it is set" =
+        meetingBrowserConfiguration.meeting == {
+          browser_directory = "/home/avatar/.config/chrome-global";
+        }
+        && !(hostConfiguration ? meeting);
       "no launch agents on the host" = home.config.launchd.agents == { };
       "virtual camera module" = lib.elem "v4l2loopback" system.config.boot.kernelModules;
     };
@@ -332,7 +342,12 @@ let
       && lib.length hostConfiguration.assets.ordinary_words == 2;
     "every configuration key is a field of the avatar's schema" = lib.all (
       key: lib.hasInfix "pub(crate) ${key}:" schemaSource
-    ) (keysOf hostConfiguration ++ keysOf remoteConfiguration ++ keysOf discordConfiguration);
+    ) (
+      keysOf hostConfiguration
+      ++ keysOf remoteConfiguration
+      ++ keysOf discordConfiguration
+      ++ keysOf meetingBrowserConfiguration
+    );
     "the role refuses the wrong platform" = rejects "runs on" onTheWrongPlatform;
     "the Discord bridge is refused off the host" =
       rejects "Discord voice bridge" discordBridgeOnARemote;

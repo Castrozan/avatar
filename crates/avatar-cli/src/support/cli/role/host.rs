@@ -12,7 +12,7 @@ pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Re
         RoleCommand::Stop => Ok(stop::run()),
         RoleCommand::Controls => succeed(browser::open_controls()),
         RoleCommand::Listen(options) => Ok(start::listen::run(&options)),
-        RoleCommand::Meeting(options) => Ok(start::meeting::run(&options)),
+        RoleCommand::Meeting(options) => Ok(start::meeting::run(&options, configuration)),
         RoleCommand::Wake(options) => wake::run(&options, configuration),
         RoleCommand::Doctor(options) => doctor::run(&options, None),
     }
