@@ -340,14 +340,14 @@ let
     "both roles carry the same assets" =
       lib.attrNames hostConfiguration.assets == lib.attrNames remoteConfiguration.assets
       && lib.length hostConfiguration.assets.ordinary_words == 2;
-    "every configuration key is a field of the avatar's schema" = lib.all (
-      key: lib.hasInfix "pub(crate) ${key}:" schemaSource
-    ) (
-      keysOf hostConfiguration
-      ++ keysOf remoteConfiguration
-      ++ keysOf discordConfiguration
-      ++ keysOf meetingBrowserConfiguration
-    );
+    "every configuration key is a field of the avatar's schema" =
+      lib.all (key: lib.hasInfix "pub(crate) ${key}:" schemaSource)
+        (
+          keysOf hostConfiguration
+          ++ keysOf remoteConfiguration
+          ++ keysOf discordConfiguration
+          ++ keysOf meetingBrowserConfiguration
+        );
     "the role refuses the wrong platform" = rejects "runs on" onTheWrongPlatform;
     "the Discord bridge is refused off the host" =
       rejects "Discord voice bridge" discordBridgeOnARemote;
