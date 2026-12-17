@@ -3,8 +3,8 @@ use avatar_conversation::talk::ports::{
     AgentPane, Channel, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness,
     RoomClaim, RoomClaims, Units,
 };
+use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::AddressedTo;
-use avatar_listening::conversation_addressee::Addressee;
 
 use super::boundaries::TalkBoundaries;
 use crate::tools::hosts::claim_floor::claim_the_room;

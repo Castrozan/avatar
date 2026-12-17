@@ -1,4 +1,4 @@
-use avatar_listening::conversation_addressee::Addressee;
+use avatar_floor::addressee::Addressee;
 
 use crate::talk::TalkFailure;
 

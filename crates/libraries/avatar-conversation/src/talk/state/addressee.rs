@@ -1,30 +1,15 @@
-use avatar_listening::conversation_addressee::{self, Addressee};
-use serde_json::Value;
+use avatar_floor::addressee::{ADDRESSEE_FILE, Addressee, holder_other_than as other_holder};
 
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::Files;
-
-const ADDRESSEE_FILE: &str = "addressee.json";
 
 pub fn current(files: &mut impl Files) -> Result<Option<Addressee>, TalkFailure> {
     let Some(text) = files.read(ADDRESSEE_FILE) else {
         return Ok(None);
     };
-    let record: Value = serde_json::from_str(&text).map_err(|error| invalid(&error.to_string()))?;
-    addressee_of(&record).map(Some)
-}
-
-fn addressee_of(record: &Value) -> Result<Addressee, TalkFailure> {
-    let text = |key: &str| record.get(key)?.as_str().map(str::to_owned);
-    Ok(Addressee {
-        pane: text("pane").ok_or_else(|| invalid("pane"))?,
-        servant: text("servant").ok_or_else(|| invalid("servant"))?,
-        heard_through: record
-            .get("heard_through")
-            .and_then(Value::as_i64)
-            .ok_or_else(|| invalid("heard_through"))?,
-        host: text("host"),
-    })
+    serde_json::from_str(&text)
+        .map(Some)
+        .map_err(|error| invalid(&error.to_string()))
 }
 
 fn invalid(detail: &str) -> TalkFailure {
@@ -36,11 +21,11 @@ pub fn holder_other_than(
     pane: Option<&str>,
 ) -> Result<Option<Addressee>, TalkFailure> {
     let holder = current(files)?;
-    let other = conversation_addressee::holder_other_than(holder.as_ref(), pane);
+    let other = other_holder(holder.as_ref(), pane);
     Ok(other.cloned())
 }
 
 pub fn addresses(files: &mut impl Files, pane: Option<&str>) -> Result<bool, TalkFailure> {
     let holder = current(files)?;
-    Ok(conversation_addressee::addresses(holder.as_ref(), pane))
+    Ok(other_holder(holder.as_ref(), pane).is_none())
 }

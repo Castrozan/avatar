@@ -4,7 +4,7 @@ use std::path::Path;
 use avatar_adapters::commands::{RoomFloor, TalkProcess};
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::{AgentPane, Floor};
-use avatar_listening::conversation_addressee::Addressee;
+use avatar_floor::addressee::Addressee;
 
 use crate::tools::{TestResult, Tools};
 

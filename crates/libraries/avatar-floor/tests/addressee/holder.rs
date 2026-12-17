@@ -1,12 +1,8 @@
-mod store;
-
 use crate::support::{Outcome, fixture, flag, optional_text, replay_cases, rows, text};
-use avatar_listening::conversation_addressee::{
-    Addressee, addresses, hermes_pane, holder_other_than, holds_without_a_pane,
-};
+use avatar_floor::addressee::{Addressee, hermes_pane, holder_other_than, holds_without_a_pane};
 use serde_json::Value;
 
-const ADDRESSEE_FIXTURE: &str = "conversation_addressee/fixtures/addressee.json";
+const ADDRESSEE_FIXTURE: &str = "fixtures/addressee.json";
 
 fn addressee_of(holder: &Value) -> Result<Option<Addressee>, Box<dyn std::error::Error>> {
     if holder.is_null() {
@@ -44,11 +40,7 @@ fn holder_row(row: &Value) -> Outcome {
     let pane = optional_text(&row["pane"])?;
     let other = holder_other_than(holder.as_ref(), pane);
     check_other(other, &row["holder_other_than"], row)?;
-    assert_eq!(
-        addresses(holder.as_ref(), pane),
-        flag(&row["addresses"])?,
-        "{row}"
-    );
+    assert_eq!(other.is_none(), flag(&row["addresses"])?, "{row}");
     Ok(())
 }
 

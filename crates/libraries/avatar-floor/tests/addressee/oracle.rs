@@ -2,15 +2,13 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use avatar_listening::conversation_addressee::Addressee;
-use avatar_listening::conversation_addressee::file_store::{ADDRESSEE_FILE, FileAddresseeStore};
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{ADDRESSEE_FILE, Addressee, AddresseeStore, FileAddresseeStore};
 use serde_json::Value;
 use tempfile::TempDir;
 
 use crate::support::{Outcome, flag, optional_text, replay_cases, rows, text};
 
-const STORE_FIXTURE: &str = "conversation_addressee/fixtures/store.json";
+const STORE_FIXTURE: &str = "fixtures/store.json";
 const STAGED_FILE: &str = ".addressee.json";
 
 fn addressee_from_row(fields: &[Value]) -> Result<Addressee, Box<dyn std::error::Error>> {

@@ -6,8 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
-use crate::conversation_addressee::file_store::FileAddresseeStore;
-use crate::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{AddresseeStore, FileAddresseeStore};
 
 use super::records::{CONFIGURATION_FILE, SESSION_RECORDS, SPOKEN_FILE};
 

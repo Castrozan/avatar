@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::exec::run_checked;
 use avatar_conversation::talk::ports::{ListenerSession, ListeningRequest, Units};
-use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{AddresseeStore, FileAddresseeStore};
 use avatar_listening::listener::session::{CONFIGURATION_FILE, SESSION_RECORDS};
 
 use configuration::{LISTENER_SERVICE, LIVE_SERVICE, configuration_text, service_of};

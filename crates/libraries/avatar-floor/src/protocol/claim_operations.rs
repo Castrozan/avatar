@@ -1,3 +1,4 @@
+use crate::addressee::ADDRESSEE_FILE;
 use crate::claim::{claim, claim_path, conversation_report, parse_room_answer};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
@@ -12,8 +13,6 @@ use scene::{Scene, with_site};
 mod request;
 #[path = "claim/scene.rs"]
 mod scene;
-
-const ADDRESSEE_FILE: &str = "addressee.json";
 
 pub(super) fn handle(name: &str, request: &Value) -> Result<Value, String> {
     match name {

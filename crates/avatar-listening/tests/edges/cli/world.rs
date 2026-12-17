@@ -4,9 +4,7 @@ use std::path::Path;
 
 use crate::edges::helpers::{Failure, strings};
 use crate::support::text;
-use avatar_listening::conversation_addressee::Addressee;
-use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{Addressee, AddresseeStore, FileAddresseeStore};
 use avatar_listening::listener::cli::ListenFailure;
 use serde_json::Value;
 

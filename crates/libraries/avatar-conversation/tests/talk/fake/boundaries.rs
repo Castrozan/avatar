@@ -3,7 +3,7 @@ use avatar_conversation::talk::ports::{
     ActivityLog, AgentPane, ConsumerLock, Floor, ListenerSession, ListeningRequest, Readiness,
     Units,
 };
-use avatar_listening::conversation_addressee::Addressee;
+use avatar_floor::addressee::Addressee;
 use avatar_listening::conversation_state::ListenerPurpose;
 use serde_json::{Map, Value, json};
 

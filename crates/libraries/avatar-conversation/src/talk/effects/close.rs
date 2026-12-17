@@ -1,5 +1,5 @@
+use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
-use avatar_listening::conversation_addressee::Addressee;
 use avatar_listening::conversation_state::ConversationPhase;
 
 use super::COMMAND_TIMEOUT_SECONDS;

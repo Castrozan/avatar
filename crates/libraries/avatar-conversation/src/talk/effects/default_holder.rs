@@ -1,5 +1,5 @@
+use avatar_floor::addressee::Addressee;
 use avatar_holder::default_holder::{self, DefaultHolder, configured_holder};
-use avatar_listening::conversation_addressee::Addressee;
 
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::run_checked;

@@ -4,9 +4,7 @@ use std::path::{Path, PathBuf};
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::exec::run_unchecked;
 use avatar_conversation::talk::ports::{AgentPane, Floor};
-use avatar_listening::conversation_addressee::Addressee;
-use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{Addressee, AddresseeStore, FileAddresseeStore};
 
 use super::a2a::A2aLookup;
 use super::process::TalkProcess;

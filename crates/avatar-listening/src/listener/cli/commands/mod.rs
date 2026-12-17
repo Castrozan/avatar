@@ -9,10 +9,9 @@ use super::failure::ListenFailure;
 use super::ports::ListenPorts;
 use super::python_json::python_json;
 use super::transcript_wait::last_sequence;
-use crate::conversation_addressee::file_store::FileAddresseeStore;
-use crate::conversation_addressee::store::AddresseeStore;
 use crate::listener::runtime::listening;
 use crate::listener::session::{SessionDirectory, TRANSCRIPT_FILE, stop_listening};
+use avatar_floor::addressee::{AddresseeStore, FileAddresseeStore};
 
 pub fn run(
     command: &ListenCommand,

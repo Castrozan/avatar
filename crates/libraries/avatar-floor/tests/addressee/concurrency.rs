@@ -2,11 +2,10 @@ use std::io;
 use std::path::Path;
 use std::thread::{self, JoinHandle};
 
-use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{AddresseeStore, FileAddresseeStore};
 use tempfile::TempDir;
 
-use super::addressee;
+use crate::store::addressee;
 use crate::support::Outcome;
 
 const STAGED_FILE: &str = ".addressee.json";

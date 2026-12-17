@@ -4,9 +4,7 @@ use super::fake_units::FakeUnits;
 use super::replay_all;
 use crate::edges::helpers::{Failure, event_rows, file_names, mode_text, strings};
 use crate::support::{Outcome, number};
-use avatar_listening::conversation_addressee::Addressee;
-use avatar_listening::conversation_addressee::file_store::FileAddresseeStore;
-use avatar_listening::conversation_addressee::store::AddresseeStore;
+use avatar_floor::addressee::{Addressee, AddresseeStore, FileAddresseeStore};
 use avatar_listening::listener::session::{SessionDirectory, quiet_seconds_since, stop_listening};
 use serde_json::Value;
 

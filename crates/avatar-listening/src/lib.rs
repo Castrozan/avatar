@@ -1,5 +1,4 @@
 pub mod barge_in;
-pub mod conversation_addressee;
 pub mod conversation_state;
 pub mod listener;
 pub mod mel;

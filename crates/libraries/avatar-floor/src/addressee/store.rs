@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-const ADDRESSEE_FILE: &str = "addressee.json";
+pub const ADDRESSEE_FILE: &str = "addressee.json";
 const STAGED_FILE: &str = ".addressee.json";
 
 pub fn current(directory: &Path) -> io::Result<Option<Addressee>> {

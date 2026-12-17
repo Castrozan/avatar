@@ -3,8 +3,8 @@ use avatar_conversation::talk::ports::{
     ActivityLog, Channel, ConsumerLock, Floor, Invocation, ListenerSession, ListeningRequest,
     ProcessFailure, ProcessOutput, Readiness, RoomClaim, RoomClaims, Subprocess, Units,
 };
+use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::AddressedTo;
-use avatar_listening::conversation_addressee::Addressee;
 use serde_json::{Map, Value};
 
 use super::AgentPane;
