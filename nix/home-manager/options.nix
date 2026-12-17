@@ -18,6 +18,7 @@ let
       label,
       package,
       executableName,
+      programArguments ? [ ],
       serviceConfig,
       ...
     }:
@@ -26,7 +27,7 @@ let
         enable = true;
         config = serviceConfig // {
           Label = label;
-          ProgramArguments = [ "${package}/bin/${executableName}" ];
+          ProgramArguments = [ "${package}/bin/${executableName}" ] ++ programArguments;
         };
       };
     };
@@ -68,12 +69,12 @@ in
 
     rustPackage = mkOption {
       type = types.package;
-      description = "Package providing `bin/avatar`, the only implementation of the avatar commands; the flake sets it to its own build.";
+      description = "Package providing `bin/avatar`, the only implementation of the avatar commands; the modules install it as `avatar` and list the runtime tools in its configuration file. The flake sets it to its own build.";
     };
 
     herdrPackage = mkOption {
       type = types.package;
-      description = "herdr, put on the PATH of the floor, wake and live voice programs.";
+      description = "herdr, listed in the configuration's `programs.search_path`.";
     };
 
     a2aPackage = mkOption {
@@ -107,7 +108,7 @@ in
         type = types.functionTo types.attrs;
         default = defaultLaunchAgent;
         defaultText = lib.literalMD "a plain `launchd.agents.<name>` entry running the package's executable";
-        description = "Function from `{ name, label, package, executableName, serviceConfig, restartWhenPackageChanges ? false }` to a Home Manager configuration that sets only `home` and `launchd`.";
+        description = "Function from `{ name, label, package, executableName, programArguments ? [ ], serviceConfig, restartWhenPackageChanges ? false }` to a Home Manager configuration that sets only `home` and `launchd`.";
       };
     };
   };
