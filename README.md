@@ -117,8 +117,8 @@ them in `<data>/renderer/portraits`.
 | Windows | Not supported. |
 
 Windows does not build, and a port is a project of its own, not a flag. `cargo check --workspace --target
-x86_64-pc-windows-gnu` fails in six library crates (`avatar-audio-graph`, `avatar-control`, `avatar-doctor`,
-`avatar-floor`, `avatar-transcript`, `avatar-wake-log`) before `avatar-cli` is reached, and 44 source files outside the
+x86_64-pc-windows-gnu` fails in five library crates (`avatar-audio-graph`, `avatar-control`, `avatar-doctor`,
+`avatar-floor`, `avatar-transcript`) before `avatar-cli` is reached, and 44 source files outside the
 tests use Unix-only APIs:
 
 - `std::os::unix` in 22 files: `PermissionsExt` file modes, `OpenOptionsExt::mode` and `DirBuilderExt::mode` on the state
