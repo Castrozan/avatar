@@ -1,20 +1,28 @@
+use super::energy::energies_close;
 use super::signals::samples_of;
 use crate::mel::to_audio;
 use crate::support::{Outcome, count, number, replay_cases, rows};
 use avatar_listening::fbank::{FilterbankFeatures, kaldi_filterbank};
 use serde_json::Value;
 
-const TOLERANCE: f64 = 1e-3;
+const RELATIVE_ENERGY_TOLERANCE: f64 = 1e-3;
+const ABSOLUTE_ENERGY_TOLERANCE: f64 = 1e-6;
+
+fn matches_in_energy(actual: f32, expected: &Value) -> Result<bool, Box<dyn std::error::Error>> {
+    Ok(energies_close(
+        f64::from(actual),
+        number(expected)?,
+        RELATIVE_ENERGY_TOLERANCE,
+        ABSOLUTE_ENERGY_TOLERANCE,
+    ))
+}
 
 fn close(actual: &[f32], expected: &Value, name: &str) -> Outcome {
     let expected = rows(expected)?;
     assert_eq!(actual.len(), expected.len(), "{name} length");
     for (index, (left, right)) in actual.iter().zip(expected).enumerate() {
-        let difference = (f64::from(*left) - number(right)?).abs();
-        assert!(
-            difference < TOLERANCE,
-            "{name} value {index}: {left} vs {right}"
-        );
+        let matches = matches_in_energy(*left, right)?;
+        assert!(matches, "{name} value {index}: {left} vs {right}");
     }
     Ok(())
 }

@@ -1,3 +1,4 @@
+mod energy;
 mod fbank;
 mod loader;
 mod model;

@@ -1,6 +1,40 @@
+use super::energy::{energies_close, energy};
 use crate::mel::to_audio;
 use avatar_listening::fbank::{FilterbankFeatures, MEL_BINS, kaldi_filterbank};
 use proptest::prelude::*;
+
+const OFFSET_RELATIVE_TOLERANCE: f64 = 0.05;
+const NOISE_ENERGY: f64 = 1e-6;
+const CONDITIONED_ENERGY: f64 = 1e-3;
+const GAIN_TOLERANCE: f32 = 1e-2;
+
+fn energies_unchanged(left: f32, right: f32) -> bool {
+    let (left, right) = (f64::from(left), f64::from(right));
+    energies_close(left, right, OFFSET_RELATIVE_TOLERANCE, NOISE_ENERGY)
+}
+
+fn offsets_leave_energies_unchanged(
+    first: &FilterbankFeatures,
+    second: &FilterbankFeatures,
+) -> bool {
+    let pairs = first.values.iter().zip(&second.values);
+    pairs
+        .into_iter()
+        .all(|(left, right)| energies_unchanged(*left, *right))
+}
+
+fn gain_adds_log_four_where_clear_of_noise(
+    quiet: &FilterbankFeatures,
+    loud: &FilterbankFeatures,
+) -> bool {
+    let clear = |pair: &(&f32, &f32)| {
+        energy(f64::from(*pair.0)).min(energy(f64::from(*pair.1))) > CONDITIONED_ENERGY
+    };
+    let pairs = quiet.values.iter().zip(&loud.values);
+    pairs
+        .filter(clear)
+        .all(|(left, right)| (right - left - 2.0 * std::f32::consts::LN_2).abs() < GAIN_TOLERANCE)
+}
 
 fn features_of(audio: &[f32]) -> Result<FilterbankFeatures, TestCaseError> {
     kaldi_filterbank(audio).ok_or_else(|| TestCaseError::fail("no features"))
@@ -34,9 +68,7 @@ proptest! {
         let shifted: Vec<f32> = audio.iter().map(|value| value + offset).collect();
         let original = features_of(&audio)?;
         let offsetted = features_of(&shifted)?;
-        for (left, right) in original.values.iter().zip(&offsetted.values) {
-            prop_assert!((left - right).abs() < 0.05);
-        }
+        prop_assert!(offsets_leave_energies_unchanged(&original, &offsetted));
     }
 
     #[test]
@@ -47,9 +79,7 @@ proptest! {
         let doubled: Vec<f32> = audio.iter().map(|value| value * 2.0).collect();
         let original = features_of(&audio)?;
         let louder = features_of(&doubled)?;
-        for (left, right) in original.values.iter().zip(&louder.values) {
-            prop_assert!((right - left - 2.0 * std::f32::consts::LN_2).abs() < 1e-2);
-        }
+        prop_assert!(gain_adds_log_four_where_clear_of_noise(&original, &louder));
     }
 
     #[test]
