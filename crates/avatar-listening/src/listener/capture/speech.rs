@@ -78,8 +78,10 @@ impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk>
         (!accepted).then(|| self.desk.finish_pending());
     }
 
-    pub fn abandon(&mut self) {
-        self.segmenter.active().then(|| self.desk.finish_pending());
+    pub fn flush(&mut self) {
+        let was_active = self.segmenter.active();
+        let segment = self.segmenter.flush();
+        was_active.then(|| self.hand_over(segment));
     }
 }
 
@@ -90,7 +92,7 @@ impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk> Frame
         SourceSpeech::feed(self, frame);
     }
 
-    fn abandon(&mut self) {
-        SourceSpeech::abandon(self);
+    fn flush(&mut self) {
+        SourceSpeech::flush(self);
     }
 }

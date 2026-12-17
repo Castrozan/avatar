@@ -49,7 +49,7 @@ fn feed_pattern(case: &Value, speech: &mut Speech) -> Outcome {
     for (index, kind) in text(&case["pattern"])?.chars().enumerate() {
         speech.feed(&frame_of(kind, seed + u64::try_from(index)?));
     }
-    speech.abandon();
+    speech.flush();
     Ok(())
 }
 

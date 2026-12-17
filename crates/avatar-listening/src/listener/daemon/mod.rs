@@ -15,7 +15,8 @@ pub use recording::{
 pub use run::{DaemonRequest, run_daemon};
 pub use segments::{
     PENDING_SEGMENT_LIMIT, PendingWork, QueueDesk, QueuedSegment, SEGMENT_POLL_SECONDS,
-    SegmentSource, SharedNotes, SharedPending, segment_queue, write_transcript,
+    STOP_DRAIN_SECONDS, SegmentSource, SharedNotes, SharedPending, StopPlan, segment_queue,
+    write_transcript,
 };
 pub use sigterm::stop_on_sigterm;
 pub use timing::{SystemTiming, Timing, wall_seconds_now};

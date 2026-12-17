@@ -1,15 +1,19 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 use std::thread;
 
 use super::configuration::ListenerConfiguration;
 use super::kit::ListenerKit;
 use super::recording::SegmentRecorder;
 use super::segments::{PendingWork, SharedNotes, SharedPending};
-use super::segments::{QueueDesk, segment_queue, write_transcript};
+use super::segments::{
+    QueueDesk, QueuedSegment, STOP_DRAIN_SECONDS, StopPlan, segment_queue, write_transcript,
+};
 use super::timing::wall_seconds_now;
 use crate::listener::capture::{SourceSpeech, StopFlag, capture_source};
 use crate::listener::diagnostics::Diagnostics;
+use crate::user_units::SystemClock;
 
 pub struct DaemonRequest<Kit, Work, Notes> {
     pub kit: Kit,
@@ -19,10 +23,15 @@ pub struct DaemonRequest<Kit, Work, Notes> {
     pub notes: Notes,
 }
 
-struct Capturing<'a, Kit, Work, Notes> {
+struct Capturing<'a, Kit> {
     kit: &'a Kit,
-    desk: &'a QueueDesk<Work, Notes>,
     stopping: &'a StopFlag,
+}
+
+impl<'a, Kit> Capturing<'a, Kit> {
+    fn new(kit: &'a Kit, stopping: &'a StopFlag) -> Self {
+        Self { kit, stopping }
+    }
 }
 
 type Speech<Kit, Work, Notes> = SourceSpeech<
@@ -31,48 +40,57 @@ type Speech<Kit, Work, Notes> = SourceSpeech<
     QueueDesk<Work, Notes>,
 >;
 
-impl<'a, Kit, Work, Notes> Capturing<'a, Kit, Work, Notes> {
-    fn new(kit: &'a Kit, desk: &'a QueueDesk<Work, Notes>, stopping: &'a StopFlag) -> Self {
-        Self {
-            kit,
-            desk,
-            stopping,
-        }
-    }
-}
-
 fn new_speech<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
-    capturing: &Capturing<Kit, Work, Notes>,
+    kit: &Kit,
+    desk: &QueueDesk<Work, Notes>,
     source: &str,
 ) -> Speech<Kit, Work, Notes> {
-    let desk = capturing.desk.clone();
-    let (judge, hearing) = (capturing.kit.judge(), capturing.kit.hearing());
-    SourceSpeech::new(source, judge, hearing, desk, wall_seconds_now)
+    let (judge, hearing) = (kit.judge(), kit.hearing());
+    SourceSpeech::new(source, judge, hearing, desk.clone(), wall_seconds_now)
 }
 
 fn capture_one<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
-    capturing: &Capturing<Kit, Work, Notes>,
+    capturing: &Capturing<Kit>,
+    desk: &QueueDesk<Work, Notes>,
     source: &str,
     device: &str,
 ) {
     let mut launcher = capturing.kit.launcher();
     capture_source(device, &mut launcher, capturing.stopping, || {
-        new_speech(capturing, source)
+        new_speech(capturing.kit, desk, source)
     });
 }
 
 fn spawn_captures<'scope, 'env: 'scope, Kit, Work, Notes>(
     scope: &'scope thread::Scope<'scope, 'env>,
-    capturing: &'scope Capturing<'env, Kit, Work, Notes>,
+    capturing: &'scope Capturing<'env, Kit>,
     sources: &'env BTreeMap<String, String>,
+    desk: &QueueDesk<Work, Notes>,
 ) where
     Kit: ListenerKit,
-    Work: PendingWork + Send + Sync,
-    Notes: Diagnostics + Clone + Send + Sync,
+    Work: PendingWork + Send + Sync + 'scope,
+    Notes: Diagnostics + Clone + Send + Sync + 'scope,
 {
     for (source, device) in sources {
-        scope.spawn(move || capture_one(capturing, source, device));
+        let desk = desk.clone();
+        scope.spawn(move || capture_one(capturing, &desk, source, device));
     }
+}
+
+fn write_until_drained(
+    recorder: &mut impl SegmentRecorder,
+    receiver: &mut Receiver<QueuedSegment>,
+    stopping: &StopFlag,
+    pending: &impl PendingWork,
+    notes: &mut dyn Diagnostics,
+) {
+    let clock = SystemClock::new();
+    let mut plan = StopPlan {
+        stopping,
+        clock,
+        drain_seconds: STOP_DRAIN_SECONDS,
+    };
+    write_transcript(recorder, receiver, &mut plan, pending, notes);
 }
 
 pub fn run_daemon<Kit: ListenerKit, Work: SharedPending, Notes: SharedNotes>(
@@ -80,11 +98,12 @@ pub fn run_daemon<Kit: ListenerKit, Work: SharedPending, Notes: SharedNotes>(
     recorder: &mut impl SegmentRecorder,
 ) {
     let (desk, mut receiver) = segment_queue(Arc::clone(&daemon.pending), daemon.notes.clone());
-    let capturing = Capturing::new(&daemon.kit, &desk, &daemon.stopping);
+    let capturing = Capturing::new(&daemon.kit, &daemon.stopping);
     thread::scope(|scope| {
-        spawn_captures(scope, &capturing, &daemon.configuration.sources);
+        spawn_captures(scope, &capturing, &daemon.configuration.sources, &desk);
+        drop(desk);
         let (stopping, pending) = (&daemon.stopping, daemon.pending.as_ref());
         let notes = &mut daemon.notes;
-        write_transcript(recorder, &mut receiver, stopping, pending, notes);
+        write_until_drained(recorder, &mut receiver, stopping, pending, notes);
     });
 }

@@ -1,5 +1,6 @@
 mod capture_kit;
 mod configuration;
+mod drain;
 mod end_to_end;
 mod fakes;
 mod queue;

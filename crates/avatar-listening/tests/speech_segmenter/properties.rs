@@ -50,4 +50,19 @@ proptest! {
         }
         prop_assert!(!segmenter.active());
     }
+
+    #[test]
+    fn flushing_hands_back_a_rule_abiding_segment_and_leaves_the_segmenter_idle(
+        choices in proptest::collection::vec(0..POOL.len(), 0..700),
+    ) {
+        let mut segmenter = SpeechSegmenter::default();
+        for &choice in &choices {
+            let _ = segmenter.feed(frame_of(POOL[choice]));
+        }
+        let was_active = segmenter.active();
+        let flushed = segmenter.flush();
+        prop_assert!(!segmenter.active());
+        prop_assert!(was_active || flushed.is_none());
+        flushed.as_deref().map(check_rules).transpose()?;
+    }
 }

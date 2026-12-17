@@ -39,6 +39,10 @@ impl SpeechSegmenter {
     pub fn feed(&mut self, frame: Vec<u8>) -> Option<Vec<u8>> {
         feed_frame(self, frame)
     }
+
+    pub fn flush(&mut self) -> Option<Vec<u8>> {
+        finish(self)
+    }
 }
 
 fn feed_frame(segmenter: &mut SpeechSegmenter, frame: Vec<u8>) -> Option<Vec<u8>> {

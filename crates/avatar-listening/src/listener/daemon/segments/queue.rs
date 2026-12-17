@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
 use super::pending::PendingWork;
@@ -17,13 +17,12 @@ pub struct QueuedSegment {
 }
 
 pub trait SegmentSource {
-    fn next(&mut self, timeout_seconds: f64) -> Option<QueuedSegment>;
+    fn next(&mut self, timeout_seconds: f64) -> Result<QueuedSegment, RecvTimeoutError>;
 }
 
 impl SegmentSource for Receiver<QueuedSegment> {
-    fn next(&mut self, timeout_seconds: f64) -> Option<QueuedSegment> {
+    fn next(&mut self, timeout_seconds: f64) -> Result<QueuedSegment, RecvTimeoutError> {
         self.recv_timeout(Duration::from_secs_f64(timeout_seconds))
-            .ok()
     }
 }
 

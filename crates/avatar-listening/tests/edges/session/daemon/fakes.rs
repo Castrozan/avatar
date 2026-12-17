@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Mutex;
+use std::sync::mpsc::RecvTimeoutError;
 
 use avatar_listening::listener::capture::Stopping;
 use avatar_listening::listener::daemon::{PendingWork, QueuedSegment, SegmentSource};
@@ -22,8 +23,8 @@ impl Diagnostics for Notes {
 pub(super) struct Queue(pub(super) VecDeque<QueuedSegment>);
 
 impl SegmentSource for Queue {
-    fn next(&mut self, _timeout_seconds: f64) -> Option<QueuedSegment> {
-        self.0.pop_front()
+    fn next(&mut self, _timeout_seconds: f64) -> Result<QueuedSegment, RecvTimeoutError> {
+        self.0.pop_front().ok_or(RecvTimeoutError::Disconnected)
     }
 }
 

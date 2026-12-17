@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::mpsc::RecvTimeoutError;
 
 use super::fakes::{Events, Notes};
 use avatar_listening::listener::capture::{HeardMoments, SegmentDesk};
@@ -20,14 +21,14 @@ fn a_full_queue_refuses_the_segment_and_says_transcription_is_behind() {
     assert!(!desk.enqueue("meeting", vec![2], false, HEARD));
     assert_eq!(
         receiver.next(0.01).map(|segment| segment.source),
-        Some("human".to_owned())
+        Ok("human".to_owned())
     );
 }
 
 #[test]
 fn an_empty_queue_times_out_without_a_segment() {
     let (_desk, mut receiver) = segment_queue(Arc::new(Events::default()), Notes::default());
-    assert_eq!(receiver.next(0.01), None);
+    assert_eq!(receiver.next(0.01), Err(RecvTimeoutError::Timeout));
 }
 
 #[test]

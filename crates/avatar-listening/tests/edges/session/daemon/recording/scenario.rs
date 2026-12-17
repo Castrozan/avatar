@@ -5,7 +5,10 @@ use super::doubles::{Identities, Script, Shared, Ticks};
 use super::inputs::{Failure, Inputs};
 use crate::edges::session::daemon::fakes::{Archive, Events, Notes, Queue, StopAfter};
 use crate::support::{Outcome, rows, text};
-use avatar_listening::listener::daemon::{RecorderParts, TranscriptRecorder, write_transcript};
+use avatar_listening::listener::daemon::{
+    RecorderParts, STOP_DRAIN_SECONDS, StopPlan, TranscriptRecorder, write_transcript,
+};
+use avatar_listening::user_units::SystemClock;
 use serde_json::Value;
 
 type Recorder = TranscriptRecorder<Script, Identities, Ticks, Archive>;
@@ -49,13 +52,13 @@ fn recorder_of(scenario: &Value, inputs: &mut Inputs, root: &Path, seen: &Observ
 fn drive(recorder: &mut Recorder, inputs: Inputs) -> (Events, Notes) {
     let (events, mut notes) = (Events::default(), Notes::default());
     let stopping = StopAfter(Cell::new(inputs.runs));
-    write_transcript(
-        recorder,
-        &mut Queue(inputs.items),
-        &stopping,
-        &events,
-        &mut notes,
-    );
+    let mut plan = StopPlan {
+        stopping: &stopping,
+        clock: SystemClock::new(),
+        drain_seconds: STOP_DRAIN_SECONDS,
+    };
+    let mut queue = Queue(inputs.items);
+    write_transcript(recorder, &mut queue, &mut plan, &events, &mut notes);
     (events, notes)
 }
 

@@ -12,7 +12,7 @@ use avatar_listening::listener::capture::{
 #[derive(Clone, Default)]
 struct Counts {
     bytes: Rc<Cell<usize>>,
-    abandoned: Rc<Cell<usize>>,
+    flushed: Rc<Cell<usize>>,
 }
 
 struct CountingSink {
@@ -25,8 +25,8 @@ impl FrameSink for CountingSink {
         self.counts.bytes.set(self.counts.bytes.get() + frame.len());
     }
 
-    fn abandon(&mut self) {
-        self.counts.abandoned.set(self.counts.abandoned.get() + 1);
+    fn flush(&mut self) {
+        self.counts.flushed.set(self.counts.flushed.get() + 1);
         self.stop.set();
     }
 }
@@ -62,11 +62,11 @@ fn a_capture_process_is_read_in_whole_frames_then_a_short_tail() -> Outcome {
 }
 
 #[test]
-fn the_capture_loop_feeds_abandons_and_stops_when_told() -> Outcome {
+fn the_capture_loop_feeds_flushes_and_stops_when_told() -> Outcome {
     let (_directory, mut launcher) = launcher_printing(2048)?;
     let (stop, counts) = (StopFlag::new(), Counts::default());
     capture_source("headset", &mut launcher, &stop, || sink_of(&counts, &stop));
-    assert_eq!((counts.bytes.get(), counts.abandoned.get()), (2048, 1));
+    assert_eq!((counts.bytes.get(), counts.flushed.get()), (2048, 1));
     assert!(stop.is_set());
     Ok(())
 }
@@ -87,6 +87,6 @@ fn a_capture_that_cannot_start_is_retried_until_stopped() {
     capture_source("headset", &mut ProcessCapture::new(missing), &stop, || {
         sink_of(&counts, &stop)
     });
-    assert_eq!(counts.abandoned.get(), 0);
+    assert_eq!(counts.flushed.get(), 0);
     assert!(stop.is_set());
 }

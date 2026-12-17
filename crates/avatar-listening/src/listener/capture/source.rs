@@ -16,7 +16,7 @@ pub trait CaptureLauncher {
 
 pub trait FrameSink {
     fn feed(&mut self, frame: &[u8]);
-    fn abandon(&mut self);
+    fn flush(&mut self);
 }
 
 fn pump(stream: &mut impl CaptureStream, sink: &mut impl FrameSink, stopping: &impl Stopping) {
@@ -34,7 +34,7 @@ fn capture_once<Sink: FrameSink>(
     stopping: &impl Stopping,
 ) {
     pump(stream, sink, stopping);
-    sink.abandon();
+    sink.flush();
     stream.end();
 }
 
