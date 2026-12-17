@@ -164,8 +164,9 @@ on new content the picture is saved under `$XDG_STATE_HOME/avatar/captures/<meet
 
 The call page is read from the first Google Meet tab in the default browser context of the user's Chrome (a Meet tab in
 another context, such as a private window, is used only when no default one is open), which needs remote debugging
-enabled at `chrome://inspect/#remote-debugging` and asks the user once to allow the connection; captions must be on in
-the call. Chrome is found through the `DevToolsActivePort` file in its user-data directory, taken from
+enabled at `chrome://inspect/#remote-debugging`; captions must be on in the call. On every start Chrome shows an "Allow
+remote debugging?" dialog and the recorder waits up to 60 seconds for the click. The meeting is opened and `started` is
+printed before that wait, so the call is heard from the first second either way. Chrome is found through the `DevToolsActivePort` file in its user-data directory, taken from
 `AVATAR_MEETING_BROWSER_DIRECTORY`, else `meeting.browser_directory` in the configuration (Nix option
 `services.avatar.meeting.browserDirectory`), else `~/.config/google-chrome` on Linux and
 `~/Library/Application Support/Google/Chrome` on macOS.
@@ -182,7 +183,9 @@ one adapter under `crates/avatar-cli/src/start/meeting/pages`, which is the only
 
 `avatar transcript [--since X] [--until X] [--meeting ID|latest] [--speaker NAME] [--source S] [--search Q]
 [--limit N]` reads the archive, whether or not a meeting ran. `X` is an RFC 3339 time or a span ago such as `90m`, `2h`
-or `7d`; `--meeting` keeps the lines inside that meeting's window. It prints JSON Lines with `id`, `started_at`,
+or `7d`; `--meeting` keeps the lines inside that meeting's window. A read bounded by `--meeting`, `--since` or `--until`
+prints every matching line, any other prints the latest 200, and `--limit N` keeps the latest N of either. It prints JSON
+Lines with `id`, `started_at`,
 `ended_at`, `source` and `text` and, when present, `speaker`, `speaker_source`, `audience` and `meeting`.
 `speaker_source` is `voice` for an enrolled voice, `captions` for the name the call page showed, `captions_by_voice` for
 the caption name most often shown with the same unnamed voice in the meeting, or `voice_label` for a label such as
