@@ -8,7 +8,7 @@ from .pulse import GUEST_SINK, audio_rig, chrome_inputs, chrome_outputs, chrome_
 from .reporting import report, wait_for
 from .room import SERVICES
 from .speech import SCRIPTS, start_playing, prepare_speech
-from .transcript import MAXIMUM_WORD_ERROR_RATE, check_meeting_listed, check_meeting_start, check_meeting_stop, check_services_active, inside_meeting, refuse_while_listening, running_meeting, transcript
+from .transcript import MAXIMUM_WORD_ERROR_RATE, check_meeting_listed, check_meeting_start, check_meeting_stop, check_services_active, configured_browser_directory, inside_meeting, refuse_while_listening, running_meeting, transcript
 from .wer import best_match
 
 LINE_SECONDS = 45
@@ -81,15 +81,15 @@ def check_second_tab_line(host, meeting, key, file, browser_process, known_outpu
     report("second_tab_audio_kept_off_call_sink", not leaked, {"leaked_streams": sorted(leaked)})
 
 
-def run_call(stack, devtools, host, directory, browser_directory):
-    port = devtools_endpoint(browser_directory)[0]
+def run_call(stack, devtools, host, directory, arguments):
+    port = devtools_endpoint(arguments.browser_directory or configured_browser_directory())[0]
     browser_process = listening_process(port)
     language = host.language()
     key = f"guest_{language}"
     files = prepare_speech(Path(directory), (key,))
     report("host_captions_on", enable_captions(host), {"language": language})
     title = f"live-check {datetime.now():%Y-%m-%d %H:%M:%S}"
-    meeting = stack.enter_context(running_meeting(title, language, browser_directory))
+    meeting = stack.enter_context(running_meeting(title, language, arguments.browser_directory))
     attach_meeting_to_host(devtools, host, meeting, port)
     known_inputs, known_outputs = chrome_inputs(browser_process), chrome_outputs(browser_process)
     with second_tab_in_call(devtools, host) as second:
@@ -116,8 +116,8 @@ def google_meet(directory, arguments):
     with contextlib.ExitStack() as stack:
         stack.enter_context(desktop_restored())
         stack.enter_context(audio_rig())
-        devtools = stack.enter_context(connected_browser(arguments.browser_directory))
+        devtools = stack.enter_context(connected_browser(arguments.browser_directory or configured_browser_directory()))
         tabs_before = page_targets(devtools)
         with hosted_call(devtools) as host:
-            second = run_call(stack, devtools, host, directory, arguments.browser_directory)
+            second = run_call(stack, devtools, host, directory, arguments)
         check_call_left_and_tabs_closed(devtools, tabs_before, host, second)

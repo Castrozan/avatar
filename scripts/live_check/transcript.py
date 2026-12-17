@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import threading
+from pathlib import Path
 
 from .reporting import CheckFailure, report, run, wait_for
 from .speech import SCRIPTS
@@ -11,6 +12,18 @@ from .wer import best_match
 
 MAXIMUM_WORD_ERROR_RATE = 0.3
 BROWSER_DIRECTORY_VARIABLE = "AVATAR_MEETING_BROWSER_DIRECTORY"
+DEFAULT_BROWSER_DIRECTORY = Path.home() / ".config" / "google-chrome"
+
+
+def configured_browser_directory():
+    meeting = json.loads(run(["avatar", "config"]).stdout).get("meeting") or {}
+    return meeting.get("browser_directory") or DEFAULT_BROWSER_DIRECTORY
+
+
+def meeting_environment(browser_directory):
+    if browser_directory is None:
+        return dict(os.environ)
+    return {**os.environ, BROWSER_DIRECTORY_VARIABLE: str(browser_directory)}
 
 
 def parse_event(line):
@@ -25,14 +38,13 @@ class MeetingProcess:
     def __init__(self, title, language, browser_directory):
         self.events = []
         self.started = threading.Event()
-        environment = {**os.environ, BROWSER_DIRECTORY_VARIABLE: str(browser_directory)}
         self.process = subprocess.Popen(
             ["avatar", "meeting", "start", "--title", title, "--language", language],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             start_new_session=True,
-            env=environment,
+            env=meeting_environment(browser_directory),
         )
         threading.Thread(target=self.collect, daemon=True).start()
 

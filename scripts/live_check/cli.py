@@ -2,7 +2,6 @@ import argparse
 import os
 import signal
 import tempfile
-from pathlib import Path
 
 from .google_meet import google_meet
 from .reporting import RESULTS, report
@@ -10,7 +9,6 @@ from .room import room_and_meeting
 from .transcript import BROWSER_DIRECTORY_VARIABLE
 
 MODES = {"room-and-meeting": room_and_meeting, "google-meet": google_meet}
-DEFAULT_BROWSER_DIRECTORY = Path.home() / ".config" / "google-chrome"
 
 
 def interrupt(signal_number, frame):
@@ -25,8 +23,8 @@ def install_signal_handlers():
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Live end-to-end check of the transcript archive and meeting mode")
     parser.add_argument("mode", choices=sorted(MODES))
-    default = os.environ.get(BROWSER_DIRECTORY_VARIABLE, DEFAULT_BROWSER_DIRECTORY)
-    parser.add_argument("--browser-directory", default=default, help="directory holding the DevToolsActivePort file of the Chrome that joins the call as host")
+    default = os.environ.get(BROWSER_DIRECTORY_VARIABLE)
+    parser.add_argument("--browser-directory", default=default, help="directory holding the DevToolsActivePort file of the Chrome that joins the call as host; unset, the one avatar is configured with")
     return parser.parse_args()
 
 
