@@ -6,6 +6,7 @@
 let
   cfg = config.services.avatar;
   avatar = cfg.rustPackage;
+  configurationFile = config.xdg.configFile."avatar/config.json".source;
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "host") {
@@ -21,6 +22,7 @@ in
         avatar-wake = {
           Unit = {
             Description = "Wake a live agent session by its Servant name";
+            X-Restart-Triggers = [ configurationFile ];
             After = [
               "graphical-session.target"
               "hex.service"

@@ -189,6 +189,10 @@ let
           "avatar-wake"
           "avatar-window-reveal"
         ];
+      "the wake daemon restarts when the configuration changes" =
+        home.config.systemd.user.services.avatar-wake.Unit.X-Restart-Triggers == [
+          home.config.xdg.configFile."avatar/config.json".source
+        ];
       "host keeps its units through a rebuild" =
         home.config.systemd.user.services.avatar-live.Unit.X-SwitchMethod == "keep-old";
       "a hidden conversation starts no renderer or browser" =
