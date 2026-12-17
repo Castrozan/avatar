@@ -37,9 +37,8 @@ Debian bookworm container, so they need glibc 2.36 or newer.
 
 ### Nix
 
-Add the flake as an input and import its modules. The modules wrap the binary once, with the tools it calls on its
-`PATH`, install the wrapper as `avatar`, and write the [configuration file](#configuration) that points it at store
-paths:
+Add the flake as an input and import its modules. The modules install the binary as `avatar` and write the
+[configuration file](#configuration) that points it at store paths and at the tools it calls:
 
 ```nix
 inputs.avatar.url = "github:Castrozan/avatar";
@@ -91,6 +90,7 @@ the `services.avatar` options.
 | `machine` | `name`, `role` (`host` or `remote`), `host`, `peers`, `browser_application` |
 | `assets` | `data_directory`, `renderer_root`, `seat_page`, `wake_page`, `character_voices`, `servant_characters`, `servant_roster`, `turn_model`, `voice_activity_model`, `speaker_model`, `voice_directory`, `ordinary_words` (a list) |
 | `voice` | `cloud_voice`, `cloud_language` (`pt-br`), `local_voice` (`pt_BR-faber-medium`), `audio_monitor` |
+| `programs` | `search_path`, a list of directories; the binary re-executes itself once with `PATH` set to them followed by the inherited `PATH`, so it and everything it spawns find the tools it calls |
 | `ports` | `websocket` (8765), `http` (8766), `renderer` (3000) |
 | `camera` | `device` (`/dev/video10`) |
 | `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |

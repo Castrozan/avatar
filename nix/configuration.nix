@@ -2,14 +2,29 @@
   pkgs,
   lib,
   avatar,
+  profileDirectory,
 }:
 let
   isHost = avatar.role == "host";
   characters = import ../runtime/cast/characters.nix { inherit pkgs; };
   assets = import ../runtime/assets { inherit pkgs; };
-  ordinaryWords = import ../runtime/scripts/listening/transcription/ordinary-words.nix {
-    inherit pkgs;
-  };
+  inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
+  runtimeTools = [
+    avatar.a2aPackage
+    avatar.herdrPackage
+    avatar.speechPackage
+  ]
+  ++ lib.optionals isLinux [
+    pkgs.chromium
+    pkgs.ffmpeg
+    pkgs.hyprland
+    pkgs.openssh
+    pkgs.piper-tts
+    pkgs.pulseaudio
+    pkgs.systemd
+    pkgs.v4l-utils
+  ]
+  ++ lib.optionals isDarwin [ pkgs.switchaudio-osx ];
 in
 {
   machine = {
@@ -32,8 +47,13 @@ in
     };
     speaker_model = assets.fetch "speaker-embedding";
     voice_directory = import ../runtime/speech-voices.nix { inherit pkgs; };
-    ordinary_words = lib.splitString ":" ordinaryWords;
+    ordinary_words = import ../runtime/scripts/listening/transcription/ordinary-words.nix {
+      inherit pkgs;
+    };
   };
+  programs.search_path = map (package: "${lib.getBin package}/bin") runtimeTools ++ [
+    "${profileDirectory}/bin"
+  ];
   voice = {
     cloud_voice = (lib.head characters).cloudVoice;
     local_voice = "pt_BR-faber-medium";

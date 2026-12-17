@@ -1,12 +1,11 @@
 {
   config,
-  pkgs,
   lib,
   ...
 }:
 let
   cfg = config.services.avatar;
-  avatar = import ../package.nix { inherit pkgs lib config; };
+  avatar = cfg.rustPackage;
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "host") {

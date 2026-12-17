@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.services.avatar;
-  avatar = import ../package.nix { inherit pkgs lib config; };
+  avatar = cfg.rustPackage;
   transcriptionModel = import ../../runtime/home-manager/avatar-transcription-model.nix {
     inherit pkgs;
   };

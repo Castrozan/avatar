@@ -1,12 +1,11 @@
 {
   config,
-  pkgs,
   lib,
   ...
 }:
 let
   cfg = config.services.avatar;
-  avatar = import ../package.nix { inherit pkgs lib config; };
+  avatar = cfg.rustPackage;
   conversationLog = "${config.home.homeDirectory}/Library/Logs/avatar-conversation.log";
   onDemandAgent =
     name: programArguments:

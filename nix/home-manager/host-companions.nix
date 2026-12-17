@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.services.avatar;
-  avatar = import ../package.nix { inherit pkgs lib config; };
+  avatar = cfg.rustPackage;
   keepRunningThroughRebuild =
     (import ../../runtime/home-manager/avatar-rebuild-home-manager.nix {
       inherit lib;

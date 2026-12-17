@@ -28,6 +28,7 @@ let
     speechPackage = executable "media-speech";
     mac.browserApplication = "/Applications/Browser.app";
   };
+  platformHostName = if pkgs.stdenv.hostPlatform.isDarwin then "avatar-mac" else "avatar-host";
   homeFor =
     settings:
     (home-manager.lib.homeManagerConfiguration {
@@ -59,10 +60,11 @@ let
     map (assertion: assertion.message) (
       lib.filter (assertion: !assertion.assertion) (interfaceFor settings).config.assertions
     );
+  profileDirectory = (homeFor { hostName = platformHostName; }).config.home.profileDirectory;
   configurationFor =
     settings:
     import ../configuration.nix {
-      inherit pkgs lib;
+      inherit pkgs lib profileDirectory;
       avatar = (interfaceFor settings).config.services.avatar;
     };
   configurationFileFor =
@@ -76,8 +78,9 @@ let
   keysOf =
     configuration:
     lib.attrNames configuration ++ lib.concatMap lib.attrNames (lib.attrValues configuration);
-  avatarPackagesOf =
-    home: lib.filter (package: lib.hasPrefix "avatar" (package.name or "")) home.config.home.packages;
+  installedCopiesOf =
+    home: lib.count (package: package.outPath == rustPackage.outPath) home.config.home.packages;
+  rustPackage = (homeFor { hostName = platformHostName; }).config.services.avatar.rustPackage;
   rejects =
     fragment: settings:
     lib.any (message: lib.hasInfix fragment message) (failedAssertionMessagesFor settings);
@@ -139,12 +142,11 @@ let
     home = homeFor { hostName = "avatar-host"; };
     discordBridge = (homeFor withTheDiscordBridge).config.systemd.user.services.avatar-discord-voice;
     inherit (home.config.systemd.user) services targets;
-    wrapped = lib.head (avatarPackagesOf home);
     avatarServices = lib.filterAttrs (name: _: lib.hasPrefix "avatar" name) services;
     avatarCommandsOf =
       unit:
-      map (lib.removePrefix "${wrapped}/bin/avatar ") (
-        lib.filter (lib.hasPrefix "${wrapped}/bin/avatar ") (
+      map (lib.removePrefix "${rustPackage}/bin/avatar ") (
+        lib.filter (lib.hasPrefix "${rustPackage}/bin/avatar ") (
           lib.concatMap (key: lib.toList (unit.Service.${key} or [ ])) [
             "ExecStart"
             "ExecStop"
@@ -264,12 +266,11 @@ let
         }
       ];
     };
-    wrapped = lib.head (avatarPackagesOf home);
     expectations = {
       "remote role" = home.config.services.avatar.role == "remote";
       "every launch agent runs the one avatar by subcommand" =
         lib.mapAttrs (_: agent: agent.config.ProgramArguments) home.config.launchd.agents
-        == lib.mapAttrs (_: arguments: [ "${wrapped}/bin/avatar" ] ++ arguments) launchAgentCommands;
+        == lib.mapAttrs (_: arguments: [ "${rustPackage}/bin/avatar" ] ++ arguments) launchAgentCommands;
       "no launch agent sets an environment" = lib.all (
         agent: (agent.config.EnvironmentVariables or null) == null
       ) (lib.attrValues home.config.launchd.agents);
@@ -302,15 +303,23 @@ let
     ];
   };
   platform = if pkgs.stdenv.hostPlatform.isDarwin then darwin else linux;
-  platformHostName = if pkgs.stdenv.hostPlatform.isDarwin then "avatar-mac" else "avatar-host";
-  wrapper = lib.head (avatarPackagesOf platform.home);
   expectations = platform.expectations // {
-    "one avatar on the PATH" =
-      map (package: package.name) (avatarPackagesOf platform.home) == [ "avatar" ];
-    "the wrapper only extends the PATH, ending with the home profile" =
-      lib.hasInfix "--prefix PATH" wrapper.buildCommand
-      && lib.hasInfix "--suffix PATH : ${platform.home.config.home.profileDirectory}/bin" wrapper.buildCommand
-      && !(lib.hasInfix "--set" wrapper.buildCommand);
+    "the one avatar on the PATH is the unwrapped rustPackage" = installedCopiesOf platform.home == 1;
+    "the configuration puts the runtime tools on the search path and the home profile last" =
+      lib.all
+        (
+          configuration:
+          lib.last configuration.programs.search_path == "${profileDirectory}/bin"
+          && lib.all (package: lib.elem "${package}/bin" configuration.programs.search_path) [
+            fixture.a2aPackage
+            fixture.herdrPackage
+            fixture.speechPackage
+          ]
+        )
+        [
+          hostConfiguration
+          remoteConfiguration
+        ];
     "the configuration file is written from the module options" =
       platform.home.config.xdg.configFile."avatar/config.json".source.outPath
       == (configurationFileFor { hostName = platformHostName; }).outPath;

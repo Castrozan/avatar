@@ -69,12 +69,12 @@ in
 
     rustPackage = mkOption {
       type = types.package;
-      description = "Package providing `bin/avatar`, the only implementation of the avatar commands; the modules wrap it once with the runtime tools on its PATH and install that wrapper as `avatar`. The flake sets it to its own build.";
+      description = "Package providing `bin/avatar`, the only implementation of the avatar commands; the modules install it as `avatar` and list the runtime tools in its configuration file. The flake sets it to its own build.";
     };
 
     herdrPackage = mkOption {
       type = types.package;
-      description = "herdr, put on the PATH of the wrapped `avatar`.";
+      description = "herdr, listed in the configuration's `programs.search_path`.";
     };
 
     a2aPackage = mkOption {
