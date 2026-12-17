@@ -6,10 +6,13 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-pub(crate) use sections::{
+use sections::{
     AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
-    PortConfiguration, Role, VoiceConfiguration,
+    PortConfiguration, VoiceConfiguration,
 };
+
+#[cfg(test)]
+use sections::Role;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]

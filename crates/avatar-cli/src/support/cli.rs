@@ -1,4 +1,4 @@
-use std::io;
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -82,7 +82,8 @@ impl Command {
 }
 
 fn print_configuration(configuration: &Configuration) -> io::Result<ExitCode> {
-    println!("{}", configuration.render().map_err(io::Error::other)?);
+    let rendered = configuration.render().map_err(io::Error::other)?;
+    writeln!(io::stdout().lock(), "{rendered}")?;
     Ok(ExitCode::SUCCESS)
 }
 
