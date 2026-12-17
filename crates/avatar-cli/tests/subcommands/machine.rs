@@ -10,6 +10,8 @@ const RUNTIME_DIRECTORY: &str = if cfg!(target_os = "macos") {
     "run/avatar"
 };
 
+const DEFAULT_CONFIGURATION: &str = r#"{"machine": {"name": "testroom"}}"#;
+
 pub(crate) type TestResult = Result<(), Box<dyn Error>>;
 
 pub(crate) struct Machine {
@@ -22,6 +24,7 @@ impl Machine {
         fs::create_dir_all(home.path().join("bin"))?;
         fs::create_dir_all(home.path().join(RUNTIME_DIRECTORY))?;
         let machine = Self { home };
+        machine.configure(DEFAULT_CONFIGURATION)?;
         tools
             .iter()
             .try_for_each(|(name, body)| machine.install(name, body))?;
@@ -32,6 +35,13 @@ impl Machine {
         let path = self.path("bin").join(name);
         fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+        Ok(())
+    }
+
+    pub(crate) fn configure(&self, configuration: &str) -> TestResult {
+        let directory = self.path(".config/avatar");
+        fs::create_dir_all(&directory)?;
+        fs::write(directory.join("config.json"), configuration)?;
         Ok(())
     }
 
@@ -53,7 +63,6 @@ impl Machine {
         command.env("PATH", self.path("bin"));
         command.env("HOME", self.home.path());
         command.env("XDG_RUNTIME_DIR", self.path("run"));
-        command.env("AVATAR_AGENT_HOST", "testroom");
         command
     }
 

@@ -14,15 +14,10 @@ fn hand_over(
     directory: &Path,
     agent: &RemoteAgent,
     heard_through: i64,
+    characters: &ListedCharacter,
 ) -> io::Result<bool> {
     let servant_at = |found: &RemoteAgent| lookup.servant_at(found);
-    hand_to_remote_agent(
-        directory,
-        agent,
-        heard_through,
-        &servant_at,
-        &ListedCharacter,
-    )
+    hand_to_remote_agent(directory, agent, heard_through, &servant_at, characters)
 }
 
 fn verdict(failure: Option<String>, handed: io::Result<bool>) -> io::Result<ExitCode> {
@@ -38,8 +33,9 @@ pub(super) fn hand_to(
     directory: &Path,
     agent: &RemoteAgent,
     heard_through: i64,
+    characters: &ListedCharacter,
 ) -> io::Result<ExitCode> {
     let lookup = RememberedLookup::default();
-    let handed = hand_over(&lookup, directory, agent, heard_through);
+    let handed = hand_over(&lookup, directory, agent, heard_through, characters);
     verdict(lookup.failure(), handed)
 }

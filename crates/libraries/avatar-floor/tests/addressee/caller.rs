@@ -1,11 +1,10 @@
-use avatar_floor::agent_pane::{CALLER_HOST_VARIABLE, THIS_HOST_VARIABLE, caller_host};
+use avatar_floor::agent_pane::{CALLER_HOST_VARIABLE, caller_host};
+
+const THIS_HOST: &str = "here";
 
 fn called_from(caller: &str) -> Option<String> {
-    caller_host(|name| match name {
-        CALLER_HOST_VARIABLE => Some(caller.to_owned()),
-        THIS_HOST_VARIABLE => Some("here".to_owned()),
-        _ => None,
-    })
+    let variable = |name: &str| (name == CALLER_HOST_VARIABLE).then(|| caller.to_owned());
+    caller_host(variable, Some(THIS_HOST))
 }
 
 #[test]

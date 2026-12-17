@@ -3,6 +3,8 @@ use std::process::ExitCode;
 
 use clap::Args;
 
+use crate::support::configuration::Configuration;
+
 mod keeping;
 mod log;
 mod session;
@@ -17,6 +19,6 @@ pub(crate) struct HolderOptions {
     query: String,
 }
 
-pub(super) fn run(options: &HolderOptions) -> io::Result<ExitCode> {
-    session::run(&options.query)
+pub(super) fn run(options: &HolderOptions, configuration: &Configuration) -> io::Result<ExitCode> {
+    session::run(&options.query, configuration)
 }

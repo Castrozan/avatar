@@ -13,4 +13,3 @@ pub use carry::{Environment, RemoteTalk, TalkReport};
 
 pub const REMOTE_SEAT: &str = "remote";
 pub const LONGEST_SEAT_SECONDS: u64 = 12 * 60 * 60;
-pub const HOST_ENVIRONMENT_VARIABLE: &str = "AVATAR_AGENT_HOST";

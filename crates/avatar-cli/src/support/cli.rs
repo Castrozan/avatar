@@ -1,4 +1,4 @@
-use std::io;
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -57,14 +57,14 @@ enum ConversationCommand {
 }
 
 impl ConversationCommand {
-    fn run(self) -> io::Result<ExitCode> {
+    fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Talk(options) => Ok(talk::run(&options)),
-            Self::Holder(options) => holder::run(&options),
+            Self::Talk(options) => Ok(talk::run(&options, configuration)),
+            Self::Holder(options) => holder::run(&options, configuration),
             Self::Doctor(options) => doctor::run(&options),
-            Self::Wake(options) => wake::run(&options),
-            Self::Meeting(command) => Ok(command.run()),
-            Self::Mac(options) => mac::run(&options),
+            Self::Wake(options) => wake::run(&options, configuration),
+            Self::Meeting(command) => Ok(command.run(configuration)),
+            Self::Mac(options) => mac::run(&options, configuration),
             Self::SwitchLatency(options) => switch_latency::run(&options),
         }
     }
@@ -74,15 +74,16 @@ impl Command {
     fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
             Self::Config => print_configuration(configuration),
-            Self::Tool(command) => command.run(),
-            Self::Conversation(command) => command.run(),
-            Self::Daemon(command) => command.run(),
+            Self::Tool(command) => command.run(configuration),
+            Self::Conversation(command) => command.run(configuration),
+            Self::Daemon(command) => command.run(configuration),
         }
     }
 }
 
 fn print_configuration(configuration: &Configuration) -> io::Result<ExitCode> {
-    println!("{}", configuration.render().map_err(io::Error::other)?);
+    let rendered = configuration.render().map_err(io::Error::other)?;
+    writeln!(io::stdout().lock(), "{rendered}")?;
     Ok(ExitCode::SUCCESS)
 }
 

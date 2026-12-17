@@ -37,7 +37,7 @@ fn request(purpose: ListenerPurpose) -> ListeningRequest {
 
 pub(super) fn begin(tools: &Tools, directory: &Path, purpose: ListenerPurpose) -> Option<String> {
     let process = TalkProcess::new(tools.programs());
-    let health = HealthProbe::new(Endpoints::default());
+    let health = HealthProbe::new(Endpoints::for_control_port(8766));
     let units = SystemdUnits::new(process.clone(), health, ReadinessTiming::default());
     let mut listener = TalkListener::new(directory, process, units);
     let outcome = listener.begin_listening(&request(purpose));

@@ -1,8 +1,12 @@
 use std::error::Error;
+use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
 type TestResult = Result<(), Box<dyn Error>>;
+
+const CONFIGURATION: &str =
+    r#"{"machine": {"host": "chise", "browser_application": "/Applications/Chromium.app"}}"#;
 
 fn avatar(arguments: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_avatar"));
@@ -11,11 +15,10 @@ fn avatar(arguments: &[&str]) -> Command {
 }
 
 fn configured(arguments: &[&str], home: &Path) -> Result<Output, Box<dyn Error>> {
+    fs::create_dir_all(home.join(".config/avatar"))?;
+    fs::write(home.join(".config/avatar/config.json"), CONFIGURATION)?;
     let mut command = avatar(arguments);
-    command
-        .env("HOME", home)
-        .env("AVATAR_HOST", "chise")
-        .env("AVATAR_BROWSER_APPLICATION", "/Applications/Chromium.app");
+    command.env("HOME", home);
     Ok(command.output()?)
 }
 
@@ -57,10 +60,10 @@ fn a_meeting_verb_outside_the_three_is_a_usage_error() -> TestResult {
 }
 
 #[test]
-fn a_meeting_without_the_environment_names_the_missing_variable() -> TestResult {
+fn a_meeting_without_the_configuration_names_the_missing_setting() -> TestResult {
     let output = avatar(&["mac", "meeting", "start"]).output()?;
     assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("AVATAR_HOST is not set"));
+    assert!(text(&output.stderr).contains("machine.host is not set"));
     Ok(())
 }
 

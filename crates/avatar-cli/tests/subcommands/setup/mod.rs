@@ -19,12 +19,12 @@ fn manifest_for(machine: &Machine, port: u16, integrity: &str) -> Result<String,
 }
 
 fn setup(machine: &Machine, manifest: &str) -> Result<Output, Box<dyn std::error::Error>> {
-    let data = machine.path("data");
-    let output = machine
-        .command(&["setup", "--manifest", manifest])
-        .env("AVATAR_DATA_DIRECTORY", data)
-        .output()?;
-    Ok(output)
+    let configuration = serde_json::json!({
+        "machine": {"name": "testroom"},
+        "assets": {"data_directory": machine.path("data")},
+    });
+    machine.configure(&configuration.to_string())?;
+    machine.run(&["setup", "--manifest", manifest])
 }
 
 #[test]

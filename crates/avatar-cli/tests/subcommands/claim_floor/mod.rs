@@ -16,12 +16,21 @@ pub(super) const VOYAGER_LISTING: &str =
 pub(super) const PANES: &str = r#"echo '{"result": {"panes": [{"pane_id": "w1-1", "cwd": "/x"}, {"pane_id": "w1-2", "cwd": "/y"}]}}'"#;
 pub(super) const SERVANTS: &str = r#"echo '{"a": {"paneId": "w1-1", "servant": "Circe"}, "b": {"paneId": "w1-2", "servant": "Medea"}}'"#;
 
+fn list_characters(machine: &Machine) -> TestResult {
+    let configuration = json!({
+        "machine": {"name": "testroom"},
+        "assets": {"servant_characters": machine.path("characters.txt")},
+    });
+    machine.configure(&configuration.to_string())
+}
+
 pub(super) fn machine_with(tools: &[(&str, &str)]) -> Result<Machine, Box<dyn Error>> {
     let machine = Machine::with_tools(tools)?;
     fs::write(
         machine.path("characters.txt"),
         "Voyager | explorer\nCirce | witch\nMedea | sorceress\n",
     )?;
+    list_characters(&machine)?;
     Ok(machine)
 }
 
@@ -31,7 +40,6 @@ pub(super) fn claim(
     pane: Option<&str>,
 ) -> std::io::Result<Output> {
     let mut command = machine.command(arguments);
-    command.env("AVATAR_SERVANT_CHARACTERS", machine.path("characters.txt"));
     if let Some(id) = pane {
         command.env("HERDR_PANE_ID", id);
     }

@@ -12,6 +12,7 @@ mod system;
 pub(crate) use boundaries::TalkBoundaries;
 pub(crate) use caller::end_a_listening_command_with_its_caller;
 
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 
 #[derive(Args)]
@@ -25,9 +26,9 @@ pub(crate) struct TalkOptions {
     arguments: Vec<String>,
 }
 
-pub(crate) fn run(options: &TalkOptions) -> ExitCode {
+pub(crate) fn run(options: &TalkOptions, configuration: &Configuration) -> ExitCode {
     end_a_listening_command_with_its_caller(&options.arguments);
-    let mut boundaries = TalkBoundaries::on_this_machine(session_directory());
+    let mut boundaries = TalkBoundaries::on_this_machine(session_directory(), configuration);
     let status = run_talk(&mut boundaries, &options.arguments);
     ExitCode::from(u8::try_from(status).unwrap_or(1))
 }

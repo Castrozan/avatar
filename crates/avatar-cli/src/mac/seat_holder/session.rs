@@ -14,6 +14,7 @@ use super::super::environment::seat_config;
 use super::keeping::{hold_meeting, longest_seat_seconds};
 use super::log::SeatLog;
 use super::tunnel::ChildTunnel;
+use crate::support::configuration::Configuration;
 
 struct Holding<'run> {
     config: &'run SeatConfig,
@@ -93,8 +94,8 @@ async fn hold_until_terminated(config: SeatConfig, query: String) -> io::Result<
     holding.await.map_err(io::Error::other)
 }
 
-pub(super) fn run(query: &str) -> io::Result<ExitCode> {
-    let config = seat_config()?;
+pub(super) fn run(query: &str, configuration: &Configuration) -> io::Result<ExitCode> {
+    let config = seat_config(configuration)?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
     runtime.block_on(hold_until_terminated(config, query.to_owned()))
 }

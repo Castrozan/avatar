@@ -7,7 +7,7 @@ mod shared;
 mod sink;
 mod speaker;
 
-pub use control::{CONTROL_URL, ControlLevels};
+pub use control::ControlLevels;
 pub use microphone::RoomMicrophone;
 pub use shared::{Hush, SpeakerParts};
 pub use sink::{SeatSink, SeatStreamSink};

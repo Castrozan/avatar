@@ -1,4 +1,4 @@
-use avatar_assets::ProcessEnvironment;
+use avatar_assets::{AssetLocations, ProcessEnvironment};
 
 use crate::text::folding::folded;
 use std::collections::HashMap;
@@ -6,8 +6,11 @@ use std::collections::HashMap;
 pub type Vocabulary = HashMap<String, usize>;
 
 #[must_use]
-pub fn frequency_ranks() -> Option<Vocabulary> {
-    ranks_from_paths(&avatar_assets::ordinary_word_paths(&ProcessEnvironment))
+pub fn frequency_ranks(locations: &AssetLocations) -> Option<Vocabulary> {
+    ranks_from_paths(&avatar_assets::ordinary_word_paths(
+        locations,
+        &ProcessEnvironment,
+    ))
 }
 
 #[must_use]

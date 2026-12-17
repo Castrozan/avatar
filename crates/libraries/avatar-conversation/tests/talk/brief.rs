@@ -14,7 +14,8 @@ fn holder(host: Option<&str>) -> String {
 fn opened(words: &[&str], host: Option<&str>) -> Value {
     let scenario = json!({
         "entry": "talk", "argv": words, "ignore_streams": false,
-        "env": {"HERDR_PANE_ID": PANE, "AVATAR_AGENT_HOST": "chise"},
+        "env": {"HERDR_PANE_ID": PANE},
+        "machine_name": "chise",
         "files": {"addressee.json": holder(host)},
     });
     let argv: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();

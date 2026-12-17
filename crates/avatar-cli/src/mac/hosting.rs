@@ -9,6 +9,7 @@ use clap::Args;
 
 use super::environment::{page_directory, seat_config};
 use super::serving::host;
+use crate::support::configuration::Configuration;
 use avatar_assets::Asset;
 
 const SEAT_PORT: u16 = 8772;
@@ -55,9 +56,9 @@ fn browser_of(config: &SeatConfig, profile: &str, port: u16) -> HeadlessBrowser 
     HeadlessBrowser::on_this_mac(&config.browser_application, &flag, port)
 }
 
-fn seat_hosting(options: &SeatOptions) -> io::Result<Hosting> {
-    let config = seat_config()?;
-    let files = PageFiles::seat(&page_directory(Asset::SeatPage)?);
+fn seat_hosting(options: &SeatOptions, configuration: &Configuration) -> io::Result<Hosting> {
+    let config = seat_config(configuration)?;
+    let files = PageFiles::seat(&page_directory(Asset::SeatPage, configuration)?);
     Ok(Hosting {
         kind: Kind::Seat,
         program: program_of(&config, files, SEAT_PORT, "conversation"),
@@ -66,17 +67,17 @@ fn seat_hosting(options: &SeatOptions) -> io::Result<Hosting> {
     })
 }
 
-fn microphone_files() -> io::Result<PageFiles> {
-    let wake = page_directory(Asset::WakePage)?;
+fn microphone_files(configuration: &Configuration) -> io::Result<PageFiles> {
+    let wake = page_directory(Asset::WakePage, configuration)?;
     Ok(PageFiles::microphone(
         &wake,
-        &page_directory(Asset::SeatPage)?,
+        &page_directory(Asset::SeatPage, configuration)?,
     ))
 }
 
-fn microphone_hosting() -> io::Result<Hosting> {
-    let config = seat_config()?;
-    let files = microphone_files()?;
+fn microphone_hosting(configuration: &Configuration) -> io::Result<Hosting> {
+    let config = seat_config(configuration)?;
+    let files = microphone_files(configuration)?;
     Ok(Hosting {
         kind: Kind::Microphone,
         program: program_of(&config, files, MICROPHONE_PORT, "wake microphone"),
@@ -85,10 +86,13 @@ fn microphone_hosting() -> io::Result<Hosting> {
     })
 }
 
-pub(super) fn run_seat(options: &SeatOptions) -> io::Result<ExitCode> {
-    host(seat_hosting(options)?)
+pub(super) fn run_seat(
+    options: &SeatOptions,
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
+    host(seat_hosting(options, configuration)?)
 }
 
-pub(super) fn run_microphone() -> io::Result<ExitCode> {
-    host(microphone_hosting()?)
+pub(super) fn run_microphone(configuration: &Configuration) -> io::Result<ExitCode> {
+    host(microphone_hosting(configuration)?)
 }

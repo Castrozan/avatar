@@ -90,7 +90,7 @@ fn a_missing_model_path_leaves_speakers_unknown() -> Outcome {
     assert_eq!(identifier.identify(b"audio", &mut notes), Heard::default());
     assert_eq!(
         notes.0,
-        ["Speaker identity is off: AVATAR_SPEAKER_MODEL is not set"]
+        ["Speaker identity is off: no speaker model is configured"]
     );
     Ok(())
 }

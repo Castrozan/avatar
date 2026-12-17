@@ -2,9 +2,7 @@
  {
   "function": "this_host",
   "input": {
-   "environment": {
-    "AVATAR_AGENT_HOST": "box-a"
-   },
+   "machine_name": "box-a",
    "hostname": "other.local"
   },
   "expected": "box-a"
@@ -12,9 +10,7 @@
  {
   "function": "this_host",
   "input": {
-   "environment": {
-    "AVATAR_AGENT_HOST": ""
-   },
+   "machine_name": "",
    "hostname": "chise.lan"
   },
   "expected": "chise"
@@ -38,9 +34,7 @@
  {
   "function": "this_host",
   "input": {
-   "environment": {
-    "AVATAR_AGENT_HOST": "x.y"
-   },
+   "machine_name": "x.y",
    "hostname": "h"
   },
   "expected": "x.y"

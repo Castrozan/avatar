@@ -23,10 +23,11 @@ pub struct CommandEndpoints {
     pub command_timeout: Duration,
 }
 
-impl Default for CommandEndpoints {
-    fn default() -> Self {
+impl CommandEndpoints {
+    #[must_use]
+    pub fn for_websocket_port(websocket_port: u16) -> Self {
         Self {
-            control_url: "ws://127.0.0.1:8765".to_owned(),
+            control_url: format!("ws://127.0.0.1:{websocket_port}"),
             seat_health_url: "http://127.0.0.1:8769/health".to_owned(),
             seat_patience: Duration::from_millis(300),
             start_patience: Duration::from_secs(30),

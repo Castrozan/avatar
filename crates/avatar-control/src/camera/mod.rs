@@ -4,4 +4,4 @@ mod runner;
 
 pub use frame_socket::FrameSocketServer;
 pub use pipeline::{VideoDeviceFramePipeline, VideoDeviceSettings};
-pub use runner::{VirtualCamera, VirtualCameraSettings};
+pub use runner::{VirtualCamera, VirtualCameraEndpoints, VirtualCameraSettings};

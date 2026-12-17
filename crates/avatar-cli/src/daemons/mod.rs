@@ -6,6 +6,8 @@ use clap::Subcommand;
 use discord_voice::DiscordVoiceOptions;
 use live::LiveOptions;
 
+use crate::support::configuration::Configuration;
+
 pub(crate) mod discord_voice;
 pub(crate) mod listener;
 pub(crate) mod live;
@@ -24,11 +26,11 @@ pub(crate) enum DaemonCommand {
 }
 
 impl DaemonCommand {
-    pub(crate) fn run(self) -> io::Result<ExitCode> {
+    pub(crate) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Listener => listener::run().map(|()| ExitCode::SUCCESS),
-            Self::Live(options) => live::run(&options),
-            Self::DiscordVoice(options) => discord_voice::run(&options),
+            Self::Listener => listener::run(configuration).map(|()| ExitCode::SUCCESS),
+            Self::Live(options) => live::run(&options, configuration),
+            Self::DiscordVoice(options) => discord_voice::run(&options, configuration),
         }
     }
 }

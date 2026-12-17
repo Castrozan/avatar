@@ -19,6 +19,8 @@ pub(crate) const RUNTIME_DIRECTORY: &str = if cfg!(target_os = "macos") {
     "run/avatar"
 };
 
+const DEFAULT_CONFIGURATION: &str = r#"{"machine": {"name": "testroom"}}"#;
+
 pub(crate) type TestResult = Result<(), Box<dyn Error>>;
 
 pub(crate) struct Machine {
@@ -31,6 +33,7 @@ impl Machine {
         fs::create_dir_all(home.path().join("bin"))?;
         fs::create_dir_all(home.path().join(RUNTIME_DIRECTORY))?;
         let machine = Self { home };
+        machine.configure(DEFAULT_CONFIGURATION)?;
         tools
             .iter()
             .try_for_each(|(name, body)| machine.install(name, body))?;
@@ -84,13 +87,12 @@ impl Machine {
         command
     }
 
-    fn environment(&self) -> [(&'static str, std::path::PathBuf); 5] {
+    fn environment(&self) -> [(&'static str, std::path::PathBuf); 4] {
         [
             ("PATH", self.path("bin")),
             ("HOME", self.home.path().to_path_buf()),
             ("XDG_RUNTIME_DIR", self.path("run")),
             ("XDG_STATE_HOME", self.path("state")),
-            ("AVATAR_AGENT_HOST", "testroom".into()),
         ]
     }
 }

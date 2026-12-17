@@ -1,7 +1,9 @@
 mod configuration;
 mod environment;
 
-pub use configuration::{CloudVoiceSettings, Configuration, LocalVoiceSettings};
+pub use configuration::{
+    CloudVoiceSettings, Configuration, LocalVoiceSettings, SpeechVoiceSettings,
+};
 pub use environment::{language_from_tag, speech_generator_from_environment};
 
 use crate::synthesis::character::CharacterVoiced;

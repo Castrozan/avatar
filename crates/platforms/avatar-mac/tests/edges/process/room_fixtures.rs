@@ -31,6 +31,7 @@ pub(crate) fn config_of(directory: &Path) -> SeatConfig {
         browser_application: "/Applications/Chromium.app".to_owned(),
         home: directory.display().to_string(),
         holder_program: String::new(),
+        machine_name: None,
     }
 }
 

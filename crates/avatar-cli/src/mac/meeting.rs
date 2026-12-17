@@ -10,6 +10,7 @@ use clap::{Args, Subcommand};
 use super::room::{code_of, room};
 use crate::start::listen::run_arguments;
 use crate::start::notes::{self, NotesOptions};
+use crate::support::configuration::Configuration;
 
 const LISTEN_USAGE: &str = "usage: avatar-listen start [-h] [--language LANGUAGE]";
 
@@ -57,14 +58,14 @@ fn finish(room: &mut MacRoom, outcome: Result<i32, Failure>) -> ExitCode {
     }
 }
 
-pub(super) fn run(options: &MeetingOptions) -> io::Result<ExitCode> {
-    let mut room = room()?;
+pub(super) fn run(options: &MeetingOptions, configuration: &Configuration) -> io::Result<ExitCode> {
+    let mut room = room(configuration)?;
     let outcome = carry_out_verb(&mut room, &options.arguments);
     Ok(finish(&mut room, outcome))
 }
 
-fn start_listening(language: Option<&str>) -> io::Result<ExitCode> {
-    let mut room = room()?;
+fn start_listening(language: Option<&str>, configuration: &Configuration) -> io::Result<ExitCode> {
+    let mut room = room(configuration)?;
     let outcome = listen_to_the_call(&mut room, language).map(|()| 0);
     Ok(finish(&mut room, outcome))
 }
@@ -77,17 +78,20 @@ fn leave_with(code: i32) -> ExitCode {
     code_of(code)
 }
 
-fn listen(options: &ListenCallOptions) -> io::Result<ExitCode> {
+fn listen(options: &ListenCallOptions, configuration: &Configuration) -> io::Result<ExitCode> {
     match listen_command(&options.arguments) {
         ListenCommand::Delegate => Ok(run_arguments(&options.arguments)),
-        ListenCommand::Start { language } => start_listening(language.as_deref()),
+        ListenCommand::Start { language } => start_listening(language.as_deref(), configuration),
         ListenCommand::Exit(code) => Ok(leave_with(code)),
     }
 }
 
-pub(super) fn follow_the_call(action: &CallAction) -> io::Result<ExitCode> {
+pub(super) fn follow_the_call(
+    action: &CallAction,
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
     match action {
-        CallAction::Listen(options) => listen(options),
-        CallAction::Notes(options) => notes::run_on_mac(options),
+        CallAction::Listen(options) => listen(options, configuration),
+        CallAction::Notes(options) => notes::run_on_mac(options, configuration),
     }
 }

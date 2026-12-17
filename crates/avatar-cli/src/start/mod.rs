@@ -1,13 +1,14 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use avatar_adapters::commands::Endpoints;
 use avatar_floor::quiet::Seat;
 use avatar_seat::edges::{HttpProbe, SystemClock, SystemProcesses};
 use avatar_seat::meetings::StandardOutput;
 use avatar_seat::meetings::readiness::SystemReadiness;
 use avatar_seat::meetings::start::{StartEdges, start};
 use clap::{Args, ValueEnum};
+
+use crate::support::configuration::Configuration;
 
 mod command;
 pub(crate) mod listen;
@@ -55,24 +56,26 @@ fn edges<'edges>(
     processes: &'edges SystemProcesses,
     readiness: &'edges SystemReadiness<'edges>,
     clock: &'edges SystemClock,
+    seats: &'edges ConversationSeatPreparation,
 ) -> StartEdges<'edges> {
     StartEdges {
         processes,
         clock,
         readiness,
-        seats: &ConversationSeatPreparation,
+        seats,
         output: &StandardOutput,
     }
 }
 
-pub(crate) fn run(options: &StartOptions) -> ExitCode {
+pub(crate) fn run(options: &StartOptions, configuration: &Configuration) -> ExitCode {
     let processes = SystemProcesses;
     let health = HttpProbe {
-        port: Endpoints::default().control_port,
+        port: configuration.ports.http,
     };
     let readiness = readiness(&processes, &health);
     let clock = SystemClock::new();
-    let edges = edges(&processes, &readiness, &clock);
+    let seats = ConversationSeatPreparation::new(configuration);
+    let edges = edges(&processes, &readiness, &clock, &seats);
     finish(start(&edges, seat_of(options.seat), options.virtual_only))
 }
 

@@ -1,3 +1,4 @@
+mod mapping;
 mod sections;
 
 use std::ffi::OsString;
@@ -6,10 +7,13 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-pub(crate) use sections::{
+use sections::{
     AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
-    PortConfiguration, Role, VoiceConfiguration,
+    PortConfiguration, VoiceConfiguration,
 };
+
+#[cfg(test)]
+use sections::Role;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
@@ -66,5 +70,13 @@ fn malformed(file: &Path, error: &serde_json::Error) -> io::Error {
     )
 }
 
+#[cfg(test)]
+mod bridge_tests;
+#[cfg(test)]
+mod endpoint_tests;
+#[cfg(test)]
+mod loading_tests;
+#[cfg(test)]
+mod mapping_tests;
 #[cfg(test)]
 mod tests;

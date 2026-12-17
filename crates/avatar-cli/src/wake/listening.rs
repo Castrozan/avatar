@@ -1,15 +1,16 @@
 use std::process::ExitCode;
 
 use avatar_adapters::microphone::ParecMicrophone;
+use avatar_assets::AssetLocations;
 use avatar_routing::names::vocabulary::frequency_ranks;
 use avatar_wake::addressing::AddressingState;
 use avatar_wake::listener::{Boundaries, ConversationSeat, Microphone, WakeListener};
 
 use super::machine::Machine;
 
-fn addressing() -> AddressingState {
+fn addressing(locations: &AssetLocations) -> AddressingState {
     AddressingState {
-        vocabulary: frequency_ranks(),
+        vocabulary: frequency_ranks(locations),
         ..AddressingState::default()
     }
 }
@@ -25,7 +26,8 @@ pub(crate) fn listen(
     microphone: &mut dyn Microphone,
     dry_run: bool,
 ) -> ExitCode {
-    let mut listener = WakeListener::new(dry_run, addressing());
+    let locations = machine.configuration().asset_locations();
+    let mut listener = WakeListener::new(dry_run, addressing(&locations));
     let boundaries = Boundaries {
         effects: machine,
         seat,

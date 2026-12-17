@@ -5,6 +5,7 @@ use clap::Subcommand;
 use super::StartOptions;
 use super::listen::{self, ListenOptions};
 use super::notes::{self, NotesOptions};
+use crate::support::configuration::Configuration;
 
 #[derive(Subcommand)]
 pub(crate) enum MeetingCommand {
@@ -17,11 +18,11 @@ pub(crate) enum MeetingCommand {
 }
 
 impl MeetingCommand {
-    pub(crate) fn run(self) -> ExitCode {
+    pub(crate) fn run(self, configuration: &Configuration) -> ExitCode {
         match self {
             Self::Listen(options) => listen::run(&options),
             Self::Notes(options) => notes::run(&options),
-            Self::Start(options) => super::run(&options),
+            Self::Start(options) => super::run(&options, configuration),
         }
     }
 }

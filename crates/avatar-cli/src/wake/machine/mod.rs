@@ -19,6 +19,7 @@ pub(crate) use commands::Shell;
 pub(crate) use sessions::local_sessions;
 pub(super) use transcript::heard_entries;
 
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::talk::TalkBoundaries;
 pub(crate) use capture::SystemdCapture;
@@ -30,6 +31,7 @@ pub(crate) struct Machine {
     peers: Peers,
     decisions: DecisionsApi,
     runtime: Runtime,
+    configuration: Configuration,
 }
 
 fn key_file() -> PathBuf {
@@ -39,22 +41,34 @@ fn key_file() -> PathBuf {
     home.join(".secrets").join("openai-api-key")
 }
 
+fn single_worker_runtime() -> std::io::Result<Runtime> {
+    Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+}
+
 impl Machine {
-    pub(super) fn on_this_machine() -> std::io::Result<Self> {
-        Self::capturing_with(Box::new(SystemdCapture))
+    pub(super) fn on_this_machine(configuration: &Configuration) -> std::io::Result<Self> {
+        Self::capturing_with(Box::new(SystemdCapture::new(configuration)), configuration)
     }
 
-    pub(crate) fn capturing_with(capture: Box<dyn LocalCapture>) -> std::io::Result<Self> {
+    pub(crate) fn capturing_with(
+        capture: Box<dyn LocalCapture>,
+        configuration: &Configuration,
+    ) -> std::io::Result<Self> {
         Ok(Self {
             capture,
             directory: session_directory(),
-            peers: Peers::from_environment(),
+            peers: Peers::new(configuration.machine.peers.clone()),
             decisions: DecisionsApi::new(URL, key_file()),
-            runtime: Builder::new_multi_thread()
-                .worker_threads(1)
-                .enable_all()
-                .build()?,
+            runtime: single_worker_runtime()?,
+            configuration: configuration.clone(),
         })
+    }
+
+    pub(crate) const fn configuration(&self) -> &Configuration {
+        &self.configuration
     }
 
     pub(super) fn capture(&self) -> &dyn LocalCapture {
@@ -66,6 +80,6 @@ impl Machine {
     }
 
     fn talk(&self) -> TalkBoundaries {
-        TalkBoundaries::on_this_machine(self.directory.clone())
+        TalkBoundaries::on_this_machine(self.directory.clone(), &self.configuration)
     }
 }

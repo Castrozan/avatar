@@ -3,6 +3,8 @@ use std::process::ExitCode;
 
 use clap::Args;
 
+use crate::support::configuration::Configuration;
+
 mod listening;
 pub(crate) mod machine;
 mod query;
@@ -56,8 +58,8 @@ impl WakeOptions {
     }
 }
 
-pub(crate) fn run(options: &WakeOptions) -> io::Result<ExitCode> {
-    let machine = Machine::on_this_machine()?;
+pub(crate) fn run(options: &WakeOptions, configuration: &Configuration) -> io::Result<ExitCode> {
+    let machine = Machine::on_this_machine(configuration)?;
     dispatch(options, &machine, listening::run)
 }
 

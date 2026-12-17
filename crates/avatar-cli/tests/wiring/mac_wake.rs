@@ -60,6 +60,6 @@ fn the_mac_wake_lists_a2a_sessions_in_rex_blocks_without_herdr() -> TestResult {
 fn listening_on_a_mac_needs_the_avatar_host() -> TestResult {
     let output = idle_machine()?.run(&["mac", "wake"])?;
     assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("AVATAR_HOST is not set"));
+    assert!(text(&output.stderr).contains("machine.host is not set"));
     Ok(())
 }

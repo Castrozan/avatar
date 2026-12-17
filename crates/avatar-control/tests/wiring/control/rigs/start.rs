@@ -3,7 +3,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use avatar_control::control::{
-    ControlEnvironment, ControlServer, ControlServerSettings, MeterSettings,
+    ControlEnvironment, ControlPorts, ControlServer, ControlServerSettings, MeterSettings,
 };
 use avatar_control::server::DiscardingSpeechPort;
 use futures_util::{SinkExt, StreamExt};
@@ -20,25 +20,24 @@ pub(crate) const WAIT: Duration = Duration::from_secs(10);
 pub(crate) type Failure = Box<dyn std::error::Error>;
 pub(crate) type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
-pub(crate) fn ephemeral(name: &str) -> Option<String> {
-    matches!(name, "AVATAR_WS_PORT" | "AVATAR_HTTP_PORT").then(|| "0".to_owned())
-}
+const EPHEMERAL_PORTS: ControlPorts = ControlPorts {
+    websocket: 0,
+    http: 0,
+    renderer: 3000,
+};
 
-pub(crate) fn settings(
-    home: &Path,
-    meter: Option<MeterSettings>,
-) -> std::io::Result<ControlServerSettings> {
-    let environment = ControlEnvironment::from_lookup(ephemeral, home)?;
+pub(crate) fn settings(home: &Path, meter: Option<MeterSettings>) -> ControlServerSettings {
+    let environment = ControlEnvironment::new(EPHEMERAL_PORTS, None, home);
     let mut settings = ControlServerSettings::from_environment(environment);
     settings.meter = meter;
-    Ok(settings)
+    settings
 }
 
 pub(crate) async fn start(
     home: &Path,
     meter: Option<MeterSettings>,
 ) -> Result<ControlServer, Failure> {
-    Ok(ControlServer::start(settings(home, meter)?, DiscardingSpeechPort).await?)
+    Ok(ControlServer::start(settings(home, meter), DiscardingSpeechPort).await?)
 }
 
 pub(crate) async fn identify(address: SocketAddr, role: &str) -> Result<Socket, Failure> {

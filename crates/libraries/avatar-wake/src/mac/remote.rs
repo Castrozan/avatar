@@ -78,7 +78,7 @@ fn claim_command(host: &str, addressee: &Addressee) -> Vec<String> {
 }
 
 fn missing_room() -> BoundaryFailure {
-    BoundaryFailure::Invalid("'AVATAR_AGENT_HOST'".to_owned())
+    BoundaryFailure::Invalid("'machine.name'".to_owned())
 }
 
 pub(super) fn hand_to_the_avatar_host(edges: &dyn MacEdges, addressee: &Addressee) -> Boundary<()> {

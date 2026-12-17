@@ -1,10 +1,14 @@
 [
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -14,13 +18,15 @@
   "nan": {}
  },
  {
-  "env": {
-   "CDP_PORT": "9333"
+  "endpoints": {
+   "devtools_port": 9333,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
   },
   "argv": [],
   "result": {
-   "CDP_PORT": 9333,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9333,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -30,13 +36,15 @@
   "nan": {}
  },
  {
-  "env": {
-   "CDP_PORT": ""
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video3"
   },
   "argv": [],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video3",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -46,63 +54,15 @@
   "nan": {}
  },
  {
-  "env": {
-   "CDP_PORT": "abc"
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3100,
+   "video_device": "/dev/video10"
   },
   "argv": [],
   "result": {
-   "CDP_PORT": null,
-   "V4L2_DEVICE": "/dev/video10",
-   "FPS": 60,
-   "WIDTH": 1280,
-   "HEIGHT": 720,
-   "RENDERER": "3000",
-   "URL": "http://localhost:3000/?output=1"
-  },
-  "nan": {
-   "CDP_PORT": true
-  }
- },
- {
-  "env": {
-   "V4L2_DEVICE": "/dev/video3"
-  },
-  "argv": [],
-  "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video3",
-   "FPS": 60,
-   "WIDTH": 1280,
-   "HEIGHT": 720,
-   "RENDERER": "3000",
-   "URL": "http://localhost:3000/?output=1"
-  },
-  "nan": {}
- },
- {
-  "env": {
-   "V4L2_DEVICE": ""
-  },
-  "argv": [],
-  "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
-   "FPS": 60,
-   "WIDTH": 1280,
-   "HEIGHT": 720,
-   "RENDERER": "3000",
-   "URL": "http://localhost:3000/?output=1"
-  },
-  "nan": {}
- },
- {
-  "env": {
-   "AVATAR_RENDERER_PORT": "3100"
-  },
-  "argv": [],
-  "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -112,14 +72,18 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps",
    "30"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 30,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -129,7 +93,11 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--width",
    "640",
@@ -137,8 +105,8 @@
    "360"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 640,
    "HEIGHT": 360,
@@ -148,7 +116,11 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps",
    "30",
@@ -156,8 +128,8 @@
    "15"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 30,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -167,13 +139,17 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -183,14 +159,18 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps",
    "abc"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": null,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -202,14 +182,18 @@
   }
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps",
    "24.9"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 24,
    "WIDTH": 1280,
    "HEIGHT": 720,
@@ -219,15 +203,19 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--width",
    "--height",
    "100"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": null,
    "HEIGHT": 100,
@@ -239,14 +227,18 @@
   }
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--height",
    "480x"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 60,
    "WIDTH": 1280,
    "HEIGHT": 480,
@@ -256,7 +248,11 @@
   "nan": {}
  },
  {
-  "env": {},
+  "endpoints": {
+   "devtools_port": 9222,
+   "renderer_port": 3000,
+   "video_device": "/dev/video10"
+  },
   "argv": [
    "--fps",
    "30",
@@ -266,8 +262,8 @@
    "1080"
   ],
   "result": {
-   "CDP_PORT": 9222,
-   "V4L2_DEVICE": "/dev/video10",
+   "devtools_port": 9222,
+   "video_device": "/dev/video10",
    "FPS": 30,
    "WIDTH": 1920,
    "HEIGHT": 1080,

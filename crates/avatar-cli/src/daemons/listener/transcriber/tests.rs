@@ -3,8 +3,9 @@ use std::error::Error;
 use std::ffi::OsString;
 use std::fs;
 
+use avatar_assets::AssetLocations;
 use avatar_listening::listener::daemon::{TranscribeFailure, Transcriber};
-use avatar_transcription::HexClient;
+use avatar_transcription::{HexClient, ScribeClient};
 use tempfile::TempDir;
 use tokio::runtime::{Builder, Runtime};
 
@@ -39,16 +40,22 @@ impl Fixture {
         Ok(self)
     }
 
-    fn environment(&self) -> HashMap<String, OsString> {
-        let roster = self.directory.path().join("roster.txt");
-        HashMap::from([
-            ("ELEVENLABS_API_KEY".to_owned(), "test-key".into()),
-            ("AVATAR_SERVANT_ROSTER".to_owned(), roster.into_os_string()),
-        ])
+    fn environment() -> HashMap<String, OsString> {
+        HashMap::from([("ELEVENLABS_API_KEY".to_owned(), "test-key".into())])
+    }
+
+    fn scribe(&self, sender: &ScriptedSender) -> ScribeClient<ScriptedSender> {
+        let roster = Some(self.directory.path().join("roster.txt"));
+        scribe_client(
+            sender.clone(),
+            &Self::environment(),
+            roster,
+            &AssetLocations::default(),
+        )
     }
 
     fn hear(&self, sender: &ScriptedSender) -> Result<String, TranscribeFailure> {
-        let cloud = scribe_client(sender.clone(), &self.environment());
+        let cloud = self.scribe(sender);
         let discovery = self.directory.path().join("local-api.json");
         let local = HexClient::new(sender.clone(), discovery);
         let mut transcriber =

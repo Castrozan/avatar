@@ -5,7 +5,7 @@ use avatar_floor::quiet::Seat;
 use avatar_live::boundaries::{Console, HolderLookup};
 use avatar_live::client::LiveClient;
 use avatar_live::client::provisioning::AgentApi;
-use avatar_live::session::{PROVIDER, RATE};
+use avatar_live::session::PROVIDER;
 use avatar_live::voices::voice_of_the_room_holder;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -14,7 +14,6 @@ use super::Environment;
 use super::brief::configured_brief;
 use super::seat::configured_seat;
 use super::tasks::Launch;
-use crate::daemons::live::devices::{RoomSpeaker, stream_microphone};
 use crate::daemons::live::records::{RoomHolder, RunClock, StandardOutput, VoiceChoice};
 use crate::daemons::live::room::Room;
 use crate::daemons::live::shutdown::Shutdown;
@@ -64,7 +63,7 @@ async fn provisioned(environment: &Environment, holders: &mut RoomHolder) -> io:
 
 async fn awaited_floor(environment: &Environment) -> (RoomHolder, VoiceChoice, String) {
     let mut holders = RoomHolder::new(environment.directory.clone());
-    let choice = VoiceChoice::from_environment();
+    let choice = VoiceChoice::from_locations(&environment.configuration.asset_locations());
     let choose = |name: &str| choice.voice_for_servant(name);
     let first_voice = voice_of_the_room_holder(&mut holders, &mut RunClock::new(), choose).await;
     (holders, choice, first_voice)
@@ -96,15 +95,8 @@ pub(super) async fn launch(
 ) -> io::Result<Running> {
     let foundation = Foundation::new(environment).await?;
     let client = foundation.connect().await?;
-    let speaker = RoomSpeaker::start(RATE, foundation.seat, Arc::clone(shutdown))?;
+    let speaker = environment.speaker(foundation.seat, shutdown)?;
     let (voice, line, received) = voice_line();
     let launch = Launch::new((environment, shutdown), foundation, voice);
     Ok(launch.running(client, speaker, (line, received)))
-}
-
-pub(super) async fn report_microphone(device: String, voice: VoiceHandle, shutdown: Arc<Shutdown>) {
-    match stream_microphone(device, voice).await {
-        Ok(()) => shutdown.request(),
-        Err(failure) => shutdown.fail(failure.to_string()),
-    }
 }

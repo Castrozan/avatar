@@ -27,6 +27,7 @@ pub(crate) fn seat_config(home: &str) -> SeatConfig {
         browser_application: "/Applications/Chromium.app".to_owned(),
         home: home.to_owned(),
         holder_program: String::new(),
+        machine_name: None,
     }
 }
 

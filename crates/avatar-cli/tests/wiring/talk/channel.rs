@@ -9,11 +9,20 @@ const SERVANTS_LISTING: &str = r#"echo '{"a": {"paneId": "w1:p1", "servant": "Ci
 const CIRCE_HOLDS: &str =
     r#"{"pane": "w1:p1", "servant": "Circe", "heard_through": 0, "host": null}"#;
 
+fn list_characters(machine: &Machine) -> TestResult {
+    let configuration = serde_json::json!({
+        "machine": {"name": "testroom"},
+        "assets": {"servant_characters": machine.path("characters.txt")},
+    });
+    machine.configure(&configuration.to_string())
+}
+
 fn machine_where_circe_holds_the_floor() -> Result<Machine, Box<dyn std::error::Error>> {
     let machine = open_conversation()?;
     machine.install("a2a", SERVANTS_LISTING)?;
     let characters = "Circe | witch\nMedea | sorceress\n";
     fs::write(machine.path("characters.txt"), characters)?;
+    list_characters(&machine)?;
     fs::write(machine.runtime().join("addressee.json"), CIRCE_HOLDS)?;
     Ok(machine)
 }
@@ -47,7 +56,6 @@ fn a_joined_session_that_is_not_the_holder_is_refused_the_floor() -> TestResult 
     let _followers = follow_everywhere(&machine)?;
     let output = machine
         .command(&["claim-floor"])
-        .env("AVATAR_SERVANT_CHARACTERS", machine.path("characters.txt"))
         .env("HERDR_PANE_ID", PANES[1])
         .output()?;
     assert_eq!(output.status.code(), Some(1));

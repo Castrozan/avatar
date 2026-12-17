@@ -2,6 +2,7 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 
 use avatar_floor::protocol::json_lines::run_json_lines as run_floor_json_lines;
+use avatar_routing::names::vocabulary::frequency_ranks;
 use avatar_routing::protocol::json_lines::run_json_lines as run_routing_json_lines;
 use clap::Subcommand;
 
@@ -23,6 +24,8 @@ use control::ControlOptions;
 use dispatch::DispatchOptions;
 use hosts::HostCommand;
 
+use crate::support::configuration::Configuration;
+
 #[derive(Subcommand)]
 pub(crate) enum ToolCommand {
     #[command(about = "Answer routing JSON-lines requests from stdin")]
@@ -37,7 +40,7 @@ pub(crate) enum ToolCommand {
     )]
     Dispatch(DispatchOptions),
     #[command(
-        about = "Serve the renderer, from AVATAR_RENDERER_ROOT or the embedded files, without caching"
+        about = "Serve the renderer, from assets.renderer_root or the embedded files, without caching"
     )]
     Serve(ServeOptions),
     #[command(about = "Run the owned avatar browser: supervise URL, endpoint, stop or controls")]
@@ -55,22 +58,22 @@ pub(crate) enum ToolCommand {
 }
 
 impl ToolCommand {
-    pub(crate) fn run(self) -> io::Result<ExitCode> {
+    pub(crate) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Routing => routing(),
+            Self::Routing => routing(configuration),
             Self::Floor => floor(),
-            Self::Control(options) => succeed(control::run(&options)),
-            Self::Dispatch(options) => dispatch::run(&options),
-            Self::Serve(options) => succeed(serve::run(&options)),
+            Self::Control(options) => succeed(control::run(&options, configuration)),
+            Self::Dispatch(options) => dispatch::run(&options, configuration),
+            Self::Serve(options) => succeed(serve::run(&options, configuration)),
             Self::Browser(options) => succeed(browser::run(&options)),
-            Self::Host(command) => command.run(),
-            other => other.run_local_tools(),
+            Self::Host(command) => command.run(configuration),
+            other => other.run_local_tools(configuration),
         }
     }
 
-    fn run_local_tools(self) -> io::Result<ExitCode> {
+    fn run_local_tools(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Setup(options) => succeed(setup::run(&options)),
+            Self::Setup(options) => succeed(setup::run(&options, configuration)),
             Self::Audio(options) => audio::run(&options.action),
             Self::Transcribe => succeed(transcribe::run()),
             _ => Ok(stop::run()),
@@ -78,10 +81,12 @@ impl ToolCommand {
     }
 }
 
-fn routing() -> io::Result<ExitCode> {
+fn routing(configuration: &Configuration) -> io::Result<ExitCode> {
+    let vocabulary = frequency_ranks(&configuration.asset_locations());
     succeed(run_routing_json_lines(
         io::stdin().lock(),
         io::stdout().lock(),
+        vocabulary.as_ref(),
     ))
 }
 

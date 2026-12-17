@@ -8,6 +8,7 @@ pub(crate) mod claim_floor;
 mod remote_seat;
 mod window_reveal;
 
+use crate::support::configuration::Configuration;
 use crate::tools::succeed;
 
 #[derive(Subcommand)]
@@ -32,12 +33,12 @@ pub(crate) enum HostCommand {
 }
 
 impl HostCommand {
-    pub(crate) fn run(self) -> io::Result<ExitCode> {
+    pub(crate) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::RemoteSeat(options) => succeed(remote_seat::run(&options)),
-            Self::Camera(options) => succeed(camera::run(&options)),
-            Self::WindowReveal => window_reveal::run(),
-            Self::ClaimFloor(options) => claim_floor::run(&options),
+            Self::RemoteSeat(options) => succeed(remote_seat::run(&options, configuration)),
+            Self::Camera(options) => succeed(camera::run(&options, configuration)),
+            Self::WindowReveal => window_reveal::run(configuration),
+            Self::ClaimFloor(options) => claim_floor::run(&options, configuration),
         }
     }
 }

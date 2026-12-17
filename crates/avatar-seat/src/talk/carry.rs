@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use avatar_floor::agent_pane::agent_pane;
 
-use super::HOST_ENVIRONMENT_VARIABLE;
 use super::actions::carry_out;
 use crate::edges::EdgeFailure;
 use crate::local::{LocalSeat, SeatFailure};
@@ -31,8 +30,10 @@ impl<'edges> RemoteTalk<'edges> {
 
     pub fn run(&self, arguments: &[String]) -> Result<TalkReport, EdgeFailure> {
         let mut stdout = String::new();
-        let outcome = with_the_agent_that_receives_live_tasks(self.environment, arguments)
-            .and_then(|full| carry_out(self, &full, &mut stdout));
+        let machine_name = self.local.config.machine_name.as_deref();
+        let outcome =
+            with_the_agent_that_receives_live_tasks(self.environment, machine_name, arguments)
+                .and_then(|full| carry_out(self, &full, &mut stdout));
         report_of(outcome, stdout)
     }
 }
@@ -57,8 +58,11 @@ fn present<'map>(environment: &'map Environment, name: &str) -> Option<&'map Str
     environment.get(name).filter(|text| !text.is_empty())
 }
 
-fn agent_argument(environment: &Environment) -> Result<Vec<String>, SeatFailure> {
-    let host = present(environment, HOST_ENVIRONMENT_VARIABLE);
+fn agent_argument(
+    environment: &Environment,
+    machine_name: Option<&str>,
+) -> Result<Vec<String>, SeatFailure> {
+    let host = machine_name.filter(|name| !name.is_empty());
     let pane = agent_pane(|name| present(environment, name).cloned());
     match (host, pane) {
         (Some(host), Some(pane)) => Ok(vec!["--agent".to_owned(), format!("{host}:{pane}")]),
@@ -68,11 +72,16 @@ fn agent_argument(environment: &Environment) -> Result<Vec<String>, SeatFailure>
 
 fn with_the_agent_that_receives_live_tasks(
     environment: &Environment,
+    machine_name: Option<&str>,
     arguments: &[String],
 ) -> Result<Vec<String>, SeatFailure> {
     let opens = arguments.first().is_some_and(|verb| verb == "open");
     if !opens || !arguments.iter().any(|word| word == "--live") {
         return Ok(arguments.to_vec());
     }
-    Ok([arguments.to_vec(), agent_argument(environment)?].concat())
+    Ok([
+        arguments.to_vec(),
+        agent_argument(environment, machine_name)?,
+    ]
+    .concat())
 }

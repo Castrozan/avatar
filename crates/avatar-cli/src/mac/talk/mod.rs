@@ -13,6 +13,7 @@ use units::LaunchdTalkUnits;
 
 use super::environment::seat_config;
 use super::room::{code_of, room};
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::talk::{TalkBoundaries, end_a_listening_command_with_its_caller};
 
@@ -29,16 +30,17 @@ pub(crate) struct TalkOptions {
     arguments: Vec<String>,
 }
 
-fn boundaries() -> MacBoundaries {
+fn boundaries(configuration: &Configuration) -> MacBoundaries {
     let directory = session_directory();
     let listener = LaunchdTalkListener::on_this_mac(directory.clone());
-    TalkBoundaries::with_parts(directory, LaunchdTalkUnits::on_this_mac(), listener)
+    let units = LaunchdTalkUnits::on_this_mac();
+    TalkBoundaries::with_parts(directory, units, listener, configuration)
 }
 
-fn host() -> io::Result<MacHostTalk<MacBoundaries>> {
+fn host(configuration: &Configuration) -> io::Result<MacHostTalk<MacBoundaries>> {
     Ok(MacHostTalk {
-        boundary: boundaries(),
-        config: seat_config()?,
+        boundary: boundaries(configuration),
+        config: seat_config(configuration)?,
     })
 }
 
@@ -46,16 +48,22 @@ fn run_with(
     seat: &mut impl MacTalkRoom,
     host: &mut MacHostTalk<MacBoundaries>,
     arguments: &[String],
+    configuration: &Configuration,
 ) -> ExitCode {
     let mut live = MacLiveOpening {
-        boundary: boundaries(),
+        boundary: boundaries(configuration),
     };
     code_of(run_talk(seat, host, &mut live, arguments))
 }
 
-pub(super) fn run(options: &TalkOptions) -> io::Result<ExitCode> {
+pub(super) fn run(options: &TalkOptions, configuration: &Configuration) -> io::Result<ExitCode> {
     end_a_listening_command_with_its_caller(&options.arguments);
-    let mut host = host()?;
-    let mut seat = room()?.with_talk(boundaries());
-    Ok(run_with(&mut seat, &mut host, &options.arguments))
+    let mut host = host(configuration)?;
+    let mut seat = room(configuration)?.with_talk(boundaries(configuration));
+    Ok(run_with(
+        &mut seat,
+        &mut host,
+        &options.arguments,
+        configuration,
+    ))
 }

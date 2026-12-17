@@ -26,6 +26,7 @@ pub struct SeatConfig {
     pub browser_application: String,
     pub home: String,
     pub holder_program: String,
+    pub machine_name: Option<String>,
 }
 
 impl SeatConfig {

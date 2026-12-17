@@ -9,6 +9,7 @@ use super::seat_speaker::MacSpeaker;
 use super::sinks::sinks_of;
 use super::speaker::PacatSpeaker;
 use crate::daemons::live::shutdown::Shutdown;
+use crate::support::configuration::Configuration;
 
 pub(crate) enum RoomSpeaker {
     Pacat(PacatSpeaker),
@@ -20,17 +21,27 @@ fn start_pacat(rate: u32, seat: Seat, shutdown: Arc<Shutdown>) -> io::Result<Roo
     PacatSpeaker::start(rate, &sinks_of(seat), carried, shutdown).map(RoomSpeaker::Pacat)
 }
 
-fn start_for_platform(rate: u32, seat: Seat, shutdown: Arc<Shutdown>) -> io::Result<RoomSpeaker> {
+fn start_for_platform(
+    rate: u32,
+    seat: Seat,
+    shutdown: Arc<Shutdown>,
+    configuration: &Configuration,
+) -> io::Result<RoomSpeaker> {
     if cfg!(target_os = "macos") {
-        MacSpeaker::start(rate, shutdown).map(RoomSpeaker::Mac)
+        MacSpeaker::start(rate, shutdown, configuration).map(RoomSpeaker::Mac)
     } else {
         start_pacat(rate, seat, shutdown)
     }
 }
 
 impl RoomSpeaker {
-    pub(crate) fn start(rate: u32, seat: Seat, shutdown: Arc<Shutdown>) -> io::Result<Self> {
-        start_for_platform(rate, seat, shutdown)
+    pub(crate) fn start(
+        rate: u32,
+        seat: Seat,
+        shutdown: Arc<Shutdown>,
+        configuration: &Configuration,
+    ) -> io::Result<Self> {
+        start_for_platform(rate, seat, shutdown, configuration)
     }
 }
 

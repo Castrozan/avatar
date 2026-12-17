@@ -1,5 +1,6 @@
 use std::error::Error;
-use std::process::Command;
+use std::path::PathBuf;
+use std::process::{Command, Output};
 
 use serde_json::Value;
 
@@ -27,13 +28,23 @@ fn control_subcommand_serves_health_on_the_http_port() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn control_subcommand_rejects_an_invalid_port_variable() -> TestResult {
+fn control_with_configuration(text: &str) -> Result<(Output, PathBuf), Box<dyn Error>> {
+    let home = tempfile::tempdir()?;
+    std::fs::create_dir_all(home.path().join("avatar"))?;
+    let file = home.path().join("avatar/config.json");
+    std::fs::write(&file, text)?;
     let output = Command::new(env!("CARGO_BIN_EXE_avatar"))
         .args(["control", "--discard-speech"])
-        .env("AVATAR_WS_PORT", "not-a-port")
+        .env("XDG_CONFIG_HOME", home.path())
         .output()?;
+    Ok((output, file))
+}
+
+#[test]
+fn control_subcommand_rejects_an_invalid_port_in_the_configuration() -> TestResult {
+    let (output, file) = control_with_configuration(r#"{"ports": {"websocket": "not-a-port"}}"#)?;
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("AVATAR_WS_PORT"));
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(message.contains(&file.display().to_string()), "{message}");
     Ok(())
 }

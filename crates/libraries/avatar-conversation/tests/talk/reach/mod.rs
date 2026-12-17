@@ -12,7 +12,8 @@ const WARNING: &str = "the room said something on its error stream\n";
 fn forwarded(arguments: &[&str], room_result: &Value) -> Value {
     let scenario = json!({
         "processes": {"ssh": room_result},
-        "env": {"AVATAR_ROOM": "mac", "AVATAR_AGENT_HOST": "chise"},
+        "env": {"AVATAR_ROOM": "mac"},
+        "machine_name": "chise",
     });
     let mut world = World::new(&scenario);
     let argv: Vec<String> = arguments.iter().map(|word| (*word).to_owned()).collect();

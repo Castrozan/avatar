@@ -8,7 +8,7 @@ use super::signal::{Case, Cases};
 use super::{TURN_TOLERANCE, assert_close, cases, model_path};
 use crate::support::Outcome;
 
-const VARIABLE: &str = "AVATAR_TURN_MODEL";
+const VARIABLE: &str = "AVATAR_TEST_TURN_MODEL";
 const STORE_PATH: &str = "/nix/store/ny4gbj36s6yvzrqj4c1v12rqqvnzip8b-smart-turn-v3.2-cpu.onnx";
 
 fn probability_of(model: &mut SmartTurnModel, case: &Case) -> Option<f64> {

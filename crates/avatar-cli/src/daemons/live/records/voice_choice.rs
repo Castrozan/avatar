@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use avatar_assets::Asset;
+use avatar_assets::{Asset, AssetLocations};
 use avatar_live::voices::voice_for;
 use avatar_wake::character::listing::parse_listed_characters;
 
@@ -16,10 +16,10 @@ fn text_of(path: Option<&PathBuf>) -> Option<String> {
 }
 
 impl VoiceChoice {
-    pub(crate) fn from_environment() -> Self {
+    pub(crate) fn from_locations(locations: &AssetLocations) -> Self {
         Self {
-            characters: avatar_assets::resolve(Asset::ServantCharacters).ok(),
-            voices: avatar_assets::resolve(Asset::CharacterVoices).ok(),
+            characters: avatar_assets::resolve(Asset::ServantCharacters, locations).ok(),
+            voices: avatar_assets::resolve(Asset::CharacterVoices, locations).ok(),
         }
     }
 

@@ -9,7 +9,6 @@ use crate::talk::ports::{Console, Environment, Subprocess};
 use crate::talk::state::this_pane;
 
 const ROOM_VARIABLE: &str = "AVATAR_ROOM";
-const HOST_VARIABLE: &str = "AVATAR_AGENT_HOST";
 const LONGEST_SEAT_SECONDS: f64 = 43_200.0;
 
 pub(super) fn on_host(room: &str, command: &[String]) -> Vec<String> {
@@ -26,7 +25,7 @@ pub(super) fn plan_towards(
     room: Option<&str>,
     arguments: &[String],
 ) -> Option<ForwardedCommand> {
-    let configured = environment.variable(HOST_VARIABLE);
+    let configured = environment.machine_name();
     let host = this_host(configured.as_deref(), &environment.hostname());
     let pane = this_pane(environment);
     forwarding_plan(room, &host, arguments, pane.as_deref())

@@ -1,12 +1,13 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use avatar_floor::floor::RemoteAgent;
+use avatar_floor::floor::{RemoteAgent, ServantCharacter};
 use avatar_wake::floor_cli::ClaimOutcome;
 use clap::Args;
 
 mod agent;
 mod character;
+mod local_floor;
 mod lookup;
 mod pane;
 
@@ -14,15 +15,17 @@ pub(crate) use pane::claim_the_room;
 mod parsing;
 mod speaker;
 
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
-use parsing::parse_remote_agent;
+use character::ListedCharacter;
+use parsing::{NamedAgent, parse_named_agent};
 
 #[derive(Args)]
 pub(crate) struct ClaimFloorOptions {
-    #[arg(long, value_name = "HOST:PANE", value_parser = parse_remote_agent, conflicts_with = "speaker", help = "Hand the floor to this agent and show its character")]
-    agent: Option<RemoteAgent>,
-    #[arg(long, value_name = "HOST:PANE", value_parser = parse_remote_agent, help = "Speak for this agent from another machine if it may")]
-    speaker: Option<RemoteAgent>,
+    #[arg(long, value_name = "HOST:PANE", value_parser = parse_named_agent, conflicts_with = "speaker", help = "Hand the floor to this agent and show its character")]
+    agent: Option<NamedAgent>,
+    #[arg(long, value_name = "HOST:PANE", value_parser = parse_named_agent, help = "Speak for this agent from another machine if it may")]
+    speaker: Option<NamedAgent>,
     #[arg(
         long,
         default_value_t = 0,
@@ -36,34 +39,44 @@ pub(super) fn fail(message: &str) -> io::Result<ExitCode> {
     Ok(ExitCode::FAILURE)
 }
 
-pub(super) fn conclude(outcome: ClaimOutcome) -> io::Result<ExitCode> {
+fn conclude(outcome: ClaimOutcome, characters: &ListedCharacter) -> io::Result<ExitCode> {
     match outcome {
         ClaimOutcome::Refused { message } => fail(&message),
         ClaimOutcome::Speaks { servant } => {
-            show_servant(servant);
+            show_servant(servant, characters);
             Ok(ExitCode::SUCCESS)
         }
     }
 }
 
-fn show_servant(servant: Option<String>) {
+fn show_servant(servant: Option<String>, characters: &ListedCharacter) {
     let Some(name) = servant else {
         return;
     };
-    character::show_for(&name);
+    characters.show_for(&name);
 }
 
 pub(super) fn unreadable_session(reason: &str) -> io::Result<ExitCode> {
     fail(&format!("The agent's session could not be read: {reason}"))
 }
 
-pub(crate) fn run(options: &ClaimFloorOptions) -> io::Result<ExitCode> {
+fn agent_of(named: Option<&NamedAgent>, configuration: &Configuration) -> Option<RemoteAgent> {
+    named.map(|agent| agent.seen_from(configuration.machine.name.as_deref()))
+}
+
+pub(crate) fn run(
+    options: &ClaimFloorOptions,
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
     let directory = session_directory();
-    match (&options.agent, &options.speaker) {
-        (Some(agent), _) => agent::hand_to(&directory, agent, options.heard_through),
+    let characters = ListedCharacter::new(configuration.asset_locations());
+    let agent = agent_of(options.agent.as_ref(), configuration);
+    let speaker = agent_of(options.speaker.as_ref(), configuration);
+    match (&agent, &speaker) {
+        (Some(agent), _) => agent::hand_to(&directory, agent, options.heard_through, &characters),
         (None, _) if options.heard_through != 0 => misuse("--heard-through needs --agent"),
-        (None, Some(speaker)) => speaker::claim_for_speaker(&directory, speaker),
-        (None, None) => pane::claim_for_this_pane(&directory),
+        (None, Some(speaker)) => speaker::claim_for_speaker(&directory, speaker, &characters),
+        (None, None) => pane::claim_for_this_pane(&directory, configuration, &characters),
     }
 }
 

@@ -8,6 +8,7 @@ use avatar_seat::meetings::camera::CameraConfig;
 use nix::unistd::getuid;
 
 use super::environment::seat_config;
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 
 pub(super) const LAUNCHCTL: &str = "/bin/launchctl";
@@ -35,8 +36,8 @@ fn settings_of(config: SeatConfig) -> MacRoomSettings {
     }
 }
 
-pub(crate) fn room() -> io::Result<MacRoom> {
-    let settings = settings_of(seat_config()?);
+pub(crate) fn room(configuration: &Configuration) -> io::Result<MacRoom> {
+    let settings = settings_of(seat_config(configuration)?);
     MacRoom::on_this_mac(settings).map_err(|failure| io::Error::other(failure.message))
 }
 

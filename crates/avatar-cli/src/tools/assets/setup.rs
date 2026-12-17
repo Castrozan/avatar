@@ -3,12 +3,12 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 
 use avatar_assets::{
-    DataDirectory, Download, Outcome, ProcessEnvironment, embedded_downloads, install_all,
-    parse_downloads,
+    Download, Outcome, ProcessEnvironment, embedded_downloads, install_all, parse_downloads,
 };
 use clap::Args;
 
 use super::transport::HttpTransport;
+use crate::support::configuration::Configuration;
 
 #[derive(Args)]
 pub(crate) struct SetupOptions {
@@ -19,9 +19,9 @@ pub(crate) struct SetupOptions {
     manifest: Option<PathBuf>,
 }
 
-pub(crate) fn run(options: &SetupOptions) -> io::Result<()> {
+pub(crate) fn run(options: &SetupOptions, configuration: &Configuration) -> io::Result<()> {
     let downloads = downloads(options)?;
-    let data = DataDirectory::locate(&ProcessEnvironment);
+    let data = configuration.asset_locations().data(&ProcessEnvironment);
     writeln!(
         io::stdout().lock(),
         "data directory: {}",

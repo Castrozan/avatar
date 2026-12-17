@@ -2,19 +2,19 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::platform::environment::{Environment, ProcessEnvironment};
-use crate::platform::layout::DataDirectory;
+use crate::platform::locations::AssetLocations;
 use crate::prepare;
 
-const VARIABLES: [&str; 9] = [
-    "AVATAR_RENDERER_ROOT",
-    "AVATAR_SEAT_PAGE",
-    "AVATAR_WAKE_PAGE",
-    "AVATAR_CHARACTER_VOICES",
-    "AVATAR_SERVANT_CHARACTERS",
-    "AVATAR_TURN_MODEL",
-    "AVATAR_VOICE_ACTIVITY_MODEL",
-    "AVATAR_SPEAKER_MODEL",
-    "AVATAR_TTS_VOICE_DIRECTORY",
+const SETTINGS: [&str; 9] = [
+    "assets.renderer_root",
+    "assets.seat_page",
+    "assets.wake_page",
+    "assets.character_voices",
+    "assets.servant_characters",
+    "assets.turn_model",
+    "assets.voice_activity_model",
+    "assets.speaker_model",
+    "assets.voice_directory",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,8 +32,8 @@ pub enum Asset {
 
 impl Asset {
     #[must_use]
-    pub fn variable(self) -> &'static str {
-        VARIABLES[self as usize]
+    pub fn setting(self) -> &'static str {
+        SETTINGS[self as usize]
     }
 
     pub(crate) fn label(self) -> &'static str {
@@ -46,21 +46,29 @@ impl Asset {
     }
 }
 
-pub fn resolve(asset: Asset) -> io::Result<PathBuf> {
-    resolve_in(asset, &ProcessEnvironment)
+pub fn resolve(asset: Asset, locations: &AssetLocations) -> io::Result<PathBuf> {
+    resolve_in(asset, locations, &ProcessEnvironment)
 }
 
-pub fn resolve_in(asset: Asset, environment: &impl Environment) -> io::Result<PathBuf> {
-    match environment.variable(asset.variable()) {
-        Some(chosen) => Ok(PathBuf::from(chosen)),
-        None => prepare::default_for(asset, &DataDirectory::locate(environment)),
+pub fn resolve_in(
+    asset: Asset,
+    locations: &AssetLocations,
+    environment: &impl Environment,
+) -> io::Result<PathBuf> {
+    match locations.chosen(asset) {
+        Some(chosen) => Ok(chosen.to_path_buf()),
+        None => prepare::default_for(asset, &locations.data(environment)),
     }
 }
 
 #[must_use]
-pub fn ordinary_word_paths(environment: &impl Environment) -> String {
-    match environment.variable("AVATAR_ORDINARY_WORDS") {
-        Some(chosen) => chosen.to_string_lossy().into_owned(),
-        None => prepare::word_paths(&DataDirectory::locate(environment)),
+pub fn ordinary_word_paths(locations: &AssetLocations, environment: &impl Environment) -> String {
+    if locations.ordinary_words.is_empty() {
+        return prepare::word_paths(&locations.data(environment));
     }
+    let chosen = locations
+        .ordinary_words
+        .iter()
+        .map(|path| path.to_string_lossy());
+    chosen.collect::<Vec<_>>().join(":")
 }
