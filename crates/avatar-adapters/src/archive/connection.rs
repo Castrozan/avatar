@@ -9,10 +9,12 @@ use super::sql::SCHEMA;
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const BUSY_RETRY_PAUSE: Duration = Duration::from_millis(10);
 const SCHEMA_VERSION: i64 = 1;
+const SYNCHRONOUS_AT_CHECKPOINT_ONLY: &str = "NORMAL";
 
 pub(super) fn configure(connection: &Connection) -> Result<()> {
     connection.busy_timeout(BUSY_TIMEOUT)?;
     enter_wal_mode(connection)?;
+    connection.pragma_update(None, "synchronous", SYNCHRONOUS_AT_CHECKPOINT_ONLY)?;
     create_schema(connection)?;
     register_casefold(connection)
 }
