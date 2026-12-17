@@ -52,7 +52,7 @@ pub(super) fn start_daemon(machine: &Machine) -> Result<Child, Box<dyn std::erro
     Ok(command.stderr(Stdio::null()).spawn()?)
 }
 
-fn terminate(child: Child) -> Result<Option<i32>, Box<dyn std::error::Error>> {
+pub(super) fn terminate(child: Child) -> Result<Option<i32>, Box<dyn std::error::Error>> {
     kill(Pid::from_raw(i32::try_from(child.id())?), Signal::SIGTERM)?;
     exit_code_within(child, Duration::from_secs(20))
 }
@@ -62,10 +62,15 @@ fn heard(transcript: &Path) -> bool {
     content.contains("hello there") && content.contains("\"source\": \"human\"")
 }
 
-pub(super) fn prepared_machine() -> Result<Machine, Box<dyn std::error::Error>> {
+pub(super) fn sampled_machine() -> Result<Machine, Box<dyn std::error::Error>> {
     let machine = Machine::with_tools(&[("parec", CAPTURE)])?;
     fs::write(machine.path("sample.pcm"), speech_then_silence())?;
     write_hex_discovery(&machine, serve_hex("hello there")?)?;
+    Ok(machine)
+}
+
+pub(super) fn prepared_machine() -> Result<Machine, Box<dyn std::error::Error>> {
+    let machine = sampled_machine()?;
     fs::write(machine.runtime().join("listener.json"), CONFIGURATION)?;
     Ok(machine)
 }

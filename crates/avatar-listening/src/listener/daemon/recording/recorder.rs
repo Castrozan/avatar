@@ -1,16 +1,20 @@
 use std::path::PathBuf;
 
+use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::echo::EchoFilter;
 use avatar_transcript::transcript::Transcript;
 use avatar_transcript::transcript::store::FileTranscriptStore;
 
-use super::entry_details::{details_of, non_empty, sequence_of, utterance_of, without_echo};
+use super::archiving::keep_in_archive;
+use super::entry_details::{
+    details_of, keep_embedding, non_empty, sequence_of, utterance_of, without_echo,
+};
 use super::error::RecordError;
 use super::transcriber::{Transcriber, transcribe_when_ready};
 use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
 use crate::listener::diagnostics::Diagnostics;
-use crate::listener::speaker_identity::{SpeakerIdentification, append_embedding};
+use crate::listener::speaker_identity::SpeakerIdentification;
 
 pub trait SegmentRecorder {
     fn record(
@@ -20,7 +24,7 @@ pub trait SegmentRecorder {
     ) -> Result<(), RecordError>;
 }
 
-pub struct TranscriptRecorder<Engine, Identity, Clock> {
+pub struct TranscriptRecorder<Engine, Identity, Clock, Archive> {
     transcript: Transcript<FileTranscriptStore>,
     embeddings_path: PathBuf,
     language: Option<String>,
@@ -28,19 +32,21 @@ pub struct TranscriptRecorder<Engine, Identity, Clock> {
     transcriber: Engine,
     identifier: Identity,
     timing: Clock,
+    archive: Archive,
 }
 
-pub struct RecorderParts<Engine, Identity, Clock> {
+pub struct RecorderParts<Engine, Identity, Clock, Archive> {
     pub transcript_path: PathBuf,
     pub embeddings_path: PathBuf,
     pub language: Option<String>,
     pub transcriber: Engine,
     pub identifier: Identity,
     pub timing: Clock,
+    pub archive: Archive,
 }
 
-impl<Engine, Identity, Clock> TranscriptRecorder<Engine, Identity, Clock> {
-    pub fn new(parts: RecorderParts<Engine, Identity, Clock>) -> Self {
+impl<Engine, Identity, Clock, Archive> TranscriptRecorder<Engine, Identity, Clock, Archive> {
+    pub fn new(parts: RecorderParts<Engine, Identity, Clock, Archive>) -> Self {
         Self {
             transcript: Transcript::new(FileTranscriptStore::new(parts.transcript_path)),
             embeddings_path: parts.embeddings_path,
@@ -49,12 +55,13 @@ impl<Engine, Identity, Clock> TranscriptRecorder<Engine, Identity, Clock> {
             transcriber: parts.transcriber,
             identifier: parts.identifier,
             timing: parts.timing,
+            archive: parts.archive,
         }
     }
 }
 
-impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing>
-    TranscriptRecorder<Engine, Identity, Clock>
+impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archive: UtteranceKeeper>
+    TranscriptRecorder<Engine, Identity, Clock, Archive>
 {
     fn fresh_text(&mut self, segment: &QueuedSegment) -> Result<Option<String>, RecordError> {
         let language = self.language.as_deref();
@@ -73,25 +80,17 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing>
         notes: &mut dyn Diagnostics,
     ) -> Result<(), RecordError> {
         let heard = self.identifier.identify(&segment.audio, notes);
+        keep_in_archive(&self.archive, (segment, &text, &heard), notes);
         let utterance = utterance_of(segment, text, heard.speaker);
         let now = self.timing.wall_seconds();
         let details = details_of(segment, started);
         let entry = self.transcript.append(utterance, now, &details)?;
-        self.keep_embedding(sequence_of(&entry), &heard.embedding)
-    }
-
-    fn keep_embedding(&self, sequence: i64, embedding: &[f64]) -> Result<(), RecordError> {
-        let keep = || append_embedding(&self.embeddings_path, sequence, embedding);
-        (!embedding.is_empty())
-            .then(keep)
-            .transpose()
-            .map_err(RecordError::Embeddings)?;
-        Ok(())
+        keep_embedding(&self.embeddings_path, sequence_of(&entry), &heard.embedding)
     }
 }
 
-impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing> SegmentRecorder
-    for TranscriptRecorder<Engine, Identity, Clock>
+impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archive: UtteranceKeeper>
+    SegmentRecorder for TranscriptRecorder<Engine, Identity, Clock, Archive>
 {
     fn record(
         &mut self,

@@ -1,3 +1,4 @@
+mod archiving;
 mod entry_details;
 mod error;
 mod recorder;

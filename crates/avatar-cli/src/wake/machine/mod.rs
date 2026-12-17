@@ -19,6 +19,7 @@ pub(crate) use commands::Shell;
 pub(crate) use sessions::local_sessions;
 pub(super) use transcript::heard_entries;
 
+use super::archive::OnDemandArchive;
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::talk::TalkBoundaries;
@@ -30,6 +31,7 @@ pub(crate) struct Machine {
     directory: PathBuf,
     peers: Peers,
     decisions: DecisionsApi,
+    archive: OnDemandArchive,
     runtime: Runtime,
     configuration: Configuration,
 }
@@ -62,6 +64,7 @@ impl Machine {
             directory: session_directory(),
             peers: Peers::new(configuration.machine.peers.clone()),
             decisions: DecisionsApi::new(URL, key_file()),
+            archive: OnDemandArchive::at_default_path(),
             runtime: single_worker_runtime()?,
             configuration: configuration.clone(),
         })

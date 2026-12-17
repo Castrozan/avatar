@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::capture_kit::Kit;
+use super::fakes::Archive;
 use avatar_listening::listener::capture::StopFlag;
 use avatar_listening::listener::daemon::{
     DaemonRequest, ListenerConfiguration, RecorderParts, SystemTiming, TranscribeFailure,
@@ -78,7 +79,7 @@ fn request_in(
     })
 }
 
-type Recorder = TranscriptRecorder<StopsAfterAnswering, DisabledIdentifier, SystemTiming>;
+type Recorder = TranscriptRecorder<StopsAfterAnswering, DisabledIdentifier, SystemTiming, Archive>;
 
 fn recorder_in(directory: &Path, stopping: &StopFlag) -> Recorder {
     TranscriptRecorder::new(RecorderParts {
@@ -88,6 +89,7 @@ fn recorder_in(directory: &Path, stopping: &StopFlag) -> Recorder {
         transcriber: StopsAfterAnswering(stopping.clone()),
         identifier: DisabledIdentifier,
         timing: SystemTiming,
+        archive: Archive::default(),
     })
 }
 

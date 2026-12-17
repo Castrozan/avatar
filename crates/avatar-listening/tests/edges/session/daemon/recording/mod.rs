@@ -1,7 +1,10 @@
+mod archive;
 mod doubles;
+mod harness;
 mod inputs;
 mod retry;
 mod scenario;
+mod spoken;
 
 use crate::support::{Outcome, fixture, rows};
 

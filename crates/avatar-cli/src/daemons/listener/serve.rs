@@ -22,12 +22,14 @@ use super::notes::StandardErrorNotes;
 use super::transcriber::CloudFirstTranscriber;
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
+use crate::wake::archive::OnDemandArchive;
 
 type Pending = PendingSpeech<FileSpeechMarker>;
 type Recorder = TranscriptRecorder<
     CloudFirstTranscriber<ReqwestSender>,
     Box<dyn SpeakerIdentification>,
     SystemTiming,
+    OnDemandArchive,
 >;
 type Daemon = DaemonRequest<ProductionKit, Pending, StandardErrorNotes>;
 
@@ -44,6 +46,7 @@ fn recorder_of(
         transcriber: CloudFirstTranscriber::from_environment(runtime.clone(), avatar)?,
         identifier: identifier_for(configuration.identify_speakers, &avatar.asset_locations()),
         timing: SystemTiming,
+        archive: OnDemandArchive::at_default_path(),
     }))
 }
 

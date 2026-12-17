@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use avatar_floor::quiet::ConversationTranscript;
 
 use super::boundaries::{Boundaries, Microphone};
-use super::bridge::{SessionCache, armed};
+use super::bridge::SessionCache;
 use super::capture::Capture;
 use super::{following, hearing, steps};
 use crate::addressing::AddressingState;
@@ -42,11 +42,6 @@ impl WakeListener {
     #[must_use]
     pub const fn phase(&self) -> &Phase {
         &self.phase
-    }
-
-    #[must_use]
-    pub fn armed(&self, boundaries: Boundaries) -> bool {
-        armed(&self.cache, boundaries)
     }
 
     pub fn advance(&mut self, boundaries: Boundaries, microphone: &mut dyn Microphone) {

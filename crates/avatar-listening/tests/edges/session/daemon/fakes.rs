@@ -1,10 +1,14 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::rc::Rc;
 use std::sync::Mutex;
 
 use avatar_listening::listener::capture::Stopping;
 use avatar_listening::listener::daemon::{PendingWork, QueuedSegment, SegmentSource};
 use avatar_listening::listener::diagnostics::Diagnostics;
+use avatar_transcript::archive::error::{ArchiveError, ArchiveResult};
+use avatar_transcript::archive::ports::UtteranceKeeper;
+use avatar_transcript::archive::utterance::HeardUtterance;
 
 #[derive(Default)]
 pub(super) struct Notes(pub(super) Vec<String>);
@@ -64,5 +68,21 @@ impl PendingWork for Events {
 
     fn clear(&self) {
         self.push("clear");
+    }
+}
+
+#[derive(Clone, Default)]
+pub(super) struct Archive {
+    pub(super) kept: Rc<RefCell<Vec<HeardUtterance>>>,
+    pub(super) failing: bool,
+}
+
+impl UtteranceKeeper for Archive {
+    fn keep(&self, utterance: &HeardUtterance) -> ArchiveResult<i64> {
+        self.kept.borrow_mut().push(utterance.clone());
+        let count = i64::try_from(self.kept.borrow().len()).map_err(ArchiveError::new)?;
+        (!self.failing)
+            .then_some(count)
+            .ok_or_else(|| ArchiveError::new("disk full"))
     }
 }

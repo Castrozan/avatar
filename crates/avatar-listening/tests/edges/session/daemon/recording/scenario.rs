@@ -3,12 +3,12 @@ use std::path::Path;
 
 use super::doubles::{Identities, Script, Shared, Ticks};
 use super::inputs::{Failure, Inputs};
-use crate::edges::session::daemon::fakes::{Events, Notes, Queue, StopAfter};
+use crate::edges::session::daemon::fakes::{Archive, Events, Notes, Queue, StopAfter};
 use crate::support::{Outcome, rows, text};
 use avatar_listening::listener::daemon::{RecorderParts, TranscriptRecorder, write_transcript};
 use serde_json::Value;
 
-type Recorder = TranscriptRecorder<Script, Identities, Ticks>;
+type Recorder = TranscriptRecorder<Script, Identities, Ticks, Archive>;
 
 #[derive(Default)]
 struct Observed {
@@ -42,6 +42,7 @@ fn recorder_of(scenario: &Value, inputs: &mut Inputs, root: &Path, seen: &Observ
         transcriber: Script::new(outcomes, &seen.calls),
         identifier: Identities(std::mem::take(&mut inputs.identities)),
         timing: Ticks::new(&seen.pauses),
+        archive: Archive::default(),
     })
 }
 

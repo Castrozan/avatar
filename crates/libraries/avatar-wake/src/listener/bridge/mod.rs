@@ -45,11 +45,6 @@ fn refresh_when_stale(view: &View) {
     }
 }
 
-pub(super) fn armed(cache: &RefCell<SessionCache>, boundaries: Boundaries) -> bool {
-    let view = View { boundaries, cache };
-    !view.known().is_empty() && !boundaries.seat.conversation_listening()
-}
-
 pub(super) fn with_addressing<Found>(
     listener: &mut WakeListener,
     boundaries: Boundaries,

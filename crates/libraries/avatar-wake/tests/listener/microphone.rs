@@ -75,8 +75,12 @@ fn drive(world: &World, wire: &mut Wire) {
     }
 }
 
-pub(super) fn run_events(defaults: &Value, overrides: &Value) -> Vec<Value> {
+pub(super) fn run_world(defaults: &Value, overrides: &Value) -> World {
     let world = World::new(defaults, overrides);
     drive(&world, &mut Wire::new(&world));
-    world.log.take()
+    world
+}
+
+pub(super) fn run_events(defaults: &Value, overrides: &Value) -> Vec<Value> {
+    run_world(defaults, overrides).log.take()
 }

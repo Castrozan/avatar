@@ -5,10 +5,12 @@ use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::WakeListener;
 use super::records::report_wake;
+use keeping::keep_heard;
 use prompts::{Dispatch, deliver};
 use setting::Setting;
 use transcribing::transcribed;
 
+mod keeping;
 pub(super) mod opening;
 pub(super) mod prompts;
 pub(super) mod setting;
@@ -39,24 +41,30 @@ pub(super) fn hear(listener: &mut WakeListener, boundaries: Boundaries, segment:
 }
 
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
-    let heard_at = boundaries.effects.now();
-    let heard = transcribed(boundaries.effects, segment)?;
+    let received_at = boundaries.effects.wall_seconds();
     let audio = HeardSegment {
         audio_byte_count: byte_count(segment),
-        heard_at,
+        heard_at: boundaries.effects.now(),
     };
-    if !reported_nonempty(boundaries.effects, &heard, &audio) {
+    let heard = transcribed(boundaries.effects, segment)?;
+    if !recorded_nonempty(boundaries.effects, &heard, (&audio, received_at)) {
         return Ok(());
     }
     wake(listener, boundaries, (&heard, &audio))
 }
 
-fn reported_nonempty(effects: &dyn WakeEffects, heard: &str, audio: &HeardSegment) -> bool {
+fn recorded_nonempty(
+    effects: &dyn WakeEffects,
+    heard: &str,
+    (audio, received_at): (&HeardSegment, f64),
+) -> bool {
     report_wake(effects, heard, audio.audio_byte_count);
     if heard.is_empty() {
         effects.report("Ignored wake: empty transcript");
+        return false;
     }
-    !heard.is_empty()
+    keep_heard(effects, heard, (audio.audio_byte_count, received_at));
+    true
 }
 
 fn wake(

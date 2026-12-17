@@ -1,17 +1,14 @@
 use avatar_floor::quiet::Seat;
 use avatar_routing::names::session::Session;
+use avatar_transcript::archive::utterance::HeardUtterance;
 use avatar_wake::addressing::DecisionUnavailable;
 use avatar_wake::listener::{Boundary, WakeEffects};
 use serde_json::{Value, json};
 
 use super::outcome::{
-    decision_of, failure_of, outcome, panes_of, scrubbed, seat_of, sessions_of, summary,
+    as_text, decision_of, failure_of, outcome, panes_of, scrubbed, seat_of, sessions_of, summary,
 };
-use super::world::World;
-
-fn as_text(value: &Value) -> String {
-    value.as_str().unwrap_or_default().to_owned()
-}
+use super::world::{WALL_CLOCK_ORIGIN, World};
 
 impl WakeEffects for World {
     fn sessions(&self) -> Vec<Session> {
@@ -77,6 +74,11 @@ impl WakeEffects for World {
         self.record("close_conversation", Vec::new());
     }
 
+    fn keep(&self, utterance: &HeardUtterance) -> Boundary<()> {
+        self.kept.borrow_mut().push(utterance.clone());
+        failure_of(&self.script.next("keep")).map_or(Ok(()), Err)
+    }
+
     fn report(&self, line: &str) {
         self.record("report", vec![scrubbed(line)]);
     }
@@ -92,6 +94,10 @@ impl WakeEffects for World {
     fn now(&self) -> f64 {
         self.record("now", Vec::new());
         self.clock.get()
+    }
+
+    fn wall_seconds(&self) -> f64 {
+        WALL_CLOCK_ORIGIN + self.clock.get()
     }
 
     fn monotonic(&self) -> f64 {

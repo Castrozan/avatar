@@ -5,6 +5,8 @@ use serde_json::{Value, json};
 
 use super::world::World;
 
+mod keeping;
+
 fn transcriptions(failures: usize) -> Vec<Value> {
     let busy = json!({"error": {"kind": "unavailable", "message": "queue-full"}});
     let mut answers = vec![busy; failures];
@@ -23,7 +25,7 @@ fn script_of(failures: usize) -> Value {
     json!({
         "transcribe": transcriptions(failures), "sessions": [[voyager]], "conversation_listening": [false],
         "decide": voyager_chosen(), "discord_call_host": [null], "room_that_heard": [null],
-        "claim_wake": [true], "prompt_now": [true], "open_conversation": [true],
+        "claim_wake": [true], "keep": [null], "prompt_now": [true], "open_conversation": [true],
         "hand_to": [null], "open_seat": ["room"],
     })
 }

@@ -2,6 +2,7 @@ use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_routing::names::session::Session;
+use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::Value;
 
 use super::failure::Boundary;
@@ -20,10 +21,12 @@ pub trait WakeEffects {
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
     fn agent_panes(&self) -> Option<Vec<String>>;
     fn close_conversation(&self);
+    fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
     fn report(&self, line: &str);
     fn room_name(&self) -> Option<String>;
     fn timestamp(&self) -> String;
     fn now(&self) -> f64;
+    fn wall_seconds(&self) -> f64;
     fn monotonic(&self) -> f64;
     fn sleep(&self, seconds: f64);
     fn pause(&self, seconds: f64);

@@ -5,6 +5,10 @@ use avatar_wake::addressing::DecisionUnavailable;
 use avatar_wake::listener::{Boundary, BoundaryFailure};
 use serde_json::{Value, json};
 
+pub(super) fn as_text(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_owned()
+}
+
 pub(super) fn failure_of(response: &Value) -> Option<BoundaryFailure> {
     let error = response.get("error")?;
     let message = error["message"].as_str().unwrap_or_default().to_owned();

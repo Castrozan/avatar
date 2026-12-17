@@ -29,8 +29,12 @@ pub(super) fn report_addressing(effects: &dyn WakeEffects, record: &Value) {
     effects.report(&stamped(effects, name, &Value::Object(details)));
 }
 
+pub(super) fn audio_seconds(audio_bytes: u32) -> f64 {
+    f64::from(audio_bytes) / SAMPLE_BYTES_PER_SECOND
+}
+
 pub(super) fn report_wake(effects: &dyn WakeEffects, text: &str, audio_bytes: u32) {
-    let audio_seconds = f64::from(audio_bytes) / SAMPLE_BYTES_PER_SECOND;
+    let audio_seconds = audio_seconds(audio_bytes);
     let details = json!({"text": text, "audio_seconds": audio_seconds});
     effects.report(&stamped(effects, "wake", &details));
 }

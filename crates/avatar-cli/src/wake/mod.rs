@@ -5,6 +5,7 @@ use clap::Args;
 
 use crate::support::configuration::Configuration;
 
+pub(crate) mod archive;
 mod listening;
 pub(crate) mod machine;
 mod query;

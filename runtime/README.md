@@ -272,30 +272,32 @@ because the bridge writes each finished turn to the shared transcript: the room'
 
 ## Wake by name
 
-`avatar-wake.service` keeps the default microphone open while any agent session with a Servant name is live, and closes
-it while an avatar conversation runs, because that conversation's own listener then owns the room. Each utterance is
-transcribed locally by Hex's Parakeet, and nothing is stored. One that starts with a greeting and a live Servant's first
-name or nickname, such as "hey Voyager, check the build", is delivered to that session's herdr pane or Rex block with
-`a2a send`, falling back to `a2a notify` while the session is busy, and the avatar conversation then opens, so the reply
-continues on ElevenLabs. The live sessions come from `a2a list`, one entry per harness session, so a session reachable
-from both herdr and Rex still answers to its name. Anyone in the room can say a name, so the prompt marks the speaker as
-not verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar stop` leaves
-it running. `systemctl --user stop avatar-wake.service` turns it off; with the service stopped, `avatar wake --dry-run` reports
-matches without delivering them.
+`avatar-wake.service` keeps the default microphone open whenever no avatar conversation owns the room, and closes it
+while one runs, because that conversation's own listener then owns the room. Each utterance is transcribed locally by
+Hex's Parakeet and kept, with the time it was heard and the source `room`, in the archive at
+`$XDG_STATE_HOME/avatar/transcript.sqlite`. That holds with no live session too: the utterance matches nobody and is
+only kept. An archive that cannot be written costs one `wake.log` line and the wake carries on. One that starts with a
+greeting and a live Servant's first name or nickname, such as "hey Voyager, check the build", is delivered to that
+session's herdr pane or Rex block with `a2a send`, falling back to `a2a notify` while the session is busy, and the
+avatar conversation then opens, so the reply continues on ElevenLabs. The live sessions come from `a2a list`, one entry
+per harness session, so a session reachable from both herdr and Rex still answers to its name. Anyone in the room can
+say a name, so the prompt marks the speaker as not verified. It starts with the graphical session, systemd starts it
+again whenever it ends, and `avatar stop` leaves it running. `systemctl --user stop avatar-wake.service` turns it off;
+with the service stopped, `avatar wake --dry-run` reports matches without delivering them.
 
 On a Mac the same listener runs as the `com.dotfiles.avatar-wake` launchd agent, logging to
 `~/Library/Logs/avatar-wake.log`. It is a rebuild-safe launch agent: a rebuild never unloads it, and when the wake code
 changes the rebuild restarts it in place with `launchctl kickstart -k`, because a reload once left it unloaded
-overnight. A rebuild that finds it unloaded loads it again. Its machine effects live in `crates/avatar-cli/src/mac/wake`.
-`avatar mac microphone` serves a capture page on `127.0.0.1:8771`, opens it in headless Chrome on the profile
-`~/.local/share/avatar/wake-browser` and writes the page's frames to stdout in place of `parec`. The page opens the
-default input, or the built-in microphone when the default is Bluetooth, which would otherwise force call-quality sound
-on everything the Mac plays. Each utterance is transcribed by Hex on the Mac itself, with Parakeet v3 when that Mac has
-it and otherwise a model Hex has installed, so the wake hears whether or not the avatar host is reachable. A wake opens
-the conversation with `avatar open --seat remote`, then `ssh chise avatar claim-floor --agent HOST:PANE` gives the
-woken session the floor. While the Mac holds the seat, its wake reads that conversation's transcript from chise with
-`avatar listen read` instead of the microphone, so a session on the Mac named mid-conversation gets the floor as one on
-chise does.
+overnight. A rebuild that finds it unloaded loads it again. Its machine effects live in
+`crates/avatar-cli/src/mac/wake`. `avatar mac microphone` serves a capture page on `127.0.0.1:8771`, opens it in
+headless Chrome on the profile `~/.local/share/avatar/wake-browser` and writes the page's frames to stdout in place of
+`parec`. The page opens the default input, or the built-in microphone when the default is Bluetooth, which would
+otherwise force call-quality sound on everything the Mac plays. Each utterance is transcribed by Hex on the Mac itself,
+with Parakeet v3 when that Mac has it and otherwise a model Hex has installed, so the wake hears whether or not the
+avatar host is reachable, and keeps it in that Mac's own archive. A wake opens the conversation with `avatar open --seat
+remote`, then `ssh chise avatar claim-floor --agent HOST:PANE` gives the woken session the floor. While the Mac holds
+the seat, its wake reads that conversation's transcript from chise with `avatar listen read` instead of the microphone,
+so a session on the Mac named mid-conversation gets the floor as one on chise does.
 
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the

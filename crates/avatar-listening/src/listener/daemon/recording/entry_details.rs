@@ -1,9 +1,13 @@
+use std::path::Path;
+
 use avatar_transcript::echo::EchoFilter;
 use avatar_transcript::json::{Json, JsonObject};
 use avatar_transcript::transcript::Utterance;
 
+use super::error::RecordError;
 use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
+use crate::listener::speaker_identity::append_embedding;
 
 pub(super) fn details_of(segment: &QueuedSegment, transcription_started: f64) -> JsonObject {
     let mut details = JsonObject::default();
@@ -49,4 +53,17 @@ pub(super) fn sequence_of(entry: &Json) -> i64 {
         Some(Json::Integer(sequence)) => *sequence,
         _ => 0,
     }
+}
+
+pub(super) fn keep_embedding(
+    path: &Path,
+    sequence: i64,
+    embedding: &[f64],
+) -> Result<(), RecordError> {
+    let keep = || append_embedding(path, sequence, embedding);
+    (!embedding.is_empty())
+        .then(keep)
+        .transpose()
+        .map_err(RecordError::Embeddings)?;
+    Ok(())
 }

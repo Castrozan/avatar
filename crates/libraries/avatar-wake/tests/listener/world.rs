@@ -1,9 +1,13 @@
 use std::cell::{Cell, RefCell};
 
+use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::{Value, json};
 
 use super::script::{Script, merged};
 
+pub(super) const WALL_CLOCK_ORIGIN: f64 = 1_700_000_000.0;
+
+#[derive(Default)]
 pub(super) struct World {
     pub(super) config: Value,
     pub(super) script: Script,
@@ -12,6 +16,7 @@ pub(super) struct World {
     pub(super) sleeps: Cell<u64>,
     pub(super) starts: Cell<u64>,
     pub(super) stopped: Cell<bool>,
+    pub(super) kept: RefCell<Vec<HeardUtterance>>,
 }
 
 fn event_of(name: &str, arguments: Vec<Value>) -> Value {
@@ -29,11 +34,7 @@ impl World {
         Self {
             script: Script::new(&config["script"]),
             config,
-            log: RefCell::default(),
-            clock: Cell::new(0.0),
-            sleeps: Cell::new(0),
-            starts: Cell::new(0),
-            stopped: Cell::new(false),
+            ..Self::default()
         }
     }
 

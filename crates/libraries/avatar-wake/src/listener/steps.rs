@@ -1,7 +1,4 @@
-use avatar_floor::quiet::ARM_CHECK_SECONDS;
-
 use super::boundaries::{Boundaries, Microphone};
-use super::bridge::armed;
 use super::capture::Capture;
 use super::machine::{Phase, WakeListener};
 use super::{following, hearing};
@@ -26,10 +23,6 @@ fn choose(
 ) -> Phase {
     if boundaries.seat.conversation_listening() {
         return following::begin(listener, boundaries);
-    }
-    if !armed(&listener.cache, boundaries) {
-        boundaries.effects.sleep(ARM_CHECK_SECONDS);
-        return Phase::Choosing;
     }
     microphone.start();
     Phase::Capturing(Capture::default())
@@ -56,23 +49,22 @@ fn feed(
 ) -> Phase {
     if let Some(segment) = capture.heard(frame) {
         hearing::hear(listener, boundaries, &segment);
-        return still_armed(listener, boundaries, microphone, Capture::default());
+        return yield_when_conversation_listens(boundaries, microphone, Capture::default());
     }
-    if capture.arm_check_due() {
-        return still_armed(listener, boundaries, microphone, capture);
+    if capture.seat_check_due() {
+        return yield_when_conversation_listens(boundaries, microphone, capture);
     }
     Phase::Capturing(capture)
 }
 
-fn still_armed(
-    listener: &WakeListener,
+fn yield_when_conversation_listens(
     boundaries: Boundaries,
     microphone: &mut dyn Microphone,
     capture: Capture,
 ) -> Phase {
-    if armed(&listener.cache, boundaries) {
-        return Phase::Capturing(capture);
+    if boundaries.seat.conversation_listening() {
+        microphone.stop();
+        return Phase::Choosing;
     }
-    microphone.stop();
-    Phase::Choosing
+    Phase::Capturing(capture)
 }

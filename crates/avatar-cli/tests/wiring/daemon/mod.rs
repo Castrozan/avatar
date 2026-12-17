@@ -1,3 +1,4 @@
+mod archived;
 mod hex_server;
 mod listener;
 mod listener_kill;

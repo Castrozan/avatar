@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 use serde_json::{Map, Value};
 
+#[derive(Default)]
 pub(super) struct Script {
     queues: HashMap<String, Vec<Value>>,
     counts: RefCell<HashMap<String, usize>>,

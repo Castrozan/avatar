@@ -503,6 +503,7 @@ dependencies = [
  "avatar-host-reach",
  "avatar-listening",
  "avatar-routing",
+ "avatar-transcript",
  "proptest",
  "serde",
  "serde_json",
