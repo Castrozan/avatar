@@ -1,6 +1,6 @@
 mod camera;
 mod drivers;
 mod fakes;
-mod notes;
 mod readiness;
+mod recording;
 mod start;

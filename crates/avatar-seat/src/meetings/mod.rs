@@ -1,8 +1,8 @@
 pub mod camera;
 pub mod drivers;
-pub mod notes;
 mod output;
 pub mod readiness;
+pub mod recording;
 mod run;
 pub mod start;
 pub mod virtual_meeting;

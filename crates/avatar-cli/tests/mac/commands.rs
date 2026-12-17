@@ -22,7 +22,7 @@ const COMMAND_NAMES: [&str; 6] = [
     "install-call-audio-drivers",
 ];
 
-const COMMANDS_OF_THE_ROLE: [&str; 5] = ["start", "stop", "listen", "notes", "wake"];
+const COMMANDS_OF_THE_ROLE: [&str; 4] = ["start", "stop", "listen", "wake"];
 
 fn listed_commands(help: &str) -> Vec<&str> {
     let commands = help.split("Commands:").nth(1).unwrap_or_default();

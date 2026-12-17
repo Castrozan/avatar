@@ -8,7 +8,7 @@ use super::{Cli, Command};
 type TestResult = Result<(), Box<dyn Error>>;
 
 const ROLE_COMMANDS: [&str; 7] = [
-    "start", "stop", "controls", "listen", "notes", "wake", "doctor",
+    "start", "stop", "controls", "listen", "meeting", "wake", "doctor",
 ];
 
 fn names_of(command: &clap::Command) -> Vec<String> {

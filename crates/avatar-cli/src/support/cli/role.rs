@@ -6,7 +6,7 @@ use clap::Subcommand;
 use crate::doctor::DoctorOptions;
 use crate::start::StartOptions;
 use crate::start::listen::ListenOptions;
-use crate::start::notes::NotesOptions;
+use crate::start::meeting::MeetingOptions;
 use crate::support::configuration::{Configuration, Role};
 use crate::wake::WakeOptions;
 use crate::{mac, talk};
@@ -24,8 +24,8 @@ pub(super) enum RoleCommand {
     Controls,
     #[command(about = "Control the meeting listener")]
     Listen(ListenOptions),
-    #[command(about = "Take silent notes of a meeting: speakers, shared screens and digests")]
-    Notes(NotesOptions),
+    #[command(about = "Record a meeting in the transcript archive: speakers and shared screens")]
+    Meeting(MeetingOptions),
     #[command(about = "Listen for wake phrases, or answer a wake query")]
     Wake(WakeOptions),
     #[command(about = "Check the avatar's units, transcriber and seat and print the findings")]

@@ -1,4 +1,4 @@
-mod notes;
+mod hearing;
 
 use avatar_mac::failure::Failure;
 use avatar_mac::meeting::{

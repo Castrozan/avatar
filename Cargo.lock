@@ -456,6 +456,7 @@ version = "0.1.0"
 dependencies = [
  "avatar-floor",
  "avatar-host-reach",
+ "avatar-transcript",
  "axum",
  "futures-util",
  "nix",

@@ -11,7 +11,7 @@ use clap::{Args, ValueEnum};
 use crate::support::configuration::Configuration;
 
 pub(crate) mod listen;
-pub(crate) mod notes;
+pub(crate) mod meeting;
 mod preparation;
 mod remote_arguments;
 

@@ -17,7 +17,7 @@ pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Re
         RoleCommand::Stop => verb("stop", configuration),
         RoleCommand::Controls => verb("controls", configuration),
         RoleCommand::Listen(options) => meeting::listen(options.arguments(), configuration),
-        RoleCommand::Notes(options) => start::notes::run_on_mac(&options, configuration),
+        RoleCommand::Meeting(options) => start::meeting::run_on_mac(&options, configuration),
         RoleCommand::Wake(options) => wake::run(&options, configuration),
         RoleCommand::Doctor(options) => doctor::run(&options, host),
     }

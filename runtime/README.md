@@ -142,26 +142,45 @@ ones on the Mac showing the call picture.
 
 The seat page fails with the name of the missing device when `BlackHole 2ch` or `BlackHole 16ch` is not installed.
 
-## Taking notes in a meeting
+## Meeting mode
 
-`avatar notes start --output DIR --language CODE` makes the avatar a silent note taker for a call: it starts listening
-on its own, never speaks, needs no `avatar start`, and refuses while a conversation or a meeting runs. The people in the
-call must be told about cloud transcription.
+`avatar meeting start [--title TEXT] [--language CODE] [--poll SECONDS]` makes the avatar a silent recorder of a call:
+it never speaks, runs in the foreground until the call ends, and refuses while a conversation is open. It runs together
+with `avatar start` and with `avatar listen start`: a meeting listener that already runs is adopted and left running at
+the end, and otherwise the command starts the listener itself and stops it at the end. The people in the call must be
+told about cloud transcription.
 
-Each stdout line is an event, and each `digest` event names a JSON Lines file in DIR. Lines heard from the call carry
-`speaker` and `speaker_source`, `voice` for an enrolled voice or `captions` for the call page. The user's own lines
-carry `audience`, read from the call's mute state: `note_taker` for dictation while muted, `call` for speech to the
-room. `screen` lines name a picture saved in DIR each time the shared screen settles on new content.
+Everything the machine hears goes into one SQLite archive at `$XDG_STATE_HOME/avatar/transcript.sqlite`, the call as
+source `meeting` and the user's microphone as `human`. A meeting does not copy or move any of it: a meeting is its time
+window. Starting records the meeting's start, and every poll moves the end of its window forward, so a recorder that
+died still leaves a closed window. Each stdout line is an event: `started` with the meeting `id` and the cloud
+transcription notice, `page_attached` or `page_unavailable`, `captions_off`, and `ended` with the `id`, the `reason`
+(`call_ended`, `stopped` or `listening_stopped`) and the number of `lines` heard.
+
+Once the captions of a line have had 10 seconds to show who spoke, the recorder writes the caption name that matches it
+by its words, or else the latest name shown before it. Lines from the user's microphone get `audience`, read from the
+call's mute state: `avatar` for dictation while muted, `call` for speech to the room. Each time the shared screen settles
+on new content the picture is saved under `$XDG_STATE_HOME/avatar/captures/<meeting id>/` with its presenter.
 
 The call page is read from the first Google Meet tab of the user's Chrome, which needs remote debugging enabled at
 `chrome://inspect/#remote-debugging` and asks the user once to allow the connection; captions must be on in the call.
-Without the page the note taker still hears the call, and says so in a `page_unavailable` event. Each meeting
-application has one adapter under `crates/avatar-cli/src/start/notes/pages`, which is the only place that knows its
-page.
+Without the page the meeting is still recorded, and says so in a `page_unavailable` event. Each meeting application has
+one adapter under `crates/avatar-cli/src/start/meeting/pages`, which is the only place that knows its page.
 
-The note taker ends when the call ends, and `avatar notes stop` ends a running one early. Listening left behind by a
-note taker that died ends with `avatar stop` on a Mac or `avatar listen stop` on the avatar host. The notes hold
-untrusted text from other people and stay in DIR.
+`avatar meeting stop` ends the running meeting early and prints `{"meeting":"stopped"}`, or `{"meeting":"not_running"}`.
+`avatar meeting list [--limit N]` prints one JSON line per meeting, newest first, with `id`, `started_at`,
+`heard_until`, and `title` and `application` when present. Listening left behind by a recorder that died ends with
+`avatar stop` on a Mac or `avatar listen stop` on the avatar host. The archive holds untrusted text from other people.
+
+## Reading the transcript
+
+`avatar transcript [--since X] [--until X] [--meeting ID|latest] [--speaker NAME] [--source S] [--search Q]
+[--limit N]` reads the archive, whether or not a meeting ran. `X` is an RFC 3339 time or a span ago such as `90m`, `2h`
+or `7d`; `--meeting` keeps the lines inside that meeting's window. It prints JSON Lines with `id`, `started_at`,
+`ended_at`, `source` and `text` and, when present, `speaker`, `speaker_source`, `audience` and `meeting`.
+`speaker_source` is `voice` for an enrolled voice, `captions` for the name the call page showed, `captions_by_voice` for
+the caption name most often shown with the same unnamed voice in the meeting, or `voice_label` for a label such as
+`Speaker 2`.
 
 ## Discord calls
 
