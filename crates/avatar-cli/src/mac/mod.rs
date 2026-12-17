@@ -3,17 +3,15 @@ use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
 
-use crate::wake::WakeOptions;
-
 mod audio;
 pub(crate) mod environment;
 mod hosting;
-mod meeting;
+pub(crate) mod meeting;
 mod room;
 mod seat_holder;
 mod serving;
-mod talk;
-mod wake;
+pub(crate) mod talk;
+pub(crate) mod wake;
 
 pub(crate) use room::room;
 pub(crate) use wake::LaunchdCapture;
@@ -37,14 +35,6 @@ enum MacAction {
         about = "Hold the tunnel to the avatar host and the meeting camera of this Mac's seat"
     )]
     SeatHolder(seat_holder::HolderOptions),
-    #[command(about = "Start, stop or open the controls of the meeting on this Mac")]
-    Meeting(meeting::MeetingOptions),
-    #[command(flatten)]
-    Call(meeting::CallAction),
-    #[command(about = "Open, drive and close the avatar voice conversation of this Mac")]
-    Talk(talk::TalkOptions),
-    #[command(about = "Listen for wake phrases on this Mac, or answer a wake query")]
-    Wake(WakeOptions),
 }
 
 pub(crate) fn run(options: &MacOptions) -> io::Result<ExitCode> {
@@ -53,9 +43,5 @@ pub(crate) fn run(options: &MacOptions) -> io::Result<ExitCode> {
         MacAction::Microphone => hosting::run_microphone(),
         MacAction::Audio(audio) => Ok(audio::run(audio)),
         MacAction::SeatHolder(holder) => seat_holder::run(holder),
-        MacAction::Meeting(meeting) => meeting::run(meeting),
-        MacAction::Call(call) => meeting::follow_the_call(call),
-        MacAction::Talk(talk) => talk::run(talk),
-        MacAction::Wake(wake) => wake::run(wake),
     }
 }

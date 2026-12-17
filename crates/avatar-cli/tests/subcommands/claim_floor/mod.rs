@@ -1,6 +1,7 @@
 mod agent;
 mod pane;
 mod speaker;
+mod speaking;
 
 use std::error::Error;
 use std::fs;
@@ -23,6 +24,16 @@ pub(super) fn machine_with(tools: &[(&str, &str)]) -> Result<Machine, Box<dyn Er
         "Voyager | explorer\nCirce | witch\nMedea | sorceress\n",
     )?;
     Ok(machine)
+}
+
+pub(super) fn live_machine() -> Result<Machine, Box<dyn Error>> {
+    let tools = [
+        ("systemctl", "exit 0"),
+        ("herdr", PANES),
+        ("a2a", SERVANTS),
+        ("avatar", LOG_COMMAND),
+    ];
+    machine_with(&tools)
 }
 
 pub(super) fn claim(

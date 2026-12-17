@@ -6,7 +6,7 @@ use crate::support::words::joined_words;
 const CALL_CHANNELS: [&str; 2] = ["agent", "human"];
 
 pub(crate) fn audio_command(arguments: &[&str]) -> Vec<String> {
-    joined_words(&[&["avatar-audio"], arguments])
+    joined_words(&[&["avatar", "audio"], arguments])
 }
 
 pub(crate) fn run_audio(edges: &StartEdges<'_>, arguments: &[&str]) -> Result<(), SeatFailure> {

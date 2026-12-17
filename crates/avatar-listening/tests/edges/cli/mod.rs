@@ -13,7 +13,7 @@ use serde_json::Value;
 use world::World;
 
 fn arguments_of(case: &Value) -> Result<Option<ListenArguments>, Failure> {
-    let mut words = vec!["avatar-listen".to_owned()];
+    let mut words = vec!["avatar listen".to_owned()];
     words.extend(strings(&case["argv"])?);
     Ok(ListenArguments::try_parse_from(words).ok())
 }

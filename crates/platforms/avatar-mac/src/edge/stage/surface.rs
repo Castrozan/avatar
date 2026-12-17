@@ -10,6 +10,7 @@ use crate::failure::Failure;
 use crate::stage::StageSurface;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
+const AVATAR_COMMAND: &str = "command";
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 const WINDOW_TAIL: [&str; 3] = [
     "--window-size=640,360",
@@ -19,7 +20,7 @@ const WINDOW_TAIL: [&str; 3] = [
 
 #[derive(Debug, Clone)]
 pub struct MacSurface {
-    pub avatar_command: PathBuf,
+    pub avatar: PathBuf,
     pub open: PathBuf,
     pub config: SeatConfig,
     pub processes: BrowserProcesses,
@@ -60,6 +61,10 @@ impl StageSurface for MacSurface {
         timeout_seconds: f64,
     ) -> Result<(), Failure> {
         let timeout = Duration::from_secs_f64(timeout_seconds);
-        run_checked(&self.avatar_command, arguments, timeout)
+        let words: Vec<String> = [AVATAR_COMMAND.to_owned()]
+            .into_iter()
+            .chain(arguments.iter().cloned())
+            .collect();
+        run_checked(&self.avatar, &words, timeout)
     }
 }

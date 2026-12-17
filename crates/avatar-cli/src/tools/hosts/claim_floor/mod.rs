@@ -63,8 +63,15 @@ pub(crate) fn run(options: &ClaimFloorOptions) -> io::Result<ExitCode> {
         (Some(agent), _) => agent::hand_to(&directory, agent, options.heard_through),
         (None, _) if options.heard_through != 0 => misuse("--heard-through needs --agent"),
         (None, Some(speaker)) => speaker::claim_for_speaker(&directory, speaker),
-        (None, None) => pane::claim_for_this_pane(&directory),
+        (None, None) => conclude(pane::claim_for_this_pane(&directory)?),
     }
+}
+
+pub(crate) fn claim_floor_for_speaking() -> io::Result<bool> {
+    let outcome = pane::claim_for_this_pane(&session_directory())?;
+    let granted = matches!(outcome, ClaimOutcome::Speaks { .. });
+    conclude(outcome)?;
+    Ok(granted)
 }
 
 fn misuse(message: &str) -> io::Result<ExitCode> {

@@ -15,7 +15,7 @@ fn said(held_by: Option<&str>, pane: Option<&str>) -> Value {
         "entry": "talk", "argv": ["say", "oi"], "env": environment_of(pane), "ignore_streams": false,
         "units": {"avatar-conversation.target": [[0, true]], "avatar-listener.service": [[0, true]]},
         "files": {"listener.json": "{\"purpose\": \"conversation\"}"},
-        "processes": {"avatar-command speak": {"status": 0, "stdout": SPEECH}},
+        "processes": {"avatar command speak": {"status": 0, "stdout": SPEECH}},
         "floor_held_by": held_by,
     });
     let mut world = World::new(&scenario);

@@ -8,7 +8,7 @@ use avatar_control::speaking::runtime::{
 use avatar_control::synthesis::character::{CharacterVoice, CharacterVoiced};
 use serde_json::Value;
 
-use super::edges::executables::fake_avatar_audio;
+use super::edges::executables::fake_avatar;
 use super::fakes::{FakeChannel, FakeClock, FakeGenerator, FakePlayers};
 use super::script::Script;
 use super::shared::Shared;
@@ -23,7 +23,7 @@ pub(super) struct World {
 
 fn channel_for(world: &World, directory: &Path) -> Result<Arc<dyn AgentChannel>, Box<dyn Error>> {
     match &world.script.gate_status {
-        Some(status) => Ok(Arc::new(AvatarAudioGate::new(fake_avatar_audio(
+        Some(status) => Ok(Arc::new(AvatarAudioGate::new(fake_avatar(
             directory, status,
         )?))),
         None => Ok(Arc::new(FakeChannel {

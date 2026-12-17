@@ -5,7 +5,7 @@ use super::ports::MeetingRoom;
 use super::steps::{begin_listening, refuse_while_a_conversation_is_open, wait_for_the_seat};
 use crate::failure::Failure;
 
-pub const NOTES_MEETING_OPEN: &str = "A meeting is running on this Mac; run avatar-stop first";
+pub const NOTES_MEETING_OPEN: &str = "A meeting is running on this Mac; run avatar stop first";
 
 fn refuse_while_a_meeting_is_running(room: &mut impl MeetingRoom) -> Result<(), Failure> {
     match room.phase() {

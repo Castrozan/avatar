@@ -10,10 +10,21 @@ use serde_json::{Map, Value};
 use super::AgentPane;
 use super::fake::{Fake, grant_the_floor};
 
+fn program_of(invocation: &Invocation) -> String {
+    let own_command = invocation.argv.first().is_some_and(|word| word == "avatar");
+    let words: Vec<String> = invocation
+        .argv
+        .iter()
+        .take(if own_command { 2 } else { 1 })
+        .cloned()
+        .collect();
+    words.join(" ")
+}
+
 impl Subprocess for Fake {
     fn run(&mut self, invocation: &Invocation) -> Result<ProcessOutput, ProcessFailure> {
         self.ran.push(invocation.argv.clone());
-        let program = invocation.argv.first().cloned().unwrap_or_default();
+        let program = program_of(invocation);
         grant_the_floor(self, &program);
         let (status, stdout) = self.outputs.get(&program).cloned().unwrap_or_default();
         Ok(ProcessOutput { status, stdout })

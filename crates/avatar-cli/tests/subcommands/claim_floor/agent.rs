@@ -48,10 +48,10 @@ fn handed_holder() -> Value {
 
 #[test]
 fn an_agent_with_a_servant_is_handed_the_floor_with_its_host_and_position() -> TestResult {
-    let machine = machine_with(&[("ssh", VOYAGER_LISTING), ("avatar-command", LOG_COMMAND)])?;
+    let machine = machine_with(&[("ssh", VOYAGER_LISTING), ("avatar", LOG_COMMAND)])?;
     assert_eq!(claim(&machine, &HANDOVER, None)?.status.code(), Some(0));
     assert_eq!(holder(&machine)?, handed_holder());
-    assert_eq!(machine.logged(), "character explorer\n");
+    assert_eq!(machine.logged(), "command character explorer\n");
     Ok(())
 }
 

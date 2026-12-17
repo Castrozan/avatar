@@ -45,7 +45,7 @@ fn settings_of(directory: &Path) -> MacRoomSettings {
         session_directory: directory.join("session"),
         user_identifier: 501,
         camera: camera_config(&home),
-        avatar_command: "avatar-command".into(),
+        avatar: "avatar".into(),
         launchctl: directory.join("launchctl"),
         audio_switcher: directory.join("SwitchAudioSource"),
     }

@@ -21,9 +21,10 @@ pub(crate) struct DoctorOptions {
     seat_of: Option<String>,
 }
 
-fn findings(options: &DoctorOptions) -> Vec<Finding> {
+fn findings(options: &DoctorOptions, seat_host: Option<&str>) -> Vec<Finding> {
     let runner = DoctorCommands::new(Programs::on_path());
-    match options.seat_of.as_deref().filter(|host| !host.is_empty()) {
+    let seat_of = options.seat_of.as_deref().or(seat_host);
+    match seat_of.filter(|host| !host.is_empty()) {
         Some(host) => seat_report(&runner, &LocalPageProbe::default(), host, getuid().as_raw()),
         None => host_report(&runner),
     }
@@ -36,8 +37,8 @@ fn rendered(findings: &[Finding], as_json: bool) -> String {
     rendered_text(findings)
 }
 
-pub(crate) fn run(options: &DoctorOptions) -> io::Result<ExitCode> {
-    let findings = findings(options);
+pub(crate) fn run(options: &DoctorOptions, seat_host: Option<&str>) -> io::Result<ExitCode> {
+    let findings = findings(options, seat_host);
     writeln!(io::stdout().lock(), "{}", rendered(&findings, options.json))?;
     Ok(if all_healthy(&findings) {
         ExitCode::SUCCESS

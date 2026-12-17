@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::turn_taking::ACKNOWLEDGEMENT_TYPE;
 
 const TIMING_DIVISOR_MILLISECONDS: f64 = 1000.0;
-const COMMAND_PREFIX: [&str; 2] = ["avatar-command", "speak"];
+const COMMAND_PREFIX: [&str; 3] = ["avatar", "command", "speak"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeechMoment {

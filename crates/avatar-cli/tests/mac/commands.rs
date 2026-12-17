@@ -1,77 +1,57 @@
 use std::error::Error;
-use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Command;
 
-type TestResult = Result<(), Box<dyn Error>>;
+pub(super) type TestResult = Result<(), Box<dyn Error>>;
 
-fn avatar(arguments: &[&str]) -> Command {
+pub(super) fn avatar(arguments: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_avatar"));
     command.args(arguments).env_clear();
     command
 }
 
-fn configured(arguments: &[&str], home: &Path) -> Result<Output, Box<dyn Error>> {
-    let mut command = avatar(arguments);
-    command
-        .env("HOME", home)
-        .env("AVATAR_HOST", "chise")
-        .env("AVATAR_BROWSER_APPLICATION", "/Applications/Chromium.app");
-    Ok(command.output()?)
-}
-
-fn text(bytes: &[u8]) -> String {
+pub(super) fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-const COMMAND_NAMES: [&str; 8] = [
+const COMMAND_NAMES: [&str; 6] = [
     "seat",
     "microphone",
     "play",
     "call-capture",
-    "meeting",
-    "listen",
     "seat-holder",
     "install-call-audio-drivers",
 ];
+
+const COMMANDS_OF_THE_ROLE: [&str; 5] = ["start", "stop", "listen", "notes", "wake"];
+
+fn listed_commands(help: &str) -> Vec<&str> {
+    let commands = help.split("Commands:").nth(1).unwrap_or_default();
+    let before_options = commands.split("Options:").next().unwrap_or_default();
+    let first_words = before_options
+        .lines()
+        .map(|line| line.split_whitespace().next());
+    first_words.flatten().collect()
+}
 
 #[test]
 fn the_mac_commands_are_listed() -> TestResult {
     let output = avatar(&["mac", "--help"]).output()?;
     let help = text(&output.stdout);
+    let listed = listed_commands(&help);
     for name in COMMAND_NAMES {
-        assert!(help.contains(name), "{name} is missing from {help}");
+        assert!(listed.contains(&name), "{name} is missing from {help}");
     }
     Ok(())
 }
 
 #[test]
-fn a_meeting_verb_outside_the_three_is_a_usage_error() -> TestResult {
-    let home = tempfile::tempdir()?;
-    let output = configured(&["mac", "meeting", "bogus"], home.path())?;
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        text(&output.stderr).trim(),
-        "Usage: avatar-start | avatar-stop | avatar-controls"
-    );
-    Ok(())
-}
-
-#[test]
-fn a_meeting_without_the_environment_names_the_missing_variable() -> TestResult {
-    let output = avatar(&["mac", "meeting", "start"]).output()?;
-    assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("AVATAR_HOST is not set"));
-    Ok(())
-}
-
-#[test]
-fn listening_options_follow_argparse_exit_codes() -> TestResult {
-    let refused = avatar(&["mac", "listen", "start", "--bogus"]).output()?;
-    assert_eq!(refused.status.code(), Some(2));
-    let helped = avatar(&["mac", "listen", "start", "-h"]).output()?;
-    assert_eq!(helped.status.code(), Some(0));
-    let missing = avatar(&["mac", "listen", "start", "--language"]).output()?;
-    assert_eq!(missing.status.code(), Some(2));
+fn the_mac_lists_no_command_the_role_already_runs() -> TestResult {
+    let output = avatar(&["mac", "--help"]).output()?;
+    let help = text(&output.stdout);
+    let listed = listed_commands(&help);
+    for name in COMMANDS_OF_THE_ROLE.into_iter().chain(["meeting", "talk"]) {
+        assert!(!listed.contains(&name), "{name} is listed in {help}");
+    }
     Ok(())
 }
 

@@ -62,7 +62,7 @@ fn start_audio_unless_ready(units: &mut SystemdUnits) -> Result<(), TalkFailure>
     if audio_ready(units)? {
         return Ok(());
     }
-    let argv = ["avatar-audio", "start"];
+    let argv = ["avatar", "audio", "start"];
     run_checked(&mut units.process, &argv, Some(AUDIO_REPAIR_SECONDS)).map(|_| ())
 }
 
@@ -74,7 +74,7 @@ fn confirm_audio(units: &mut SystemdUnits) -> Result<(), TalkFailure> {
 }
 
 fn audio_ready(units: &mut SystemdUnits) -> Result<bool, TalkFailure> {
-    let argv = ["avatar-audio", "status"];
+    let argv = ["avatar", "audio", "status"];
     let output = run_unchecked(&mut units.process, &argv, Some(AUDIO_PROBE_SECONDS))?;
     if output.status != 0 {
         return Ok(false);

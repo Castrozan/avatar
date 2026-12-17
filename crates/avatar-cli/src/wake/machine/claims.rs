@@ -23,7 +23,7 @@ pub(crate) struct Rooms;
 
 impl RoomQuery for Rooms {
     fn conversation_in_room(&self, room: &str) -> Result<Option<Conversation>, String> {
-        let command = on_host(Some(room), &["avatar-wake", "--conversation"]);
+        let command = on_host(Some(room), &["avatar", "wake", "--conversation"]);
         let timeout = Duration::from_secs(ROOM_QUERY_SECONDS);
         let captured = run_captured(&command, &[], timeout).map_err(|error| error.to_string())?;
         let unverified = || format!("Cannot verify the conversation on {room}");

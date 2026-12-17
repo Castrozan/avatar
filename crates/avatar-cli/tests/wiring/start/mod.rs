@@ -25,10 +25,10 @@ fn an_unknown_seat_is_a_usage_error_with_status_two() -> TestResult {
 
 #[test]
 fn a_failing_target_start_repairs_audio_then_stops_the_target_and_exits_one() -> TestResult {
-    let audio = "echo \"audio $@\" >> \"${0%/*}/../calls.log\"; case \"$1\" in status) echo '{\"running\": false}';; esac";
+    let audio = "[ \"$1\" = audio ] || exit 0\nshift\necho \"audio $@\" >> \"${0%/*}/../calls.log\"; case \"$1\" in status) echo '{\"running\": false}';; esac";
     let systemctl =
         "echo \"systemctl $@\" >> \"${0%/*}/../calls.log\"; case \"$2\" in start) exit 5;; esac";
-    let machine = Machine::with_tools(&[("avatar-audio", audio), ("systemctl", systemctl)])?;
+    let machine = Machine::with_tools(&[("avatar", audio), ("systemctl", systemctl)])?;
     let output = machine.run(&["start"])?;
     assert_eq!(output.status.code(), Some(1));
     let calls = fs::read_to_string(machine.path("calls.log"))?;

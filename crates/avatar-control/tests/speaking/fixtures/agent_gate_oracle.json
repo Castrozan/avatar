@@ -46,7 +46,7 @@
    }
   },
   "outcome": {
-   "error": "Avatar audio is not running; run avatar-start"
+   "error": "Avatar audio is not running; run avatar start"
   },
   "commands": [
    "status"
@@ -63,7 +63,7 @@
    }
   },
   "outcome": {
-   "error": "Avatar audio is not running; run avatar-start"
+   "error": "Avatar audio is not running; run avatar start"
   },
   "commands": [
    "status"
@@ -79,7 +79,7 @@
    }
   },
   "outcome": {
-   "error": "Avatar audio is not running; run avatar-start"
+   "error": "Avatar audio is not running; run avatar start"
   },
   "commands": [
    "status"
@@ -96,7 +96,7 @@
    }
   },
   "outcome": {
-   "error": "Avatar audio is not running; run avatar-start"
+   "error": "Avatar audio is not running; run avatar start"
   },
   "commands": [
    "status"

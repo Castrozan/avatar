@@ -13,7 +13,7 @@ const DIRECTORY_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;
 const STOP_LIMIT: Duration = Duration::from_secs(15);
 const STOP_SLICE: Duration = Duration::from_millis(100);
-const ALREADY_RUNNING: &str = "A note taker is already running; run avatar-notes stop first";
+const ALREADY_RUNNING: &str = "A note taker is already running; run avatar notes stop first";
 const STILL_RUNNING: &str = "The note taker did not stop within 15 s";
 
 pub(super) struct Claim {

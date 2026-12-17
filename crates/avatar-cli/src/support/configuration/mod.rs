@@ -11,8 +11,7 @@ use sections::{
     PortConfiguration, ProgramConfiguration, VoiceConfiguration,
 };
 
-#[cfg(test)]
-use sections::Role;
+pub(crate) use sections::Role;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]

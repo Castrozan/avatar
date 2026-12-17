@@ -6,8 +6,8 @@ pub(super) const DESK_REPLY: &str = concat!(
 
 pub(super) const MEETING_SETTING: &str = concat!(
     "You now hold the floor of the meeting the avatar transcribes: answer aloud ",
-    "with avatar-command speak, which the meeting hears, and read it through ",
-    "avatar-listen follow in a background watcher."
+    "with avatar command speak, which the meeting hears, and read it through ",
+    "avatar listen follow in a background watcher."
 );
 
 pub(super) const REMOTE_ROOM: &str = concat!(

@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::TestResult;
 
-const NOT_RUNNING: &str = "Avatar audio is not running; run avatar-start";
+const NOT_RUNNING: &str = "Avatar audio is not running; run avatar start";
 const NODE_MALFORMED_PREFIX: &str = "Cannot read properties";
 const MUTE_AGENT: &str = "mute agent 0";
 

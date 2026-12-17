@@ -35,8 +35,12 @@ fn run_discord_voice(
     subcommand: &str,
     timeout_seconds: f64,
 ) -> String {
-    run_unchecked(process, &[DISCORD_VOICE, subcommand], Some(timeout_seconds))
-        .map_or_else(|_| String::new(), |output| output.stdout)
+    run_unchecked(
+        process,
+        &["avatar", DISCORD_VOICE, subcommand],
+        Some(timeout_seconds),
+    )
+    .map_or_else(|_| String::new(), |output| output.stdout)
 }
 
 fn read_status(process: &mut impl Subprocess) -> Option<Value> {

@@ -16,10 +16,10 @@ fn machine_with_panes(panes: &str) -> Result<Machine, Box<dyn std::error::Error>
     let machine = open_conversation()?;
     let spoken = machine.path("spoken.log");
     let speak = format!(
-        "echo speak >> {}\necho '{{\"type\": \"speakAck\", \"status\": \"finished\"}}'",
+        "[ \"$1 $2\" = \"command speak\" ] || exit 0\necho speak >> {}\necho '{{\"type\": \"speakAck\", \"status\": \"finished\"}}'",
         spoken.display()
     );
-    machine.install("avatar-command", &speak)?;
+    machine.install("avatar", &speak)?;
     machine.install("a2a", panes)?;
     Ok(machine)
 }
@@ -31,7 +31,7 @@ fn hold_the_floor(machine: &Machine) -> TestResult {
 
 fn say_as(machine: &Machine, pane: &str) -> std::io::Result<Child> {
     machine
-        .command(&["talk", "say", "hello"])
+        .command(&["say", "hello"])
         .env("HERDR_PANE_ID", pane)
         .stdout(std::process::Stdio::piped())
         .spawn()

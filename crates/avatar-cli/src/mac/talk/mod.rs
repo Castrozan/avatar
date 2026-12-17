@@ -3,7 +3,6 @@ use std::process::ExitCode;
 
 use avatar_mac::edge::room::{MacHostTalk, MacLiveOpening};
 use avatar_mac::talk::{MacTalkRoom, run as run_talk};
-use clap::Args;
 
 mod listener;
 mod units;
@@ -17,17 +16,6 @@ use crate::support::runtime::session_directory;
 use crate::talk::{TalkBoundaries, end_a_listening_command_with_its_caller};
 
 type MacBoundaries = TalkBoundaries<LaunchdTalkUnits, LaunchdTalkListener>;
-
-#[derive(Args)]
-#[command(disable_help_flag = true, disable_version_flag = true)]
-pub(crate) struct TalkOptions {
-    #[arg(
-        trailing_var_arg = true,
-        allow_hyphen_values = true,
-        help = "open, close, status, hear, ask, follow, say, reply, show or hide, then their options"
-    )]
-    arguments: Vec<String>,
-}
 
 fn boundaries() -> MacBoundaries {
     let directory = session_directory();
@@ -53,9 +41,9 @@ fn run_with(
     code_of(run_talk(seat, host, &mut live, arguments))
 }
 
-pub(super) fn run(options: &TalkOptions) -> io::Result<ExitCode> {
-    end_a_listening_command_with_its_caller(&options.arguments);
+pub(crate) fn run(arguments: &[String]) -> io::Result<ExitCode> {
+    end_a_listening_command_with_its_caller(arguments);
     let mut host = host()?;
     let mut seat = room()?.with_talk(boundaries());
-    Ok(run_with(&mut seat, &mut host, &options.arguments))
+    Ok(run_with(&mut seat, &mut host, arguments))
 }

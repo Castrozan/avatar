@@ -35,6 +35,13 @@ impl Machine {
         Ok(())
     }
 
+    pub(crate) fn configure(&self, configuration: &str) -> TestResult {
+        let directory = self.path(".config/avatar");
+        fs::create_dir_all(&directory)?;
+        fs::write(directory.join("config.json"), configuration)?;
+        Ok(())
+    }
+
     pub(crate) fn path(&self, relative: &str) -> PathBuf {
         self.home.path().join(relative)
     }

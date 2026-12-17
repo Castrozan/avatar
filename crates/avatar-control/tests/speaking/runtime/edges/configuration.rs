@@ -2,7 +2,7 @@ use avatar_control::speaking::runtime::{Platform, SpeechRuntimeConfiguration, ag
 
 use crate::TestResult;
 
-const MISSING_PROGRAM: &str = "/nonexistent/avatar-audio";
+const MISSING_PROGRAM: &str = "/nonexistent/avatar";
 
 #[tokio::test]
 async fn darwin_uses_the_seat_channel_without_running_avatar_audio() {
@@ -16,23 +16,19 @@ async fn linux_uses_the_avatar_audio_gate() {
     assert!(channel.open().await.is_err());
 }
 
-type Naming<'names> = (Platform, Option<&'names str>, [&'names str; 3]);
+type Naming<'names> = (Platform, Option<&'names str>, [&'names str; 2]);
 
 fn observed(configuration: &SpeechRuntimeConfiguration) -> Naming<'_> {
     let players = &configuration.players;
     (
         configuration.platform,
-        configuration.avatar_audio_program.to_str(),
-        [&players.paplay, &players.discord_voice, &players.seat_play].map(String::as_str),
+        configuration.avatar_program.to_str(),
+        [&players.paplay, &players.avatar].map(String::as_str),
     )
 }
 
 fn expected() -> Naming<'static> {
-    (
-        Platform::current(),
-        Some("avatar-audio"),
-        ["paplay", "discord-voice", "avatar-seat-play"],
-    )
+    (Platform::current(), Some("avatar"), ["paplay", "avatar"])
 }
 
 #[test]

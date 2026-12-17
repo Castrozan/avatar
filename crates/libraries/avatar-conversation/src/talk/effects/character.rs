@@ -11,6 +11,6 @@ pub fn show_chosen_character(
     let Some(character) = open.character.as_deref().filter(|name| !name.is_empty()) else {
         return Ok(());
     };
-    let argv = ["avatar-command", "character", character];
+    let argv = ["avatar", "command", "character", character];
     run_checked(process, &argv, Some(COMMAND_TIMEOUT_SECONDS)).map(|_| ())
 }

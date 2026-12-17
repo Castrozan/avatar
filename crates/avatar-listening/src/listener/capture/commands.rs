@@ -1,5 +1,5 @@
 pub const DISCORD_DEVICE: &str = "discord";
-pub const DISCORD_CAPTURE_COMMAND: [&str; 2] = ["discord-voice", "capture"];
+pub const DISCORD_CAPTURE_COMMAND: [&str; 3] = ["avatar", "discord-voice", "capture"];
 const PULSE_OPTIONS: [&str; 8] = [
     "--client-name=avatar-listener",
     "--property=node.dont-reconnect=true",

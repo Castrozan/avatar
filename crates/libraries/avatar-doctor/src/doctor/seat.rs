@@ -79,7 +79,7 @@ fn findings_reported_by(
     runner: &impl CommandRunner,
     host: &str,
 ) -> Result<Vec<Finding>, DoctorError> {
-    let output = run_on_host(runner, host, &["avatar-doctor", "--json"])?;
+    let output = run_on_host(runner, host, &["avatar", "doctor", "--json"])?;
     reported_findings(&output.stdout, host)
 }
 

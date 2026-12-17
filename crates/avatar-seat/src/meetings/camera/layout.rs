@@ -13,7 +13,7 @@ pub(crate) const CAMERA_ACTIVE: &str = "active";
 pub(crate) const CAMERA_REPORT_WAIT_SECONDS: f64 = 30.0;
 pub(crate) const OWNED_INSTANCE_END_SIGNAL: &str = "KILL";
 pub(crate) const COLLECTION_FLAG: &str = "--collection Avatar";
-pub(crate) const CAMERA_NOT_SENDING: &str = "OBS did not start its virtual camera. Allow it once in System Settings, General, Login Items & Extensions, Camera Extensions, then run avatar-start again";
+pub(crate) const CAMERA_NOT_SENDING: &str = "OBS did not start its virtual camera. Allow it once in System Settings, General, Login Items & Extensions, Camera Extensions, then run avatar start again";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CameraConfig {

@@ -11,8 +11,7 @@ const SYSTEMCTL: &str = r#"case "$*" in *is-active*avatar.target*) exit 3;; *) e
 fn machine_with_a_dead_member() -> Result<Machine, Box<dyn std::error::Error>> {
     let machine = open_conversation()?;
     machine.install("systemctl", SYSTEMCTL)?;
-    machine.install("avatar-command", "exit 0")?;
-    machine.install("avatar-stop", "exit 0")?;
+    machine.install("avatar", "exit 0")?;
     machine.install("a2a", ONLY_FIRST_PANE)?;
     let joined = r#"{"cursor": 0}"#;
     let members = format!(r#"{{"{}": {joined}, "{DEAD_PANE}": {joined}}}"#, PANES[0]);
@@ -22,7 +21,7 @@ fn machine_with_a_dead_member() -> Result<Machine, Box<dyn std::error::Error>> {
 
 fn close_as(machine: &Machine, pane: &str) -> Result<String, Box<dyn std::error::Error>> {
     let output = machine
-        .command(&["talk", "close"])
+        .command(&["close"])
         .env("HERDR_PANE_ID", pane)
         .output()?;
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));

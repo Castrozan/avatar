@@ -8,7 +8,7 @@ use nix::unistd::getuid;
 
 use crate::mac::room::LAUNCHCTL;
 
-const NOT_ON_A_MAC: &str = "This Mac brings its conversation up through avatar mac talk open";
+const NOT_ON_A_MAC: &str = "This Mac brings its conversation up through avatar open";
 
 pub(in crate::mac) struct LaunchdTalkUnits(LaunchdUnits);
 

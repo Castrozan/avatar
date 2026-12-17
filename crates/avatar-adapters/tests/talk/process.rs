@@ -24,9 +24,10 @@ fn hyprctl_gets_its_argv_and_answers_stdout_and_status() -> TestResult {
 }
 
 #[test]
-fn discord_voice_launcher_replies_are_returned_whole() -> TestResult {
-    let tools = Tools::with(&[("discord-voice", "echo '{\"joined\": true}'")])?;
-    let outcome = invoke(&tools, &["discord-voice", "status"], Some(5.0));
+fn discord_voice_replies_are_returned_whole() -> TestResult {
+    let body = "[ \"$1 $2\" = \"discord-voice status\" ] && echo '{\"joined\": true}'";
+    let tools = Tools::with(&[("avatar", body)])?;
+    let outcome = invoke(&tools, &["avatar", "discord-voice", "status"], Some(5.0));
     assert_eq!(outcome, Ok((0, "{\"joined\": true}\n".to_owned())));
     Ok(())
 }

@@ -33,7 +33,7 @@ fn claimed_here(machine: &Machine, session: &Session, room: &str) -> bool {
 
 fn claimed_at_servant_machine(session: &Session, room: &str) -> bool {
     thread::sleep(PEER_HEAD_START);
-    let words = ["avatar-wake", "--claim", &session.pane, "--room", room];
+    let words = ["avatar", "wake", "--claim", &session.pane, "--room", room];
     let command = on_host(session.host.as_deref(), &words);
     exit_status(&command, PEER_CLAIM_SECONDS).is_ok_and(|code| code == 0)
 }

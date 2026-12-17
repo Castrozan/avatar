@@ -49,7 +49,7 @@ pub(crate) fn settings_of(directory: &Path) -> std::io::Result<MacRoomSettings> 
         config,
         session_directory: directory.join("session"),
         user_identifier: 501,
-        avatar_command: "avatar-command".into(),
+        avatar: "avatar".into(),
         launchctl: launchctl(directory)?,
         audio_switcher: audio_switcher(directory)?,
     })

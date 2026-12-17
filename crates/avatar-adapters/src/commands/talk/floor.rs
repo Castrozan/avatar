@@ -50,7 +50,7 @@ fn show_character_for(process: &mut TalkProcess, characters_file: Option<&Path>,
     let Some(character) = character_of(characters_file, servant) else {
         return;
     };
-    let argv = ["avatar-command", "character", &character];
+    let argv = ["avatar", "command", "character", &character];
     let _ = run_unchecked(process, &argv, Some(SWITCH_SECONDS));
 }
 

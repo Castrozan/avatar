@@ -60,7 +60,7 @@ fn a_second_follower_for_the_same_session_is_refused() -> TestResult {
     let machine = open_conversation()?;
     let _first = follow_as(&machine, PANES[0])?;
     let output = machine
-        .command(&["talk", "follow"])
+        .command(&["follow"])
         .env("HERDR_PANE_ID", PANES[0])
         .output()?;
     assert_eq!(output.status.code(), Some(1));
@@ -70,7 +70,7 @@ fn a_second_follower_for_the_same_session_is_refused() -> TestResult {
 
 fn close_as(machine: &Machine, pane: &str) -> Result<String, Box<dyn std::error::Error>> {
     let output = machine
-        .command(&["talk", "close"])
+        .command(&["close"])
         .env("HERDR_PANE_ID", pane)
         .output()?;
     assert_eq!(output.status.code(), Some(0));

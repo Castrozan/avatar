@@ -20,14 +20,9 @@ const PAPLAY: Recorder = Recorder {
     pattern: "paplay|%s|%s",
     arguments: r#""$XDG_RUNTIME_DIR" "$*""#,
 };
-const DISCORD: Recorder = Recorder {
-    name: "discord-voice",
-    pattern: "discord-voice|%s",
-    arguments: r#""$*""#,
-};
-const SEAT: Recorder = Recorder {
-    name: "avatar-seat-play",
-    pattern: "avatar-seat-play|%s",
+const AVATAR: Recorder = Recorder {
+    name: "avatar",
+    pattern: "avatar|%s",
     arguments: r#""$*""#,
 };
 
@@ -45,8 +40,7 @@ fn install(directory: &Path, recorder: &Recorder) -> Result<String, std::io::Err
 fn programs(directory: &Path) -> Result<PlayerPrograms, std::io::Error> {
     Ok(PlayerPrograms {
         paplay: install(directory, &PAPLAY)?,
-        discord_voice: install(directory, &DISCORD)?,
-        seat_play: install(directory, &SEAT)?,
+        avatar: install(directory, &AVATAR)?,
     })
 }
 
@@ -74,8 +68,8 @@ fn expected_lines() -> Vec<String> {
         pulse_line("AvatarLipSync", ONLY_SINK),
         pulse_line("AvatarMic", ONLY_SINK),
         pulse_line("default", ""),
-        format!("discord-voice|play {CLIP}"),
-        format!("avatar-seat-play|{CLIP}"),
+        format!("avatar|discord-voice play {CLIP}"),
+        format!("avatar|mac play {CLIP}"),
     ]
 }
 

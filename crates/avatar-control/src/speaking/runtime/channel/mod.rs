@@ -38,10 +38,10 @@ pub trait AgentChannel: Send + Sync + 'static {
 }
 
 #[must_use]
-pub fn agent_channel_for(platform: Platform, avatar_audio: PathBuf) -> Arc<dyn AgentChannel> {
+pub fn agent_channel_for(platform: Platform, avatar_program: PathBuf) -> Arc<dyn AgentChannel> {
     match platform {
         Platform::Darwin => Arc::new(SeatAgentChannel),
-        Platform::Linux => Arc::new(AvatarAudioGate::new(avatar_audio)),
+        Platform::Linux => Arc::new(AvatarAudioGate::new(avatar_program)),
     }
 }
 

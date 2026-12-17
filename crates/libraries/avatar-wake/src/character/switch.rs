@@ -25,7 +25,7 @@ impl ServantCharacter for ListedServantCharacter<'_> {
 
 fn switch_for(listed: &ListedCharacters, runner: &dyn CommandRunner, servant: &str) {
     if let Some(character) = listed.character_for(servant) {
-        let command = ["avatar-command", "character", character].map(str::to_owned);
+        let command = ["avatar", "command", "character", character].map(str::to_owned);
         runner.stdout_of(&command, SWITCH_TIMEOUT_SECONDS);
     }
 }

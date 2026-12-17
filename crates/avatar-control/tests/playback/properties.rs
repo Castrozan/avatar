@@ -7,7 +7,7 @@ fn recorded_program_arguments(
     arguments: Vec<String>,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let scratch = Scratch::new("property_program_arguments")?;
-    let program = scratch.fake_program("avatar-seat-play", "")?;
+    let program = scratch.fake_program("avatar", "")?;
     let player = ProgramAudioPlayer::new(program, arguments);
     block_on(async { within_limit(player.play(clip()).finished()).await })??;
     scratch.recorded_arguments().map_err(Into::into)

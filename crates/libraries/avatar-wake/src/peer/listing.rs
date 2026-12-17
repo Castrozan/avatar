@@ -36,7 +36,11 @@ struct WireSession {
 
 #[must_use]
 pub fn peer_listing_command(host: &str) -> Vec<String> {
-    ssh_argv(host, ConnectPatience::Probe, ["avatar-wake", "--sessions"])
+    ssh_argv(
+        host,
+        ConnectPatience::Probe,
+        ["avatar", "wake", "--sessions"],
+    )
 }
 
 #[must_use]

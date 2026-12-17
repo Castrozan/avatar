@@ -13,7 +13,7 @@ fn seat_of(answers: Answers, serves: bool) -> Vec<Finding> {
 }
 
 fn seat_with(extra: Answers, serves: bool) -> Vec<Finding> {
-    let mut answers = vec![answer("avatar-doctor", answered(0, HOST_REPORT, ""))];
+    let mut answers = vec![answer("avatar doctor", answered(0, HOST_REPORT, ""))];
     answers.extend(extra);
     seat_of(answers, serves)
 }
@@ -39,7 +39,7 @@ fn an_unreachable_host_is_the_finding_and_nothing_is_asked_of_it() {
         findings[0],
         Finding::new("reach hub", false, "ssh: no route")
     );
-    assert!(!runner.was_asked("avatar-doctor"));
+    assert!(!runner.was_asked("avatar doctor"));
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn a_seat_checks_its_own_transcription_even_when_the_host_is_gone() {
     let refusal = answered(1, "", "ConnectionError: Hex refused\n");
     let answers = vec![
         answer("hub true", answered(255, "", "no route\n")),
-        answer("avatar-transcribe", refusal),
+        answer("avatar transcribe", refusal),
     ];
     let findings = seat_of(answers, true);
     let transcription = Finding::new("transcription", false, "ConnectionError: Hex refused");

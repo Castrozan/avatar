@@ -7,7 +7,7 @@ use super::virtual_only::start_virtual_only;
 use crate::local::SeatFailure;
 
 const REMOTE_READY: &str = "Avatar ready with her voice and the microphone at the remote seat";
-const ROOM_READY: &str = "Avatar ready with her voice and the default microphone open. Check levels with avatar-audio status. Switch video with avatar-command mode";
+const ROOM_READY: &str = "Avatar ready with her voice and the default microphone open. Check levels with avatar audio status. Switch video with avatar command mode";
 
 fn finish_remote(edges: &StartEdges<'_>, seat: Seat) -> Result<(), SeatFailure> {
     edges.seats.prepare(seat)?;

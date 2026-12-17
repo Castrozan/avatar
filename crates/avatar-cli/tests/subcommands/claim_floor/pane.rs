@@ -1,7 +1,5 @@
-use std::error::Error;
-
 use super::*;
-use crate::machine::{Machine, TestResult, text};
+use crate::machine::{TestResult, text};
 
 #[test]
 fn a_pane_outside_herdr_claims_nothing() -> TestResult {
@@ -12,16 +10,6 @@ fn a_pane_outside_herdr_claims_nothing() -> TestResult {
     );
     assert!(!machine.runtime().join("addressee.json").exists());
     Ok(())
-}
-
-fn live_machine() -> Result<Machine, Box<dyn Error>> {
-    let tools = [
-        ("systemctl", "exit 0"),
-        ("herdr", PANES),
-        ("a2a", SERVANTS),
-        ("avatar-command", LOG_COMMAND),
-    ];
-    machine_with(&tools)
 }
 
 #[test]
@@ -45,7 +33,7 @@ fn the_holder_speaking_again_shows_its_character() -> TestResult {
             .code(),
         Some(0)
     );
-    assert_eq!(machine.logged(), "character witch\n");
+    assert_eq!(machine.logged(), "command character witch\n");
     Ok(())
 }
 
@@ -59,6 +47,6 @@ fn a_first_speaking_pane_takes_the_floor_and_shows_its_own_servant_only() -> Tes
         Some(0)
     );
     assert_eq!(holder(&machine)?["servant"], "Medea");
-    assert_eq!(machine.logged(), "character sorceress\n");
+    assert_eq!(machine.logged(), "command character sorceress\n");
     Ok(())
 }

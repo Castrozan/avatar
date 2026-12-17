@@ -75,12 +75,12 @@ fn the_live_voice_seats_the_listener_through_the_stage_hooks() {
 #[test]
 fn the_live_voice_shows_the_character_and_claims_the_floor() {
     let (live, _hooks, _failure) = opened(Some("p1"), true);
-    let character = strings(&["avatar-command", "character", "Mara"]);
+    let character = strings(&["avatar", "command", "character", "Mara"]);
     assert!(live.boundary.ran.contains(&character));
     assert!(
         live.boundary
             .ran
-            .contains(&strings(&["avatar-claim-floor"]))
+            .contains(&strings(&["avatar", "claim-floor"]))
     );
 }
 

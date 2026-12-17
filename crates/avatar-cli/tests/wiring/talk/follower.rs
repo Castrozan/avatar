@@ -55,7 +55,7 @@ pub(super) fn open_conversation() -> Result<Machine, Box<dyn std::error::Error>>
 
 fn spawn_follower(machine: &Machine, pane: &str) -> std::io::Result<Child> {
     machine
-        .command(&["talk", "follow"])
+        .command(&["follow"])
         .env("HERDR_PANE_ID", pane)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

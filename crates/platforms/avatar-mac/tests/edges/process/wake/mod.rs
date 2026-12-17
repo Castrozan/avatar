@@ -14,7 +14,7 @@ mod opening;
 const LAUNCHCTL: &str = "[ \"$1\" = print ] && printf '\\tstate = running\\n'";
 
 const SSH_WORDS: &str =
-    "-o BatchMode=yes -o ConnectTimeout=5 chise avatar-listen read --since '0 1'";
+    "-o BatchMode=yes -o ConnectTimeout=5 chise avatar listen read --since '0 1'";
 
 fn fake_ssh(directory: &Path) -> std::io::Result<PathBuf> {
     let log = directory.join("ssh.log");
@@ -61,7 +61,7 @@ fn health_server(body: &'static str) -> std::io::Result<u16> {
 #[test]
 fn commands_reach_the_avatar_host_over_batch_ssh_with_shell_quoting() -> TestResult {
     let directory = tempfile::tempdir()?;
-    let words = ["avatar-listen", "read", "--since", "0 1"].map(str::to_owned);
+    let words = ["avatar", "listen", "read", "--since", "0 1"].map(str::to_owned);
     let output = edges(directory.path(), 1)?.at_the_avatar_host(&words, 15);
     let output = output.map_err(|failure| failure.message().to_owned())?;
     assert_eq!(output.trim(), "{\"ok\": true}");
