@@ -8,8 +8,6 @@ use avatar_wake::peer::cache::{PEER_REFRESH_SECONDS, PeerCache};
 
 use super::commands::Shell;
 
-const HOSTS_VARIABLE: &str = "AVATAR_PEER_HOSTS";
-
 pub(crate) struct Peers {
     hosts: Vec<String>,
     cache: Arc<Mutex<PeerCache>>,
@@ -48,9 +46,7 @@ fn spawn_refresh(peers: &Peers) {
 }
 
 impl Peers {
-    pub(crate) fn from_environment() -> Self {
-        let configured = std::env::var(HOSTS_VARIABLE).unwrap_or_default();
-        let hosts: Vec<String> = configured.split_whitespace().map(str::to_owned).collect();
+    pub(crate) fn new(hosts: Vec<String>) -> Self {
         Self {
             cache: Arc::new(Mutex::new(PeerCache::new(hosts.clone()))),
             hosts,

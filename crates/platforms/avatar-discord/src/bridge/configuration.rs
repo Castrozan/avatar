@@ -1,10 +1,7 @@
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::presence::Snowflake;
-
-pub const TOKEN_FILE_VARIABLE: &str = "AVATAR_DISCORD_BOT_TOKEN_FILE";
-pub const LISTENER_VARIABLE: &str = "AVATAR_DISCORD_LISTENER_USER_ID";
 
 pub struct BridgeConfiguration {
     pub token: String,
@@ -13,28 +10,21 @@ pub struct BridgeConfiguration {
 }
 
 impl BridgeConfiguration {
-    pub fn from_environment(socket: PathBuf) -> io::Result<Self> {
-        let token_file = variable(TOKEN_FILE_VARIABLE)?;
+    pub fn new(token_file: &Path, listener_user_id: &str, socket: PathBuf) -> io::Result<Self> {
         let token = std::fs::read_to_string(token_file)?.trim().to_owned();
-        let listener = listener(&variable(LISTENER_VARIABLE)?)?;
         Ok(Self {
             token,
-            listener,
+            listener: listener(listener_user_id)?,
             socket,
         })
     }
 }
 
-fn variable(name: &str) -> io::Result<String> {
-    std::env::var(name).map_err(|_| invalid(format!("{name} is not set")))
-}
-
 fn listener(text: &str) -> io::Result<Snowflake> {
-    text.trim()
-        .parse()
-        .map_err(|_| invalid(format!("{LISTENER_VARIABLE} is not a Discord user id")))
-}
-
-fn invalid(message: String) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidInput, message)
+    text.trim().parse().map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "discord.listener_user_id is not a Discord user id",
+        )
+    })
 }

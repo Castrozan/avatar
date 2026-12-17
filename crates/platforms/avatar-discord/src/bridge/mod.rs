@@ -8,5 +8,5 @@ mod room;
 mod server;
 mod serving;
 
-pub use configuration::{BridgeConfiguration, LISTENER_VARIABLE, TOKEN_FILE_VARIABLE};
+pub use configuration::BridgeConfiguration;
 pub use serving::serve;

@@ -60,10 +60,10 @@ enum ServiceCommand {
 }
 
 impl ServiceCommand {
-    fn run(self) -> io::Result<ExitCode> {
+    fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Holder(options) => holder::run(&options),
-            Self::Mac(options) => mac::run(&options),
+            Self::Holder(options) => holder::run(&options, configuration),
+            Self::Mac(options) => mac::run(&options, configuration),
             Self::SwitchLatency(options) => switch_latency::run(&options),
         }
     }
@@ -75,8 +75,8 @@ impl Command {
             Self::Config => print_configuration(configuration),
             Self::Tool(command) => command.run(configuration),
             Self::Role(command) => command.run(configuration),
-            Self::Service(command) => command.run(),
-            Self::Daemon(command) => command.run(),
+            Self::Service(command) => command.run(configuration),
+            Self::Daemon(command) => command.run(configuration),
             Self::Conversation(arguments) => converse(configuration, &arguments),
         }
     }

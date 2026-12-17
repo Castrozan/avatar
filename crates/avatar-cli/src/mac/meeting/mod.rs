@@ -11,6 +11,7 @@ mod listening;
 pub(crate) use listening::listen;
 
 use super::room::{code_of, room};
+use crate::support::configuration::Configuration;
 
 fn failed(room: &mut MacRoom, failure: &Failure) -> ExitCode {
     room.print_error(&failure.message);
@@ -24,8 +25,11 @@ fn finish(room: &mut MacRoom, outcome: Result<i32, Failure>) -> ExitCode {
     }
 }
 
-pub(crate) fn carry_out(arguments: &[String]) -> io::Result<ExitCode> {
-    let mut room = room()?;
+pub(crate) fn carry_out(
+    arguments: &[String],
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
+    let mut room = room(configuration)?;
     let outcome = carry_out_verb(&mut room, arguments);
     Ok(finish(&mut room, outcome))
 }

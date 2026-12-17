@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use avatar_assets::Asset;
+use avatar_assets::{Asset, AssetLocations};
 
 use super::{
-    CloudVoiceSettings, Configuration, LocalVoiceSettings, SpeechStack, assemble_speech_generator,
+    CloudVoiceSettings, Configuration, LocalVoiceSettings, SpeechStack, SpeechVoiceSettings,
+    assemble_speech_generator,
 };
 use crate::speech::spoken_language::SpokenLanguage;
 use crate::synthesis::character::CharacterVoice;
@@ -16,7 +17,6 @@ const PIPER_PROGRAM: &str = "piper";
 const PORTUGUESE_KOKORO_VOICE: &str = "pf_dora";
 const ENGLISH_KOKORO_VOICE: &str = "af_heart";
 const ENGLISH_PIPER_VOICE: &str = "en_US-lessac-medium";
-const DEFAULT_PIPER_VOICE: &str = "pt_BR-faber-medium";
 
 pub fn language_from_tag(tag: &str) -> Result<SpokenLanguage, SynthesisError> {
     match tag {
@@ -26,20 +26,24 @@ pub fn language_from_tag(tag: &str) -> Result<SpokenLanguage, SynthesisError> {
     }
 }
 
-pub async fn speech_generator_from_environment() -> Result<SpeechStack, SynthesisError> {
-    let configuration = configuration_from_environment().await?;
+pub async fn speech_generator_from_environment(
+    settings: &SpeechVoiceSettings,
+) -> Result<SpeechStack, SynthesisError> {
+    let configuration = configuration_from_environment(settings).await?;
     prepare_output_root_directory(&configuration.local.output_root_directory).await?;
     assemble_speech_generator(&configuration)
 }
 
-async fn configuration_from_environment() -> Result<Configuration, SynthesisError> {
+async fn configuration_from_environment(
+    settings: &SpeechVoiceSettings,
+) -> Result<Configuration, SynthesisError> {
     let home = home_directory()?;
     Ok(Configuration {
         media_speech_program: PathBuf::from(MEDIA_SPEECH_PROGRAM),
         piper_program: PathBuf::from(PIPER_PROGRAM),
-        cloud: cloud_settings()?,
-        local: local_settings(&home),
-        characters: read_characters().await?,
+        cloud: cloud_settings(settings)?,
+        local: local_settings(&home, settings),
+        characters: read_characters(&settings.assets).await?,
     })
 }
 
@@ -48,27 +52,27 @@ fn home_directory() -> Result<PathBuf, SynthesisError> {
         .ok_or_else(|| SynthesisError::Failed("home directory is unknown".to_owned()))
 }
 
-fn cloud_settings() -> Result<CloudVoiceSettings, SynthesisError> {
-    let language = variable_or("AVATAR_CLOUD_VOICE_LANGUAGE", "pt-br");
+fn cloud_settings(settings: &SpeechVoiceSettings) -> Result<CloudVoiceSettings, SynthesisError> {
     Ok(CloudVoiceSettings {
-        voice: variable_or("AVATAR_CLOUD_VOICE", ""),
-        language: language_from_tag(&language)?,
+        voice: settings.cloud_voice.clone(),
+        language: language_from_tag(&settings.cloud_language)?,
     })
 }
 
-fn local_settings(home: &Path) -> LocalVoiceSettings {
+fn local_settings(home: &Path, settings: &SpeechVoiceSettings) -> LocalVoiceSettings {
+    let voice_directory = avatar_assets::resolve(Asset::VoiceDirectory, &settings.assets);
     LocalVoiceSettings {
         output_root_directory: home.join(".cache").join("clever-avatar").join("tts"),
-        voice_model_directory: avatar_assets::resolve(Asset::VoiceDirectory).unwrap_or_default(),
-        by_language: local_voices(),
+        voice_model_directory: voice_directory.unwrap_or_default(),
+        by_language: local_voices(&settings.local_voice),
     }
 }
 
-fn local_voices() -> LocalVoicesByLanguage {
+fn local_voices(local_voice: &str) -> LocalVoicesByLanguage {
     LocalVoicesByLanguage {
         portuguese_brazil: LocalVoices {
             kokoro: PORTUGUESE_KOKORO_VOICE.to_owned(),
-            piper: variable_or("AVATAR_TTS_VOICE", DEFAULT_PIPER_VOICE),
+            piper: local_voice.to_owned(),
         },
         english_us: LocalVoices {
             kokoro: ENGLISH_KOKORO_VOICE.to_owned(),
@@ -77,12 +81,8 @@ fn local_voices() -> LocalVoicesByLanguage {
     }
 }
 
-async fn read_characters() -> Result<Vec<CharacterVoice>, SynthesisError> {
-    let path = avatar_assets::resolve(Asset::CharacterVoices)?;
+async fn read_characters(assets: &AssetLocations) -> Result<Vec<CharacterVoice>, SynthesisError> {
+    let path = avatar_assets::resolve(Asset::CharacterVoices, assets)?;
     let text = tokio::fs::read_to_string(path).await?;
     serde_json::from_str(&text).map_err(|error| SynthesisError::MalformedOutput(error.to_string()))
-}
-
-fn variable_or(name: &str, default: &str) -> String {
-    std::env::var(name).unwrap_or_else(|_| default.to_owned())
 }

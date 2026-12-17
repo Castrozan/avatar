@@ -1,8 +1,6 @@
 use super::storage::VoiceProfiles;
 use crate::listener::diagnostics::Diagnostics;
 
-pub const MODEL_ENVIRONMENT_VARIABLE: &str = "AVATAR_SPEAKER_MODEL";
-
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Heard {
     pub speaker: Option<String>,
@@ -75,7 +73,7 @@ impl<Loader: EmbedderLoader> SpeakerIdentifier<Loader> {
 
     fn load_extractor(&mut self, notes: &mut dyn Diagnostics) {
         let path = self.model_path.as_deref().filter(|path| !path.is_empty());
-        let missing = format!("{MODEL_ENVIRONMENT_VARIABLE} is not set");
+        let missing = "no speaker model is configured".to_owned();
         let loaded = path.map_or(Err(missing), |model| self.loader.load(model));
         self.extractor = announce_off(loaded, notes);
     }

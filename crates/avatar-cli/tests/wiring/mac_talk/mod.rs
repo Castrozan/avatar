@@ -11,18 +11,20 @@ pub(super) const STATUS: &str =
 const FORWARDED: &str = "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env AVATAR_CALLER_HOLDS_INPUT=1 env HERDR_PANE_ID=p1 AVATAR_CALLER_HOST=here avatar say hi";
 const OPENED: &str = "-o BatchMode=yes -o ConnectTimeout=10 chise avatar open --seat remote";
 
-pub(super) fn configured(machine: &Machine, arguments: &[&str]) -> Command {
-    let mut command = machine.command(arguments);
-    command
-        .env("AVATAR_HOST", "chise")
-        .env("AVATAR_BROWSER_APPLICATION", "/Applications/Chromium.app");
-    command
+fn mac_configuration(name: &str) -> String {
+    format!(
+        r#"{{"machine": {{"role": "remote", "name": "{name}", "host": "chise", "browser_application": "/Applications/Chromium.app"}}}}"#
+    )
 }
 
 pub(super) fn mac_machine(tools: &[(&str, &str)]) -> Result<Machine, Box<dyn Error>> {
     let machine = Machine::with_tools(tools)?;
-    machine.configure(r#"{"machine": {"role": "remote"}}"#)?;
+    machine.configure(&mac_configuration("testroom"))?;
     Ok(machine)
+}
+
+pub(super) fn configured(machine: &Machine, arguments: &[&str]) -> Command {
+    machine.command(arguments)
 }
 
 pub(super) fn mac_talk(machine: &Machine, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
@@ -46,11 +48,11 @@ pub(super) fn ssh_log(machine: &Machine) -> Result<String, Box<dyn Error>> {
 }
 
 fn said_towards_another_room(machine: &Machine) -> Result<Output, Box<dyn Error>> {
+    machine.configure(&mac_configuration("here"))?;
     let mut command = configured(machine, &["say", "hi"]);
     let said = command
         .env("AVATAR_ROOM", "elsewhere")
-        .env("HERDR_PANE_ID", "p1")
-        .env("AVATAR_AGENT_HOST", "here");
+        .env("HERDR_PANE_ID", "p1");
     Ok(said.output()?)
 }
 
@@ -84,10 +86,12 @@ fn the_live_voice_opened_on_the_host_needs_an_agent_pane() -> TestResult {
 }
 
 #[test]
-fn a_conversation_on_a_mac_without_the_avatar_host_names_the_missing_variable() -> TestResult {
-    let output = mac_machine(&[])?.run(&["status"])?;
+fn a_conversation_on_a_mac_without_the_avatar_host_names_the_missing_setting() -> TestResult {
+    let machine = Machine::with_tools(&[])?;
+    machine.configure(r#"{"machine": {"role": "remote"}}"#)?;
+    let output = machine.run(&["status"])?;
     assert_eq!(output.status.code(), Some(1));
-    assert!(text(&output.stderr).contains("AVATAR_HOST is not set"));
+    assert!(text(&output.stderr).contains("machine.host is not set"));
     Ok(())
 }
 

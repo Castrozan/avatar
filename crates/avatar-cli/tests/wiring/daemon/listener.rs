@@ -42,9 +42,12 @@ pub(super) fn models_installed() -> bool {
 }
 
 pub(super) fn start_daemon(machine: &Machine) -> Result<Child, Box<dyn std::error::Error>> {
+    let configuration = serde_json::json!({
+        "machine": {"name": "testroom"},
+        "assets": {"turn_model": TURN_MODEL, "voice_activity_model": VOICE_MODEL},
+    });
+    machine.configure(&configuration.to_string())?;
     let mut command = machine.command_with_system_tools(&["listener"]);
-    command.env("AVATAR_TURN_MODEL", TURN_MODEL);
-    command.env("AVATAR_VOICE_ACTIVITY_MODEL", VOICE_MODEL);
     command.env("HTTPS_PROXY", PROXY_REFUSING_EVERY_CLOUD_CONNECTION);
     Ok(command.stderr(Stdio::null()).spawn()?)
 }

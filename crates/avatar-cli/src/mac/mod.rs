@@ -3,6 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
 
+use crate::support::configuration::Configuration;
+
 mod audio;
 pub(crate) mod environment;
 mod hosting;
@@ -37,11 +39,11 @@ enum MacAction {
     SeatHolder(seat_holder::HolderOptions),
 }
 
-pub(crate) fn run(options: &MacOptions) -> io::Result<ExitCode> {
+pub(crate) fn run(options: &MacOptions, configuration: &Configuration) -> io::Result<ExitCode> {
     match &options.action {
-        MacAction::Seat(seat) => hosting::run_seat(seat),
-        MacAction::Microphone => hosting::run_microphone(),
+        MacAction::Seat(seat) => hosting::run_seat(seat, configuration),
+        MacAction::Microphone => hosting::run_microphone(configuration),
         MacAction::Audio(audio) => Ok(audio::run(audio)),
-        MacAction::SeatHolder(holder) => seat_holder::run(holder),
+        MacAction::SeatHolder(holder) => seat_holder::run(holder, configuration),
     }
 }

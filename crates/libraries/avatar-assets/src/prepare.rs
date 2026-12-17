@@ -66,10 +66,10 @@ fn model(asset: Asset, data: &DataDirectory) -> io::Result<PathBuf> {
 
 fn missing(asset: Asset, path: &std::path::Path) -> io::Error {
     let message = format!(
-        "{} not found at {}; set {} or run `avatar setup`",
+        "{} not found at {}; set {} in the configuration or run `avatar setup`",
         asset.label(),
         path.display(),
-        asset.variable()
+        asset.setting()
     );
     io::Error::new(io::ErrorKind::NotFound, message)
 }

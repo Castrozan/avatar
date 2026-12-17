@@ -13,24 +13,22 @@ mod capture;
 
 pub(crate) use capture::LaunchdCapture;
 
-use super::environment::required;
+use super::environment::required_host;
 use super::room::LAUNCHCTL;
-use crate::support::wake_log::room_name;
+use crate::support::configuration::Configuration;
 use crate::tools::report;
 use crate::wake::{Machine, WakeOptions, dispatch, listen};
 use nix::unistd::getuid;
-
-const AVATAR_HOST: &str = "AVATAR_HOST";
 
 fn open_command() -> Vec<String> {
     let talk = std::iter::once("avatar".to_owned());
     talk.chain(opening_where_the_wake_was_heard()).collect()
 }
 
-fn edges() -> io::Result<MacWakeEdges> {
+fn edges(configuration: &Configuration) -> io::Result<MacWakeEdges> {
     Ok(MacWakeEdges {
-        avatar_host: required(AVATAR_HOST)?,
-        room: room_name(),
+        avatar_host: required_host(configuration)?,
+        room: configuration.machine.name.clone(),
         seat_port: SEAT_PORT,
         ssh: PathBuf::from("ssh"),
         launchctl: PathBuf::from(LAUNCHCTL),
@@ -46,7 +44,7 @@ fn microphone() -> io::Result<ParecMicrophone> {
 }
 
 fn listen_here(machine: &Machine, dry_run: bool) -> io::Result<ExitCode> {
-    let edges = edges()?;
+    let edges = edges(machine.configuration())?;
     let mut relay = microphone()?;
     let seat = MacConversation::new(machine, &edges);
     Ok(listen(machine, &seat, &mut relay, dry_run))
@@ -56,7 +54,8 @@ fn listen_or_report(machine: &Machine, dry_run: bool) -> ExitCode {
     listen_here(machine, dry_run).unwrap_or_else(|error| report(&error))
 }
 
-pub(crate) fn run(options: &WakeOptions) -> io::Result<ExitCode> {
-    let machine = Machine::capturing_with(Box::new(LaunchdCapture::on_this_mac()))?;
+pub(crate) fn run(options: &WakeOptions, configuration: &Configuration) -> io::Result<ExitCode> {
+    let capture = Box::new(LaunchdCapture::on_this_mac());
+    let machine = Machine::capturing_with(capture, configuration)?;
     dispatch(options, &machine, listen_or_report)
 }

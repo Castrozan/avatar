@@ -10,8 +10,7 @@ pub use configured::configured_identifier;
 pub use enrollment::{MINIMUM_ENROLLMENT_EMBEDDINGS, enroll};
 pub use error::VoiceError;
 pub use identifier::{
-    DisabledIdentifier, Embedder, EmbedderLoader, Heard, MODEL_ENVIRONMENT_VARIABLE,
-    SpeakerIdentification, SpeakerIdentifier,
+    DisabledIdentifier, Embedder, EmbedderLoader, Heard, SpeakerIdentification, SpeakerIdentifier,
 };
 pub use storage::{
     MATCH_THRESHOLD, VoiceProfile, VoiceProfiles, append_embedding, read_embeddings,

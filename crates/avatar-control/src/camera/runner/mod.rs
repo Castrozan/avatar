@@ -9,7 +9,7 @@ use crate::browser::{BrowserError, DevToolsSession, TargetLocator, WebSocketDevT
 use crate::camera::{FrameSocketServer, VideoDeviceFramePipeline};
 use workers::{Workers, bind_frame_server, transport};
 
-pub use settings::VirtualCameraSettings;
+pub use settings::{VirtualCameraEndpoints, VirtualCameraSettings};
 
 const UNKNOWN_ADDRESS: SocketAddr =
     SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST), 0);

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use avatar_assets::Asset;
+use avatar_assets::{Asset, AssetLocations};
 use avatar_listening::listener::speaker_identity::{
     Embedder, EmbedderLoader, SpeakerIdentification, VoiceProfiles, configured_identifier,
     voices_directory,
@@ -32,8 +32,11 @@ fn voice_profiles() -> VoiceProfiles {
     VoiceProfiles::new(voices_directory(state_home.as_deref(), &home))
 }
 
-pub(super) fn identifier_for(enabled: bool) -> Box<dyn SpeakerIdentification> {
-    let model = avatar_assets::resolve(Asset::SpeakerModel)
+pub(super) fn identifier_for(
+    enabled: bool,
+    locations: &AssetLocations,
+) -> Box<dyn SpeakerIdentification> {
+    let model = avatar_assets::resolve(Asset::SpeakerModel, locations)
         .ok()
         .map(|path| path.to_string_lossy().into_owned());
     configured_identifier(enabled, voice_profiles(), model, UnavailableEmbedder)

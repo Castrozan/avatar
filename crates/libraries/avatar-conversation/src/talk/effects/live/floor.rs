@@ -6,10 +6,8 @@ use crate::talk::ports::{AgentPane, Boundaries, Environment, Subprocess};
 use crate::talk::state::addressee::current;
 use crate::talk::state::this_pane;
 
-const HOST_VARIABLE: &str = "AVATAR_AGENT_HOST";
-
 pub(super) fn receiving_agent(environment: &impl Environment, open: &OpenArguments) -> AgentPane {
-    let this_machine = environment.variable(HOST_VARIABLE);
+    let this_machine = environment.machine_name();
     open.agent.as_ref().map_or_else(
         || AgentPane {
             host: None,

@@ -5,8 +5,6 @@ use avatar_adapters::wake_log::{BACKUP_COUNT, MAX_BYTES, WakeLogFile};
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 
-const HOST_VARIABLE: &str = "AVATAR_AGENT_HOST";
-
 pub(crate) fn log_path() -> PathBuf {
     let state_home = std::env::var_os("XDG_STATE_HOME")
         .filter(|value| !value.is_empty())
@@ -25,16 +23,11 @@ pub(crate) fn utc_timestamp() -> String {
 }
 
 #[must_use]
-pub(crate) fn room_name() -> Option<String> {
-    std::env::var(HOST_VARIABLE).ok()
-}
-
-#[must_use]
-pub(crate) fn stamped(phase: &str, details: Map<String, Value>) -> String {
+pub(crate) fn stamped(room: Option<&str>, phase: &str, details: Map<String, Value>) -> String {
     let mut record = Map::new();
     record.insert("timestamp".to_owned(), json!(utc_timestamp()));
     record.insert("phase".to_owned(), json!(phase));
-    record.insert("room".to_owned(), json!(room_name()));
+    record.insert("room".to_owned(), json!(room));
     record.extend(details);
     Value::Object(record).to_string()
 }

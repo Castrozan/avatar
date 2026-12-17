@@ -1,3 +1,4 @@
+use avatar_assets::AssetLocations;
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
 use avatar_live::boundaries::{HolderLookup, NameHearing};
@@ -32,17 +33,20 @@ impl NameHearing for HolderNames {
 
 pub(crate) struct SeatAttention(Option<Attention<HolderNames, StandardOutput>>);
 
-fn call_attention(holders: RoomHolder) -> Attention<HolderNames, StandardOutput> {
+fn call_attention(
+    holders: RoomHolder,
+    locations: &AssetLocations,
+) -> Attention<HolderNames, StandardOutput> {
     let names = HolderNames {
         holders,
-        vocabulary: frequency_ranks(),
+        vocabulary: frequency_ranks(locations),
     };
     Attention::new(names, StandardOutput)
 }
 
 impl SeatAttention {
-    pub(crate) fn of(seat: Seat, holders: RoomHolder) -> Self {
-        Self((seat == Seat::Discord).then(|| call_attention(holders)))
+    pub(crate) fn of(seat: Seat, holders: RoomHolder, locations: &AssetLocations) -> Self {
+        Self((seat == Seat::Discord).then(|| call_attention(holders, locations)))
     }
 
     pub(crate) fn admit(&mut self, event: LiveEvent, now: f64) -> Admission {

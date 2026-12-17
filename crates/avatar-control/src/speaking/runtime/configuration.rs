@@ -9,7 +9,7 @@ use super::platform::Platform;
 use super::players::{PlayerPrograms, SinkPlayers};
 use super::port::{SpeakingPort, start_speech_runtime};
 use super::services::SpeechServices;
-use crate::synthesis::assembly::speech_generator_from_environment;
+use crate::synthesis::assembly::{SpeechVoiceSettings, speech_generator_from_environment};
 use crate::synthesis::contract::SynthesisError;
 
 const AVATAR_PROGRAM: &str = "avatar";
@@ -58,8 +58,10 @@ fn pulse_runtime_directory(platform: Platform) -> io::Result<String> {
     }
 }
 
-pub async fn speech_port_from_environment() -> Result<SpeakingPort, SynthesisError> {
+pub async fn speech_port_from_environment(
+    voice: &SpeechVoiceSettings,
+) -> Result<SpeakingPort, SynthesisError> {
     let configuration = SpeechRuntimeConfiguration::from_environment()?;
-    let stack = speech_generator_from_environment().await?;
+    let stack = speech_generator_from_environment(voice).await?;
     Ok(start_speech_runtime(stack, configuration.services()))
 }

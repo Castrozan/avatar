@@ -1,3 +1,4 @@
+mod mapping;
 mod sections;
 
 use std::ffi::OsString;
@@ -69,5 +70,13 @@ fn malformed(file: &Path, error: &serde_json::Error) -> io::Error {
     )
 }
 
+#[cfg(test)]
+mod bridge_tests;
+#[cfg(test)]
+mod endpoint_tests;
+#[cfg(test)]
+mod loading_tests;
+#[cfg(test)]
+mod mapping_tests;
 #[cfg(test)]
 mod tests;

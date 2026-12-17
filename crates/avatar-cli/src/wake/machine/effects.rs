@@ -16,7 +16,7 @@ use super::claims::claim_here;
 use super::commands::{Shell, exit_status, on_host, unavailable};
 use super::sessions::{agent_panes, local_sessions};
 use super::transcriber::transcribed;
-use crate::support::wake_log::{report_to_log, room_name, utc_timestamp};
+use crate::support::wake_log::{report_to_log, utc_timestamp};
 
 const COMMAND_SECONDS: u64 = 120;
 const PEER_CLAIM_SECONDS: u64 = 20;
@@ -69,7 +69,7 @@ impl WakeEffects for Machine {
     }
 
     fn claim_wake(&self, session: &Session) -> bool {
-        let room = room_name().unwrap_or_default();
+        let room = self.room_name().unwrap_or_default();
         match session.host {
             Some(_) => claimed_at_servant_machine(session, &room),
             None => claimed_here(self, session, &room),
@@ -99,7 +99,7 @@ impl WakeEffects for Machine {
     }
 
     fn room_name(&self) -> Option<String> {
-        room_name()
+        self.configuration.machine.name.clone()
     }
 
     fn timestamp(&self) -> String {

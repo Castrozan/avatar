@@ -6,7 +6,7 @@ use clap::Args;
 use tokio::runtime::Builder;
 
 use super::hosts::claim_floor::claim_floor_for_speaking;
-use crate::support::configuration::Role;
+use crate::support::configuration::{Configuration, Role};
 
 #[cfg(test)]
 mod tests;
@@ -29,8 +29,17 @@ impl DispatchOptions {
     }
 }
 
-pub(crate) fn run(options: &DispatchOptions, role: Role) -> io::Result<ExitCode> {
-    claim_then_dispatch(options, role, claim_floor_for_speaking, dispatch)
+pub(crate) fn run(
+    options: &DispatchOptions,
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
+    let endpoints = configuration.command_endpoints();
+    claim_then_dispatch(
+        options,
+        configuration.machine.role,
+        || claim_floor_for_speaking(configuration),
+        |arguments| dispatch(arguments, &endpoints),
+    )
 }
 
 fn claim_then_dispatch(
@@ -45,17 +54,16 @@ fn claim_then_dispatch(
     dispatch(&options.arguments)
 }
 
-fn dispatch(arguments: &[String]) -> io::Result<ExitCode> {
+fn dispatch(arguments: &[String], endpoints: &CommandEndpoints) -> io::Result<ExitCode> {
     let identifier = random_identifier()?;
     let code = Builder::new_multi_thread()
         .enable_all()
         .build()?
-        .block_on(exchange(arguments, &identifier));
+        .block_on(exchange(arguments, endpoints, &identifier));
     Ok(u8::try_from(code).map_or(ExitCode::FAILURE, ExitCode::from))
 }
 
-async fn exchange(arguments: &[String], identifier: &str) -> i32 {
-    let endpoints = CommandEndpoints::default();
+async fn exchange(arguments: &[String], endpoints: &CommandEndpoints, identifier: &str) -> i32 {
     let (mut stdout, mut stderr) = (io::stdout().lock(), io::stderr().lock());
-    run_command(arguments, &endpoints, identifier, &mut stdout, &mut stderr).await
+    run_command(arguments, endpoints, identifier, &mut stdout, &mut stderr).await
 }

@@ -6,14 +6,21 @@ use avatar_live::conversation::Conversation;
 use tokio::task::{JoinHandle, spawn_local};
 
 use super::Environment;
-use super::launch::{Foundation, Received, Running, guarded, report_microphone};
-use crate::daemons::live::devices::RoomSpeaker;
+use super::launch::{Foundation, Received, Running, guarded};
+use crate::daemons::live::devices::{RoomSpeaker, stream_microphone};
 use crate::daemons::live::records::{RunClock, StandardOutput, TranscriptLog};
 use crate::daemons::live::room::{
     Hall, HandOffs, Room, RoomFollower, SeatAttention, follow_the_room_holder, run_hall,
 };
 use crate::daemons::live::shutdown::Shutdown;
 use crate::daemons::live::voice::{ActorLine, VoiceActor, VoiceHandle, run_actor};
+
+async fn report_microphone(device: String, voice: VoiceHandle, shutdown: Arc<Shutdown>) {
+    match stream_microphone(device, voice).await {
+        Ok(()) => shutdown.request(),
+        Err(failure) => shutdown.fail(failure.to_string()),
+    }
+}
 
 pub(super) struct Launch<'a> {
     environment: &'a Environment,
@@ -62,7 +69,8 @@ impl<'a> Launch<'a> {
         let log = TranscriptLog::new(&self.environment.directory, Arc::clone(self.shutdown));
         let clock = RunClock::new();
         let holders = self.foundation.holders.clone();
-        let attention = SeatAttention::of(self.foundation.seat, holders.clone());
+        let locations = self.environment.configuration.asset_locations();
+        let attention = SeatAttention::of(self.foundation.seat, holders.clone(), &locations);
         let hand_offs = HandOffs::new(holders, self.voice.clone(), clock);
         let conversation = Conversation::new(speaker, log, StandardOutput);
         let hall = Hall::new(conversation, occurrences, hand_offs, clock, attention);

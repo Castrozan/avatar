@@ -9,6 +9,7 @@ pub(crate) struct Fake {
     pub(crate) files: BTreeMap<String, String>,
     pub(crate) members: BTreeMap<String, u64>,
     pub(crate) environment: BTreeMap<String, String>,
+    pub(crate) machine_name: Option<String>,
     pub(crate) active: BTreeSet<String>,
     pub(crate) outputs: BTreeMap<String, (i32, String)>,
     pub(crate) ran: Vec<Vec<String>>,
@@ -53,6 +54,10 @@ impl Console for Fake {
 impl Environment for Fake {
     fn variable(&self, name: &str) -> Option<String> {
         self.environment.get(name).cloned()
+    }
+
+    fn machine_name(&self) -> Option<String> {
+        self.machine_name.clone()
     }
 
     fn hostname(&self) -> String {

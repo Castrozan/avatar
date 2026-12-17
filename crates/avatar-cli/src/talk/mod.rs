@@ -13,11 +13,12 @@ pub(crate) use boundaries::TalkBoundaries;
 pub(crate) use caller::end_a_listening_command_with_its_caller;
 pub(crate) use listing::conversation_commands;
 
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 
-pub(crate) fn run(arguments: &[String]) -> ExitCode {
+pub(crate) fn run(arguments: &[String], configuration: &Configuration) -> ExitCode {
     end_a_listening_command_with_its_caller(arguments);
-    let mut boundaries = TalkBoundaries::on_this_machine(session_directory());
+    let mut boundaries = TalkBoundaries::on_this_machine(session_directory(), configuration);
     let status = run_talk(&mut boundaries, arguments);
     ExitCode::from(u8::try_from(status).unwrap_or(1))
 }

@@ -13,6 +13,7 @@ pub trait Console {
 
 pub trait Environment {
     fn variable(&self, name: &str) -> Option<String>;
+    fn machine_name(&self) -> Option<String>;
     fn hostname(&self) -> String;
 }
 

@@ -13,6 +13,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Subcommand};
 
+use crate::support::configuration::Configuration;
 use room::{ListenProgramRoom, MacNotesRoom};
 
 #[derive(Args)]
@@ -52,7 +53,10 @@ pub(crate) fn run(options: &NotesOptions) -> ExitCode {
     run::carry_out(&options.action, &mut ListenProgramRoom)
 }
 
-pub(crate) fn run_on_mac(options: &NotesOptions) -> io::Result<ExitCode> {
-    let mut room = MacNotesRoom::new(crate::mac::room()?);
+pub(crate) fn run_on_mac(
+    options: &NotesOptions,
+    configuration: &Configuration,
+) -> io::Result<ExitCode> {
+    let mut room = MacNotesRoom::new(crate::mac::room(configuration)?);
     Ok(run::carry_out(&options.action, &mut room))
 }

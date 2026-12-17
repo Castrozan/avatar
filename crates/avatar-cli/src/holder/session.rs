@@ -9,20 +9,26 @@ use avatar_holder::holder_cli::ConversationSession;
 
 use super::floor::HolderRoom;
 use super::voice::HolderVoice;
+use crate::support::configuration::Configuration;
 use crate::talk::TalkBoundaries;
 
 pub(super) struct RuntimeSession {
     directory: PathBuf,
     stop: StopSignal,
+    configuration: Configuration,
 }
 
 impl RuntimeSession {
-    pub(super) const fn new(directory: PathBuf, stop: StopSignal) -> Self {
-        Self { directory, stop }
+    pub(super) fn new(directory: PathBuf, stop: StopSignal, configuration: &Configuration) -> Self {
+        Self {
+            directory,
+            stop,
+            configuration: configuration.clone(),
+        }
     }
 
     fn boundaries(&self) -> TalkBoundaries {
-        TalkBoundaries::on_this_machine(self.directory.clone())
+        TalkBoundaries::on_this_machine(self.directory.clone(), &self.configuration)
     }
 }
 
@@ -36,7 +42,7 @@ impl ConversationSession for RuntimeSession {
     fn hold_floor(&mut self, holder: &DefaultHolder) -> HoldingInterruption {
         let clock = StoppableClock::new(self.stop.clone());
         let room = HolderRoom::new(self.boundaries(), clock, holder.pane());
-        let voice = HolderVoice::new(holder.profile(), &self.directory);
+        let voice = HolderVoice::new(holder.profile(), &self.directory, &self.configuration);
         FloorHolder::new(holder.clone(), room, voice).hold()
     }
 }

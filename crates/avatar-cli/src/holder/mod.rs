@@ -14,6 +14,7 @@ mod floor;
 mod session;
 mod voice;
 
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use session::RuntimeSession;
 
@@ -28,9 +29,9 @@ pub(crate) struct HolderOptions {
     arguments: Vec<String>,
 }
 
-pub(crate) fn run(options: &HolderOptions) -> io::Result<ExitCode> {
+pub(crate) fn run(options: &HolderOptions, configuration: &Configuration) -> io::Result<ExitCode> {
     match parse_arguments(&options.arguments) {
-        Ok(arguments) => hold(&arguments),
+        Ok(arguments) => hold(&arguments, configuration),
         Err(error) => Ok(refuse(&error)),
     }
 }
@@ -45,14 +46,14 @@ fn refuse(error: &clap::Error) -> ExitCode {
     ExitCode::from(u8::try_from(error.exit_code()).unwrap_or(2))
 }
 
-fn hold(arguments: &HolderArguments) -> io::Result<ExitCode> {
+fn hold(arguments: &HolderArguments, configuration: &Configuration) -> io::Result<ExitCode> {
     let runtime = Builder::new_multi_thread()
         .worker_threads(1)
         .enable_all()
         .build()?;
     let stop = StopSignal::on_sigterm(runtime.handle())?;
     let holder = DefaultHolder::new(&arguments.hermes_profile, arguments.character.clone());
-    let mut session = RuntimeSession::new(session_directory(), stop);
+    let mut session = RuntimeSession::new(session_directory(), stop, configuration);
     let mut commands = HolderCommands::new(Programs::on_path());
     let end = hold_the_conversation(&mut commands, &mut session, &holder);
     Ok(finish(conclude(end, &mut commands)))

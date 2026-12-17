@@ -17,6 +17,7 @@ mod levels;
 mod log;
 mod probe;
 
+use crate::support::configuration::Configuration;
 use crate::tools::interruption::Interruption;
 
 #[derive(Args)]
@@ -25,8 +26,8 @@ pub(crate) struct RemoteSeatOptions {
     port: u16,
 }
 
-pub(crate) fn run(options: &RemoteSeatOptions) -> io::Result<()> {
-    let page = avatar_assets::resolve(Asset::SeatPage)?;
+pub(crate) fn run(options: &RemoteSeatOptions, configuration: &Configuration) -> io::Result<()> {
+    let page = avatar_assets::resolve(Asset::SeatPage, &configuration.asset_locations())?;
     Builder::new_multi_thread()
         .enable_all()
         .build()?

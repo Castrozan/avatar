@@ -35,7 +35,7 @@ pub(super) enum RoleCommand {
 impl RoleCommand {
     pub(super) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match configuration.machine.role {
-            Role::Host => host::run(self),
+            Role::Host => host::run(self, configuration),
             Role::Remote => remote::run(self, configuration),
         }
     }
@@ -46,7 +46,7 @@ pub(super) fn converse(
     arguments: &[String],
 ) -> io::Result<ExitCode> {
     match configuration.machine.role {
-        Role::Host => Ok(talk::run(arguments)),
-        Role::Remote => mac::talk::run(arguments),
+        Role::Host => Ok(talk::run(arguments, configuration)),
+        Role::Remote => mac::talk::run(arguments, configuration),
     }
 }

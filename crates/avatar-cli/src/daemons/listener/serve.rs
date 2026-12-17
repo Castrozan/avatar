@@ -20,6 +20,7 @@ use super::identity::identifier_for;
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
 use super::transcriber::CloudFirstTranscriber;
+use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 
 type Pending = PendingSpeech<FileSpeechMarker>;
@@ -34,13 +35,14 @@ fn recorder_of(
     directory: &Path,
     configuration: &ListenerConfiguration,
     runtime: &Handle,
+    avatar: &Configuration,
 ) -> io::Result<Recorder> {
     Ok(TranscriptRecorder::new(RecorderParts {
         transcript_path: directory.join(TRANSCRIPT_FILE),
         embeddings_path: directory.join(EMBEDDINGS_FILE),
         language: configuration.language.clone(),
-        transcriber: CloudFirstTranscriber::from_environment(runtime.clone())?,
-        identifier: identifier_for(configuration.identify_speakers),
+        transcriber: CloudFirstTranscriber::from_environment(runtime.clone(), avatar)?,
+        identifier: identifier_for(configuration.identify_speakers, &avatar.asset_locations()),
         timing: SystemTiming,
     }))
 }
@@ -49,12 +51,13 @@ fn daemon_of(
     directory: &Path,
     configuration: ListenerConfiguration,
     runtime: &Handle,
+    avatar: &Configuration,
 ) -> io::Result<Daemon> {
     let stopping = StopFlag::new();
     stop_on_sigterm(stopping.clone())?;
     let marker = FileSpeechMarker::new(directory.join(SPEECH_IN_PROGRESS_MARKER));
     Ok(DaemonRequest {
-        kit: ProductionKit::load(&configuration, runtime)?,
+        kit: ProductionKit::load(&configuration, runtime, avatar)?,
         pending: Arc::new(PendingSpeech::new(marker)?),
         stopping,
         notes: StandardErrorNotes,
@@ -66,12 +69,12 @@ fn unreadable(failure: &io::Error) -> io::Error {
     io::Error::other(format!("{CONFIGURATION_FILE}: {failure}"))
 }
 
-pub(crate) fn run() -> io::Result<()> {
+pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
     let directory = session_directory();
     let configuration = read_configuration(&directory).map_err(|failure| unreadable(&failure))?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
-    let mut recorder = recorder_of(&directory, &configuration, runtime.handle())?;
-    let mut daemon = daemon_of(&directory, configuration, runtime.handle())?;
+    let mut recorder = recorder_of(&directory, &configuration, runtime.handle(), avatar)?;
+    let mut daemon = daemon_of(&directory, configuration, runtime.handle(), avatar)?;
     run_daemon(&mut daemon, &mut recorder);
     Ok(())
 }

@@ -2,8 +2,6 @@ use std::path::{Path, PathBuf};
 
 use crate::platform::environment::Environment;
 
-const OVERRIDE_VARIABLE: &str = "AVATAR_DATA_DIRECTORY";
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DataDirectory(PathBuf);
 
@@ -14,11 +12,8 @@ impl DataDirectory {
     }
 
     #[must_use]
-    pub fn locate(environment: &impl Environment) -> Self {
-        let chosen = environment
-            .variable(OVERRIDE_VARIABLE)
-            .map_or_else(|| platform_default(environment), PathBuf::from);
-        Self(chosen)
+    pub fn locate(chosen: Option<PathBuf>, environment: &impl Environment) -> Self {
+        Self(chosen.unwrap_or_else(|| platform_default(environment)))
     }
 
     #[must_use]

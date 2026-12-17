@@ -18,6 +18,7 @@ struct Scenario {
     runs: Vec<Run>,
     healths: Vec<Value>,
     env: HashMap<String, String>,
+    machine_name: Option<String>,
     spawn_fails: bool,
     exit: Option<i32>,
     crash: Option<String>,
@@ -26,12 +27,13 @@ struct Scenario {
     calls: Vec<Value>,
 }
 
-fn config() -> SeatConfig {
+fn config(machine_name: Option<&str>) -> SeatConfig {
     SeatConfig {
         avatar_host: "chise".to_owned(),
         browser_application: "/nix/store/browser/Google Chrome for Testing.app".to_owned(),
         home: "<home>".to_owned(),
         holder_program: "<avatar>".to_owned(),
+        machine_name: machine_name.map(str::to_owned),
     }
 }
 
@@ -41,7 +43,7 @@ fn play(scenario: &Scenario) -> (Machine, Result<TalkReport, EdgeFailure>) {
         scenario.healths.clone(),
         scenario.spawn_fails,
     );
-    let config = config();
+    let config = config(scenario.machine_name.as_deref());
     let local = LocalSeat::new(&config, &machine, &machine, &machine);
     let outcome = RemoteTalk::new(local, &scenario.env).run(&scenario.arguments);
     (machine, outcome)

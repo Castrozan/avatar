@@ -17,6 +17,7 @@ use avatar_transcription::{
 use tokio::runtime::Handle;
 
 use super::notes::StandardErrorNotes;
+use crate::support::configuration::Configuration;
 use crate::support::hex::discovery_file;
 use settings::scribe_client;
 
@@ -53,9 +54,14 @@ impl<Sender: HttpSender> CloudFirstTranscriber<Sender> {
 }
 
 impl CloudFirstTranscriber<ReqwestSender> {
-    pub(super) fn from_environment(runtime: Handle) -> io::Result<Self> {
+    pub(super) fn from_environment(
+        runtime: Handle,
+        configuration: &Configuration,
+    ) -> io::Result<Self> {
         let sender = ReqwestSender::default();
-        let cloud = scribe_client(sender.clone(), &ProcessEnvironment);
+        let roster = configuration.assets.servant_roster.clone();
+        let locations = configuration.asset_locations();
+        let cloud = scribe_client(sender.clone(), &ProcessEnvironment, roster, &locations);
         let local = HexClient::new(sender, discovery_file()?);
         Ok(Self::new(runtime, cloud, local))
     }

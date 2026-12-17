@@ -7,6 +7,7 @@ use avatar_control::site::RendererSite;
 use clap::Args;
 use tokio::runtime::Builder;
 
+use crate::support::configuration::Configuration;
 use crate::tools::interruption::Interruption;
 
 #[derive(Args)]
@@ -19,8 +20,8 @@ pub(crate) struct ServeOptions {
     address: SocketAddr,
 }
 
-pub(crate) fn run(options: &ServeOptions) -> io::Result<()> {
-    let root = avatar_assets::resolve(Asset::RendererRoot)?;
+pub(crate) fn run(options: &ServeOptions, configuration: &Configuration) -> io::Result<()> {
+    let root = avatar_assets::resolve(Asset::RendererRoot, &configuration.asset_locations())?;
     Builder::new_multi_thread()
         .enable_all()
         .build()?

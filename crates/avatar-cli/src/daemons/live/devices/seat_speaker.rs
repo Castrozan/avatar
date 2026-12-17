@@ -6,12 +6,11 @@ use std::time::Duration;
 use avatar_live::boundaries::Speaker;
 use avatar_mac::client::{HUSH_TIMEOUT_SECONDS, PORT};
 use avatar_mac::edge::client::{SeatClient, hush_the_seat};
-use avatar_mac::edge::room_audio::{
-    CONTROL_URL, ControlLevels, SeatSpeaker, SeatStreamSink, SpeakerParts,
-};
+use avatar_mac::edge::room_audio::{ControlLevels, SeatSpeaker, SeatStreamSink, SpeakerParts};
 
 use crate::daemons::live::shutdown::Shutdown;
 use crate::mac::environment::seat_config;
+use crate::support::configuration::Configuration;
 
 type Inner = SeatSpeaker<ControlLevels>;
 
@@ -28,15 +27,15 @@ fn hush() {
     hush_the_seat(PORT, Duration::from_secs(HUSH_TIMEOUT_SECONDS));
 }
 
-fn inner_of(rate: u32) -> io::Result<Inner> {
-    let browser = seat_config()?.browser_name();
+fn inner_of(rate: u32, configuration: &Configuration) -> io::Result<Inner> {
+    let browser = seat_config(configuration)?.browser_name();
     let message =
         format!("The seat page did not attach; check that {browser} may use the microphone");
     let client = SeatClient::on_this_mac().map_err(|failure| io::Error::other(failure.message))?;
     Ok(SeatSpeaker::start(SpeakerParts {
         sink: Box::new(SeatStreamSink::new(client, rate, &message)),
         hush: Box::new(hush),
-        voice: ControlLevels::connect(CONTROL_URL)?,
+        voice: ControlLevels::connect(&configuration.websocket_url())?,
         rate,
     }))
 }
@@ -54,8 +53,13 @@ fn close_all(inner: Option<Inner>) {
 }
 
 impl MacSpeaker {
-    pub(crate) fn start(rate: u32, shutdown: Arc<Shutdown>) -> io::Result<Self> {
-        let inner = off_runtime(move || inner_of(rate))
+    pub(crate) fn start(
+        rate: u32,
+        shutdown: Arc<Shutdown>,
+        configuration: &Configuration,
+    ) -> io::Result<Self> {
+        let configuration = configuration.clone();
+        let inner = off_runtime(move || inner_of(rate, &configuration))
             .ok_or_else(|| io::Error::other("The seat speaker failed to start"))??;
         Ok(Self {
             inner: Some(inner),

@@ -11,7 +11,7 @@ const FIXTURE: &str = include_str!("fixtures/cases.json");
 
 fn check_this_host(case: &Value) -> TestResult {
     let input = &case["input"];
-    let configured = input["environment"]["AVATAR_AGENT_HOST"].as_str();
+    let configured = input["machine_name"].as_str();
     let hostname = input["hostname"].as_str().ok_or("hostname")?;
     assert_eq!(this_host(configured, hostname), case["expected"], "{case}");
     Ok(())

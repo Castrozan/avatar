@@ -6,11 +6,12 @@ use avatar_mac::meeting::{ListenCommand, listen_command, listen_to_the_call};
 use super::finish;
 use crate::mac::room::{code_of, room};
 use crate::start::listen::run_arguments;
+use crate::support::configuration::Configuration;
 
 const LISTEN_USAGE: &str = "usage: avatar listen start [-h] [--language LANGUAGE]";
 
-fn start_listening(language: Option<&str>) -> io::Result<ExitCode> {
-    let mut room = room()?;
+fn start_listening(language: Option<&str>, configuration: &Configuration) -> io::Result<ExitCode> {
+    let mut room = room(configuration)?;
     let outcome = listen_to_the_call(&mut room, language).map(|()| 0);
     Ok(finish(&mut room, outcome))
 }
@@ -23,10 +24,10 @@ fn leave_with(code: i32) -> ExitCode {
     code_of(code)
 }
 
-pub(crate) fn listen(arguments: &[String]) -> io::Result<ExitCode> {
+pub(crate) fn listen(arguments: &[String], configuration: &Configuration) -> io::Result<ExitCode> {
     match listen_command(arguments) {
         ListenCommand::Delegate => Ok(run_arguments(arguments)),
-        ListenCommand::Start { language } => start_listening(language.as_deref()),
+        ListenCommand::Start { language } => start_listening(language.as_deref(), configuration),
         ListenCommand::Exit(code) => Ok(leave_with(code)),
     }
 }

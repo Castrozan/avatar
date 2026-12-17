@@ -108,7 +108,7 @@ impl<Booted, Listening> Channel for TalkBoundaries<Booted, Listening> {
 
 impl<Booted, Listening> RoomClaims for TalkBoundaries<Booted, Listening> {
     fn claim_the_room(&mut self, pane: &str) -> Result<RoomClaim, TalkFailure> {
-        claim_the_room(self.files.directory(), pane)
+        claim_the_room(self.files.directory(), pane, &self.caller.configuration)
             .map_err(|error| TalkFailure::new(error.to_string()))
     }
 }

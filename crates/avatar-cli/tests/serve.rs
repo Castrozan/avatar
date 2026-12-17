@@ -3,47 +3,52 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, ChildStdout, Command, Stdio};
 
+use serde_json::{Value, json};
+
 type TestResult = Result<(), Box<dyn Error>>;
 
 struct Site {
     child: Child,
     address: String,
     _stdout: BufReader<ChildStdout>,
+    _configuration: tempfile::TempDir,
+}
+
+fn configured(assets: &Value) -> Result<tempfile::TempDir, Box<dyn Error>> {
+    let home = tempfile::tempdir()?;
+    std::fs::create_dir_all(home.path().join("avatar"))?;
+    let configuration = json!({"assets": assets});
+    std::fs::write(
+        home.path().join("avatar/config.json"),
+        configuration.to_string(),
+    )?;
+    Ok(home)
 }
 
 impl Site {
-    fn command() -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_avatar"));
-        command.args(["serve", "--address", "127.0.0.1:0"]);
-        command
-    }
-
-    fn start(root: &std::path::Path) -> Result<Self, Box<dyn Error>> {
-        let mut command = Self::command();
-        command.env("AVATAR_RENDERER_ROOT", root);
-        Self::spawn(command)
-    }
-
-    fn start_embedded(data: &std::path::Path) -> Result<Self, Box<dyn Error>> {
-        let mut command = Self::command();
-        command.env_remove("AVATAR_RENDERER_ROOT");
-        command.env("AVATAR_DATA_DIRECTORY", data);
-        Self::spawn(command)
-    }
-
-    fn spawn(mut command: Command) -> Result<Self, Box<dyn Error>> {
-        let mut child = command.stdout(Stdio::piped()).spawn()?;
+    fn start(assets: &Value) -> Result<Self, Box<dyn Error>> {
+        let configuration = configured(assets)?;
+        let mut child = Command::new(env!("CARGO_BIN_EXE_avatar"))
+            .args(["serve", "--address", "127.0.0.1:0"])
+            .env("XDG_CONFIG_HOME", configuration.path())
+            .stdout(Stdio::piped())
+            .spawn()?;
         let stdout = BufReader::new(child.stdout.take().ok_or("stdout")?);
-        Self::announced(child, stdout)
+        Self::announced(child, stdout, configuration)
     }
 
-    fn announced(child: Child, mut stdout: BufReader<ChildStdout>) -> Result<Self, Box<dyn Error>> {
+    fn announced(
+        child: Child,
+        mut stdout: BufReader<ChildStdout>,
+        configuration: tempfile::TempDir,
+    ) -> Result<Self, Box<dyn Error>> {
         let mut line = String::new();
         stdout.read_line(&mut line)?;
         Ok(Self {
             child,
             address: line.trim().to_owned(),
             _stdout: stdout,
+            _configuration: configuration,
         })
     }
 }
@@ -70,7 +75,7 @@ fn get(address: &str, headers: &str) -> Result<String, Box<dyn Error>> {
 fn serve_subcommand_tells_the_browser_never_to_keep_a_copy() -> TestResult {
     let root = tempfile::tempdir()?;
     std::fs::write(root.path().join("renderer.js"), "current")?;
-    let site = Site::start(root.path())?;
+    let site = Site::start(&json!({"renderer_root": root.path()}))?;
     let answer = get(&site.address, "")?;
     assert!(answer.contains("cache-control: no-store"));
     assert!(answer.ends_with("current"));
@@ -81,7 +86,7 @@ fn serve_subcommand_tells_the_browser_never_to_keep_a_copy() -> TestResult {
 fn serve_subcommand_replaces_a_stale_copy_despite_identical_timestamps() -> TestResult {
     let root = tempfile::tempdir()?;
     std::fs::write(root.path().join("renderer.js"), "current")?;
-    let site = Site::start(root.path())?;
+    let site = Site::start(&json!({"renderer_root": root.path()}))?;
     let answer = get(
         &site.address,
         "If-Modified-Since: Thu, 01 Jan 2099 00:00:00 GMT\r\n",
@@ -92,9 +97,9 @@ fn serve_subcommand_replaces_a_stale_copy_despite_identical_timestamps() -> Test
 }
 
 #[test]
-fn serve_subcommand_serves_the_embedded_renderer_without_any_variable() -> TestResult {
+fn serve_subcommand_serves_the_embedded_renderer_without_a_configured_root() -> TestResult {
     let data = tempfile::tempdir()?;
-    let site = Site::start_embedded(data.path())?;
+    let site = Site::start(&json!({"data_directory": data.path()}))?;
     let answer = get(&site.address, "")?;
     assert!(answer.starts_with("HTTP/1.1 200"));
     assert!(answer.contains("from \"three\""));

@@ -47,6 +47,7 @@ pub(crate) fn config() -> SeatConfig {
         browser_application: "app".to_owned(),
         home: "<home>".to_owned(),
         holder_program: "<avatar>".to_owned(),
+        machine_name: None,
     }
 }
 

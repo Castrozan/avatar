@@ -6,19 +6,19 @@ use crate::mac::{meeting, wake};
 use crate::support::configuration::Configuration;
 use crate::{doctor, start};
 
-fn verb(name: &str) -> io::Result<ExitCode> {
-    meeting::carry_out(&[name.to_owned()])
+fn verb(name: &str, configuration: &Configuration) -> io::Result<ExitCode> {
+    meeting::carry_out(&[name.to_owned()], configuration)
 }
 
 pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Result<ExitCode> {
     let host = configuration.machine.host.as_deref();
     match command {
-        RoleCommand::Start(options) => meeting::carry_out(&options.mac_arguments()),
-        RoleCommand::Stop => verb("stop"),
-        RoleCommand::Controls => verb("controls"),
-        RoleCommand::Listen(options) => meeting::listen(options.arguments()),
-        RoleCommand::Notes(options) => start::notes::run_on_mac(&options),
-        RoleCommand::Wake(options) => wake::run(&options),
+        RoleCommand::Start(options) => meeting::carry_out(&options.mac_arguments(), configuration),
+        RoleCommand::Stop => verb("stop", configuration),
+        RoleCommand::Controls => verb("controls", configuration),
+        RoleCommand::Listen(options) => meeting::listen(options.arguments(), configuration),
+        RoleCommand::Notes(options) => start::notes::run_on_mac(&options, configuration),
+        RoleCommand::Wake(options) => wake::run(&options, configuration),
         RoleCommand::Doctor(options) => doctor::run(&options, host),
     }
 }

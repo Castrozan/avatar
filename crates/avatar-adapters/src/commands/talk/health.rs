@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::process::loopback_get;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
+const SEAT_PORT: u16 = 8769;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Endpoints {
@@ -12,16 +13,17 @@ pub struct Endpoints {
     pub seat_port: u16,
 }
 
-impl Default for Endpoints {
-    fn default() -> Self {
+impl Endpoints {
+    #[must_use]
+    pub const fn for_control_port(control_port: u16) -> Self {
         Self {
-            control_port: 8766,
-            seat_port: 8769,
+            control_port,
+            seat_port: SEAT_PORT,
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct HealthProbe {
     endpoints: Endpoints,
 }

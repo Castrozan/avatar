@@ -7,7 +7,8 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 pub(crate) const LOG: &str = ".local/share/avatar/seat-holder.log";
-const BROWSER: &str = "/Applications/Chromium.app";
+const CONFIGURATION: &str =
+    r#"{"machine": {"host": "chise", "browser_application": "/Applications/Chromium.app"}}"#;
 const PATIENCE: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(50);
 
@@ -21,6 +22,8 @@ impl Seat {
             home: tempfile::tempdir()?,
         };
         fs::create_dir_all(seat.path("bin"))?;
+        fs::create_dir_all(seat.path(".config/avatar"))?;
+        fs::write(seat.path(".config/avatar/config.json"), CONFIGURATION)?;
         let ssh = seat.path("bin/ssh");
         fs::write(&ssh, format!("#!/bin/sh\n{body}\n"))?;
         fs::set_permissions(&ssh, fs::Permissions::from_mode(0o755))?;
@@ -44,12 +47,10 @@ impl Seat {
         format!("{}:{inherited}", self.path("bin").display())
     }
 
-    fn environment(&self) -> [(&'static str, String); 4] {
+    fn environment(&self) -> [(&'static str, String); 2] {
         [
             ("PATH", self.search_path()),
             ("HOME", self.home.path().display().to_string()),
-            ("AVATAR_HOST", "chise".to_owned()),
-            ("AVATAR_BROWSER_APPLICATION", BROWSER.to_owned()),
         ]
     }
 

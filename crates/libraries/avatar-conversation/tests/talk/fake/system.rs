@@ -40,6 +40,12 @@ impl Environment for World {
             .map(str::to_owned)
     }
 
+    fn machine_name(&self) -> Option<String> {
+        self.scenario_field("machine_name")
+            .as_str()
+            .map(str::to_owned)
+    }
+
     fn hostname(&self) -> String {
         let configured = self.scenario_field("hostname").as_str();
         configured.unwrap_or("chise.local").to_owned()

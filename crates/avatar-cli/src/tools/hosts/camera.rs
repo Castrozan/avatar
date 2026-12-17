@@ -4,6 +4,8 @@ use avatar_control::camera::{VirtualCamera, VirtualCameraSettings};
 use clap::Args;
 use tokio::runtime::Builder;
 
+use crate::support::configuration::Configuration;
+use crate::tools::browser::devtools_port;
 use crate::tools::interruption::Interruption;
 
 #[derive(Args)]
@@ -17,9 +19,9 @@ pub(crate) struct CameraOptions {
     arguments: Vec<String>,
 }
 
-pub(crate) fn run(options: &CameraOptions) -> io::Result<()> {
-    let settings =
-        VirtualCameraSettings::from_lookup(|name| std::env::var(name).ok(), &options.arguments);
+pub(crate) fn run(options: &CameraOptions, configuration: &Configuration) -> io::Result<()> {
+    let endpoints = configuration.virtual_camera_endpoints(devtools_port()?);
+    let settings = VirtualCameraSettings::from_arguments(endpoints, &options.arguments);
     Builder::new_multi_thread()
         .enable_all()
         .build()?

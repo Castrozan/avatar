@@ -44,14 +44,24 @@ impl<Booted, Listening> Console for TalkBoundaries<Booted, Listening> {
 
 impl<Booted, Listening> Environment for TalkBoundaries<Booted, Listening> {
     fn variable(&self, name: &str) -> Option<String> {
-        match (&self.pane, name == PANE_VARIABLE) {
+        match (&self.caller.pane, name == PANE_VARIABLE) {
             (Some(pane), true) => Some(pane.clone()),
-            _ => ProcessEnvironment.variable(name),
+            _ => ProcessEnvironment::variable(name),
         }
     }
 
+    fn machine_name(&self) -> Option<String> {
+        self.caller.configuration.machine.name.clone()
+    }
+
     fn hostname(&self) -> String {
-        ProcessEnvironment.hostname()
+        ProcessEnvironment::hostname()
+    }
+}
+
+impl<Booted, Listening> TalkBoundaries<Booted, Listening> {
+    fn activity(&self) -> LoggedActivity<'_> {
+        LoggedActivity::in_room(self.caller.configuration.machine.name.as_deref())
     }
 }
 
@@ -79,10 +89,10 @@ impl<Booted, Listening> Files for TalkBoundaries<Booted, Listening> {
 
 impl<Booted, Listening> ActivityLog for TalkBoundaries<Booted, Listening> {
     fn report_talk(&mut self, action: &str, pane: Option<&str>) {
-        LoggedActivity.report_talk(action, pane);
+        self.activity().report_talk(action, pane);
     }
 
     fn report_speech(&mut self, pane: Option<&str>, details: &Map<String, Value>) {
-        LoggedActivity.report_speech(pane, details);
+        self.activity().report_speech(pane, details);
     }
 }

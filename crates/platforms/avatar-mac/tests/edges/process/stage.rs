@@ -18,6 +18,7 @@ fn seat_config() -> SeatConfig {
         browser_application: "Chromium".to_owned(),
         home: "/home/x".to_owned(),
         holder_program: String::new(),
+        machine_name: None,
     }
 }
 

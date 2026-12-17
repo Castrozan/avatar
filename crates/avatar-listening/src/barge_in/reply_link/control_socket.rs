@@ -17,7 +17,6 @@ use hearing::hear_until_closed;
 
 use crate::barge_in::reply_link::ReplyLinkState;
 
-pub const CONTROL_SERVER_URL: &str = "ws://127.0.0.1:8765";
 const RECONNECT_DELAY: Duration = Duration::from_secs(1);
 const IDENTIFICATION: &str = r#"{"type":"identify","role":"agent"}"#;
 const FOLLOW_SPEECH: &str = r#"{"type":"followSpeech"}"#;

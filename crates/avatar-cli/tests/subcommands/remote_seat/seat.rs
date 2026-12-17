@@ -60,12 +60,13 @@ pub(super) fn start_with_embedded_page(machine: &Machine) -> Result<Seat, Box<dy
 
 fn spawn(machine: &Machine, page: Option<&Path>) -> Result<Seat, Box<dyn Error>> {
     let port = free_port()?;
+    let configuration = serde_json::json!({
+        "machine": {"name": "testroom"},
+        "assets": {"data_directory": machine.path("data"), "seat_page": page},
+    });
+    machine.configure(&configuration.to_string())?;
     let mut command = machine.command(&["remote-seat", "--port", &port.to_string()]);
     command.env("PATH", tools_path(machine));
-    command.env("AVATAR_DATA_DIRECTORY", machine.path("data"));
-    if let Some(directory) = page {
-        command.env("AVATAR_SEAT_PAGE", directory);
-    }
     let child = spawn_quiet(command)?;
     Ok(Seat { child, port })
 }
@@ -75,27 +76,20 @@ fn spawn_quiet(mut command: Command) -> std::io::Result<Child> {
 }
 
 pub(super) fn serves_index(port: u16) -> bool {
-    index_page(port).is_some_and(|reply| reply.contains("<!doctype html>"))
+    get(port, "/").is_some_and(|reply| reply.contains("<!doctype html>"))
 }
 
-fn index_page(port: u16) -> Option<String> {
+fn get(port: u16, path: &str) -> Option<String> {
     let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).ok()?;
-    stream
-        .write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        .ok()?;
+    let request = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    stream.write_all(request.as_bytes()).ok()?;
     let mut reply = String::new();
     stream.read_to_string(&mut reply).ok()?;
     Some(reply)
 }
 
 pub(super) fn health(port: u16) -> Option<Value> {
-    let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).ok()?;
-    stream
-        .write_all(b"GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        .ok()?;
-    let mut reply = String::new();
-    stream.read_to_string(&mut reply).ok()?;
-    serde_json::from_str(reply.split_once("\r\n\r\n")?.1).ok()
+    serde_json::from_str(get(port, "/health")?.split_once("\r\n\r\n")?.1).ok()
 }
 
 pub(super) fn wait_until(mut condition: impl FnMut() -> bool) -> bool {

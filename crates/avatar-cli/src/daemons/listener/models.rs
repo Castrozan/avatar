@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use avatar_assets::Asset;
+use avatar_assets::{Asset, AssetLocations};
 use avatar_listening::listener::onnx::{ModelLoadError, SileroVoiceActivity, SmartTurnModel};
 use avatar_listening::mel::MelFeatures;
 use avatar_listening::turn_detector::{TurnDecision, TurnFinishedJudge, TurnProbabilityModel};
@@ -11,17 +11,17 @@ fn unloadable(error: ModelLoadError) -> io::Error {
     io::Error::other(error.0)
 }
 
-pub(super) fn voice_activity_path() -> io::Result<PathBuf> {
-    avatar_assets::resolve(Asset::VoiceActivityModel)
+pub(super) fn voice_activity_path(locations: &AssetLocations) -> io::Result<PathBuf> {
+    avatar_assets::resolve(Asset::VoiceActivityModel, locations)
 }
 
 pub(super) fn load_voice_activity(path: &Path) -> io::Result<SileroVoiceActivity> {
     SileroVoiceActivity::load(path).map_err(unloadable)
 }
 
-pub(super) fn load_turn_model() -> io::Result<SharedTurnModel> {
-    let model =
-        SmartTurnModel::load(&avatar_assets::resolve(Asset::TurnModel)?).map_err(unloadable)?;
+pub(super) fn load_turn_model(locations: &AssetLocations) -> io::Result<SharedTurnModel> {
+    let path = avatar_assets::resolve(Asset::TurnModel, locations)?;
+    let model = SmartTurnModel::load(&path).map_err(unloadable)?;
     Ok(SharedTurnModel(Arc::new(Mutex::new(model))))
 }
 

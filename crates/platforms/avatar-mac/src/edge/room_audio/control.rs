@@ -12,7 +12,6 @@ use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
-pub const CONTROL_URL: &str = "ws://127.0.0.1:8765";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const IDENTIFY: &str = "{\"type\": \"identify\", \"role\": \"agent\"}";
 

@@ -1,7 +1,6 @@
 pub const HERDR_PANE_VARIABLE: &str = "HERDR_PANE_ID";
 pub const REX_BLOCK_VARIABLE: &str = "REX_BLOCK";
 pub const CALLER_HOST_VARIABLE: &str = "AVATAR_CALLER_HOST";
-pub const THIS_HOST_VARIABLE: &str = "AVATAR_AGENT_HOST";
 
 #[must_use]
 pub fn agent_pane(variable: impl Fn(&str) -> Option<String>) -> Option<String> {
@@ -20,9 +19,12 @@ pub fn is_a_host_name(text: &str) -> bool {
 }
 
 #[must_use]
-pub fn caller_host(variable: impl Fn(&str) -> Option<String>) -> Option<String> {
+pub fn caller_host(
+    variable: impl Fn(&str) -> Option<String>,
+    this_host: Option<&str>,
+) -> Option<String> {
     let named = variable(CALLER_HOST_VARIABLE).filter(|host| is_a_host_name(host));
-    named.filter(|host| variable(THIS_HOST_VARIABLE).as_ref() != Some(host))
+    named.filter(|host| this_host != Some(host.as_str()))
 }
 
 #[must_use]

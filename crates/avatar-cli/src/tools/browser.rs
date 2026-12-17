@@ -37,6 +37,12 @@ fn failed(failure: BrowserFailure) -> io::Error {
     io::Error::other(failure)
 }
 
+pub(crate) fn devtools_port() -> io::Result<u16> {
+    let port = owned_browser()?.endpoint().map_err(failed)?;
+    u16::try_from(port)
+        .map_err(|_| io::Error::other(format!("The avatar browser reported the port {port}")))
+}
+
 fn announce(port: i64) -> io::Result<()> {
     writeln!(io::stdout().lock(), "{port}")
 }

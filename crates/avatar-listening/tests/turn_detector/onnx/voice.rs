@@ -5,7 +5,7 @@ use super::signal::{Case, Cases};
 use super::{VOICE_TOLERANCE, assert_close, cases, model_path};
 use crate::support::Outcome;
 
-const VARIABLE: &str = "AVATAR_VOICE_ACTIVITY_MODEL";
+const VARIABLE: &str = "AVATAR_TEST_VOICE_ACTIVITY_MODEL";
 const STORE_PATH: &str = "/nix/store/8njwlx068xgrzjhmv5h2z0hrs224w2r5-silero_vad.onnx";
 
 fn replay(activity: &mut SileroVoiceActivity, case: &Case) {

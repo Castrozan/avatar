@@ -1,8 +1,7 @@
 use std::error::Error;
-use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use super::{Configuration, Role, configuration_file};
+use super::{Configuration, Role};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -12,16 +11,9 @@ const KIRA: &str = r#"{
   "assets": {"seat_page": "/store/seat", "ordinary_words": ["/store/words"]},
   "voice": {"cloud_voice": "nova"},
   "ports": {"websocket": 9000},
-  "discord": {"bot_token_file": "/run/token", "listener_user_id": "42"}
+  "discord": {"bot_token_file": "/run/token", "listener_user_id": "42"},
+  "programs": {"search_path": ["/store/bin"]}
 }"#;
-
-#[test]
-fn a_machine_without_a_file_runs_with_the_defaults() -> TestResult {
-    let directory = tempfile::tempdir()?;
-    let configuration = Configuration::load_from(&directory.path().join("absent.json"))?;
-    assert_eq!(configuration, Configuration::default());
-    Ok(())
-}
 
 #[test]
 fn the_defaults_are_a_host_on_the_usual_ports_and_camera() {
@@ -78,21 +70,11 @@ fn the_discord_section_names_the_token_file_and_the_listener() -> TestResult {
     Ok(())
 }
 
-fn refusal_of(file: &Path) -> Result<String, Box<dyn Error>> {
-    let refusal = Configuration::load_from(file).err();
-    Ok(refusal.ok_or("a misspelled key was accepted")?.to_string())
-}
-
 #[test]
-fn a_misspelled_key_is_refused_with_the_file_named() -> TestResult {
-    let directory = tempfile::tempdir()?;
-    let file = directory.path().join("config.json");
-    std::fs::write(&file, r#"{"machine": {"rol": "host"}}"#)?;
-    let message = refusal_of(&file)?;
-    assert!(
-        message.starts_with(&file.display().to_string()),
-        "{message}"
-    );
+fn the_programs_section_lists_the_search_path() -> TestResult {
+    let programs = Configuration::parse(KIRA)?.programs;
+    assert_eq!(programs.search_path, [PathBuf::from("/store/bin")]);
+    assert!(Configuration::default().programs.search_path.is_empty());
     Ok(())
 }
 
@@ -104,14 +86,4 @@ fn the_rendered_configuration_reads_back_unchanged() -> TestResult {
         configuration
     );
     Ok(())
-}
-
-#[test]
-fn the_file_lives_under_the_configuration_home_or_else_under_home() {
-    let home = Some(OsString::from("/home/user"));
-    let chosen = configuration_file(Some(OsString::from("/xdg")), home.clone());
-    assert_eq!(chosen, Path::new("/xdg/avatar/config.json"));
-    let relative = configuration_file(Some(OsString::from("relative")), home.clone());
-    assert_eq!(relative, Path::new("/home/user/.config/avatar/config.json"));
-    assert_eq!(configuration_file(None, home), relative);
 }
