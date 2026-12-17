@@ -31,7 +31,7 @@ fn a_flag_the_mac_meeting_does_not_take_is_a_usage_error() -> TestResult {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         text(&output.stderr).trim(),
-        "Usage: avatar-start | avatar-stop | avatar-controls"
+        "Usage: avatar start|stop|controls"
     );
     Ok(())
 }

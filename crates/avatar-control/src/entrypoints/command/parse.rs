@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 
 use super::number::{javascript_number, json_number};
 
-pub const USAGE: &str = "Usage: avatar-command status | mode avatar|camera|composite | character NAME | expression NAME [INTENSITY] | gesture NAME | pose NAME | look TARGET | capabilities | idle MODE | presence shown|hidden | stop-speaking | speak TEXT [EMOTION] [mic|speakers|both|remote|discord] [VOICE] [MODEL] (the output defaults to both, or to remote while a Mac holds the seat)";
+pub const USAGE: &str = "Usage: avatar command status | mode avatar|camera|composite | character NAME | expression NAME [INTENSITY] | gesture NAME | pose NAME | look TARGET | capabilities | idle MODE | presence shown|hidden | stop-speaking | speak TEXT [EMOTION] [mic|speakers|both|remote|discord] [VOICE] [MODEL] (the output defaults to both, or to remote while a Mac holds the seat)";
 
 type Field<'name> = (&'name str, Option<Value>);
 

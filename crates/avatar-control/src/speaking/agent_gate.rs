@@ -17,7 +17,7 @@ pub enum AgentChannelError {
 impl AgentChannelError {
     const fn message(self) -> &'static str {
         match self {
-            Self::NotRunning => "Avatar audio is not running; run avatar-start",
+            Self::NotRunning => "Avatar audio is not running; run avatar start",
             Self::MalformedStatus => "Avatar audio status is malformed",
         }
     }

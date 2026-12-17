@@ -93,7 +93,7 @@ async fn usage_errors_never_connect() -> TestResult {
     let server = serve(acknowledging).await?;
     let outcome = run(&["bogus"], &endpoints(&server)).await;
     check(
-        outcome.code == 1 && outcome.stderr.starts_with("Usage: avatar-command"),
+        outcome.code == 1 && outcome.stderr.starts_with("Usage: avatar command"),
         &outcome.stderr,
     )?;
     check(server.messages().is_empty(), "connected anyway")

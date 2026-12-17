@@ -9,7 +9,7 @@ use crate::TestResult;
 
 type GateOutcome = Result<(), ChannelFailure>;
 
-const NOT_RUNNING: &str = "Avatar audio is not running; run avatar-start";
+const NOT_RUNNING: &str = "Avatar audio is not running; run avatar start";
 
 async fn open_and_release(gate: &AvatarAudioGate) -> Result<(), ChannelFailure> {
     gate.open().await?.await
