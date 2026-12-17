@@ -6,7 +6,7 @@ use rusqlite::types::ToSql;
 use rusqlite::{Result, Row, Statement};
 
 use super::searching::match_expression;
-use super::{SqliteArchive, failure, lines_sql, sql};
+use super::{SqliteArchive, failure, lines_sql};
 
 impl SqliteArchive {
     fn read_lines(&self, query: &Query) -> Result<Vec<Line>> {
@@ -18,18 +18,6 @@ impl SqliteArchive {
             .collect::<Result<Vec<_>>>()?;
         lines.reverse();
         Ok(lines)
-    }
-
-    fn read_meetings(&self, limit: usize) -> Result<Vec<Meeting>> {
-        let mut statement = self.connection.prepare_cached(sql::MEETINGS)?;
-        let rows = statement.query_map([row_limit(limit)], to_meeting)?;
-        rows.collect()
-    }
-
-    fn read_captures(&self, meeting_id: i64) -> Result<Vec<Capture>> {
-        let mut statement = self.connection.prepare_cached(sql::CAPTURES)?;
-        let rows = statement.query_map([meeting_id], to_capture)?;
-        rows.collect()
     }
 }
 
@@ -81,7 +69,7 @@ fn explicit_meeting(choice: Option<MeetingChoice>) -> Option<i64> {
     }
 }
 
-fn row_limit(limit: usize) -> i64 {
+pub(super) fn row_limit(limit: usize) -> i64 {
     i64::try_from(limit).unwrap_or(i64::MAX)
 }
 
@@ -104,24 +92,5 @@ fn named_line(row: &Row) -> Result<Line> {
         audience: row.get("audience")?,
         meeting: row.get("meeting")?,
         ..Line::default()
-    })
-}
-
-fn to_meeting(row: &Row) -> Result<Meeting> {
-    Ok(Meeting {
-        id: row.get("id")?,
-        started_at: row.get("started_at")?,
-        heard_until: row.get("heard_until")?,
-        title: row.get("title")?,
-        application: row.get("application")?,
-    })
-}
-
-fn to_capture(row: &Row) -> Result<Capture> {
-    Ok(Capture {
-        meeting_id: row.get("meeting_id")?,
-        taken_at: row.get("taken_at")?,
-        file: row.get("file")?,
-        presenter: row.get("presenter")?,
     })
 }

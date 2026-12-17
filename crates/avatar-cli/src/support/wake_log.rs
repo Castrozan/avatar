@@ -1,19 +1,13 @@
 use std::io::{self, Write};
 use std::path::PathBuf;
 
+use avatar_adapters::archive::state_directory;
 use avatar_adapters::wake_log::{BACKUP_COUNT, MAX_BYTES, WakeLogFile};
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 
 pub(crate) fn log_path() -> PathBuf {
-    let state_home = std::env::var_os("XDG_STATE_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from);
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let base = state_home.unwrap_or_else(|| home.join(".local").join("state"));
-    base.join("avatar").join("wake.log")
+    state_directory().join("wake.log")
 }
 
 #[must_use]

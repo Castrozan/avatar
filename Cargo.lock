@@ -260,6 +260,7 @@ dependencies = [
  "futures-util",
  "jiff",
  "nix",
+ "proptest",
  "reqwest",
  "serde",
  "serde_json",

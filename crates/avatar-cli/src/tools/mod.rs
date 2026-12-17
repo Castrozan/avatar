@@ -14,7 +14,7 @@ mod dispatch;
 pub(crate) mod hosts;
 pub(crate) mod interruption;
 pub(crate) mod stop;
-mod transcribe;
+mod transcription;
 
 use assets::serve::{self, ServeOptions};
 use assets::setup::{self, SetupOptions};
@@ -23,6 +23,7 @@ use browser::BrowserOptions;
 use control::ControlOptions;
 use dispatch::DispatchOptions;
 use hosts::HostCommand;
+use transcription::transcript::{self, TranscriptOptions};
 
 use crate::support::configuration::Configuration;
 
@@ -51,6 +52,8 @@ pub(crate) enum ToolCommand {
     Audio(AudioOptions),
     #[command(about = "Transcribe 16 kHz mono PCM from stdin through the local Hex server")]
     Transcribe,
+    #[command(about = "Print the heard lines kept in the transcript archive as JSON lines")]
+    Transcript(TranscriptOptions),
     #[command(flatten)]
     Host(HostCommand),
 }
@@ -73,7 +76,8 @@ impl ToolCommand {
         match self {
             Self::Setup(options) => succeed(setup::run(&options, configuration)),
             Self::Audio(options) => audio::run(&options.action),
-            _ => succeed(transcribe::run()),
+            Self::Transcript(options) => transcript::run(&options),
+            _ => succeed(transcription::pcm::run()),
         }
     }
 }

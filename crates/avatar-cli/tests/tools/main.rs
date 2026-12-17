@@ -1,5 +1,6 @@
 mod audio;
 mod transcribe;
+mod transcript;
 
 use std::error::Error;
 use std::fs;
