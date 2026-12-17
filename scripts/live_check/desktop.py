@@ -8,7 +8,9 @@ from .devtools import DevTools
 from .reporting import CheckFailure, run, wait_for
 
 ALLOW_OFFSET_FROM_CENTER = 160
-ALLOW_OFFSET_FROM_TOP = 276
+ALLOW_OFFSET_FROM_TOP_WITH_TABS = 276
+ALLOW_OFFSET_FROM_TOP_WITHOUT_TABS = 232
+TABBED_WINDOW_TITLE_ENDING = "Google Chrome"
 CONSENT_PERIOD_SECONDS = 2.0
 
 
@@ -32,9 +34,14 @@ def focus(window):
     run(["hyprctl", "dispatch", "focuswindow", f"address:{window['address']}"])
 
 
+def allow_offset_from_top(window):
+    tabbed = window["title"].endswith(TABBED_WINDOW_TITLE_ENDING)
+    return ALLOW_OFFSET_FROM_TOP_WITH_TABS if tabbed else ALLOW_OFFSET_FROM_TOP_WITHOUT_TABS
+
+
 def click_allow(window):
     horizontal = window["at"][0] + window["size"][0] // 2 + ALLOW_OFFSET_FROM_CENTER
-    vertical = window["at"][1] + ALLOW_OFFSET_FROM_TOP
+    vertical = window["at"][1] + allow_offset_from_top(window)
     run(["hypruse", "pointer", "click", str(horizontal), str(vertical)])
 
 
