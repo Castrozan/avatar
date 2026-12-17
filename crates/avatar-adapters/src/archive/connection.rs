@@ -1,28 +1,56 @@
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use rusqlite::functions::FunctionFlags;
-use rusqlite::{Connection, Result};
+use rusqlite::{Connection, ErrorCode, Result, Transaction, TransactionBehavior};
 
 use super::sql::SCHEMA;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
+const BUSY_RETRY_PAUSE: Duration = Duration::from_millis(10);
 const SCHEMA_VERSION: i64 = 1;
 
 pub(super) fn configure(connection: &Connection) -> Result<()> {
     connection.busy_timeout(BUSY_TIMEOUT)?;
-    connection
-        .pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get::<_, String>(0))?;
+    enter_wal_mode(connection)?;
     create_schema(connection)?;
     register_casefold(connection)
 }
 
-fn create_schema(connection: &Connection) -> Result<()> {
-    connection.execute_batch(SCHEMA)?;
-    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version == 0 {
-        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+fn enter_wal_mode(connection: &Connection) -> Result<()> {
+    let deadline = Instant::now() + BUSY_TIMEOUT;
+    let mut outcome = switch_to_wal(connection);
+    while should_retry(&outcome, deadline) {
+        thread::sleep(BUSY_RETRY_PAUSE);
+        outcome = switch_to_wal(connection);
     }
-    Ok(())
+    outcome
+}
+
+fn should_retry(outcome: &Result<()>, deadline: Instant) -> bool {
+    let busy = outcome.as_ref().err().is_some_and(is_busy);
+    busy && Instant::now() < deadline
+}
+
+fn switch_to_wal(connection: &Connection) -> Result<()> {
+    let pragma = connection
+        .pragma_update_and_check(None, "journal_mode", "WAL", |row| row.get::<_, String>(0));
+    pragma.map(drop)
+}
+
+fn is_busy(error: &rusqlite::Error) -> bool {
+    error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy)
+}
+
+fn create_schema(connection: &Connection) -> Result<()> {
+    let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version == SCHEMA_VERSION {
+        return Ok(());
+    }
+    let creation = Transaction::new_unchecked(connection, TransactionBehavior::Immediate)?;
+    creation.execute_batch(SCHEMA)?;
+    creation.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    creation.commit()
 }
 
 fn register_casefold(connection: &Connection) -> Result<()> {

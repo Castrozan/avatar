@@ -1,6 +1,6 @@
 use avatar_transcript::archive::error::ArchiveResult;
 use avatar_transcript::archive::line::{Line, Meeting, SpeakerSource};
-use avatar_transcript::archive::ports::ArchiveReader;
+use avatar_transcript::archive::ports::{ArchiveReader, Capture};
 use avatar_transcript::archive::query::{MeetingChoice, Query};
 use rusqlite::types::ToSql;
 use rusqlite::{Result, Row, Statement};
@@ -25,6 +25,12 @@ impl SqliteArchive {
         let rows = statement.query_map([row_limit(limit)], to_meeting)?;
         rows.collect()
     }
+
+    fn read_captures(&self, meeting_id: i64) -> Result<Vec<Capture>> {
+        let mut statement = self.connection.prepare_cached(sql::CAPTURES)?;
+        let rows = statement.query_map([meeting_id], to_capture)?;
+        rows.collect()
+    }
 }
 
 impl ArchiveReader for SqliteArchive {
@@ -34,6 +40,10 @@ impl ArchiveReader for SqliteArchive {
 
     fn meetings(&self, limit: usize) -> ArchiveResult<Vec<Meeting>> {
         self.read_meetings(limit).map_err(failure)
+    }
+
+    fn captures(&self, meeting_id: i64) -> ArchiveResult<Vec<Capture>> {
+        self.read_captures(meeting_id).map_err(failure)
     }
 }
 
@@ -104,5 +114,14 @@ fn to_meeting(row: &Row) -> Result<Meeting> {
         heard_until: row.get("heard_until")?,
         title: row.get("title")?,
         application: row.get("application")?,
+    })
+}
+
+fn to_capture(row: &Row) -> Result<Capture> {
+    Ok(Capture {
+        meeting_id: row.get("meeting_id")?,
+        taken_at: row.get("taken_at")?,
+        file: row.get("file")?,
+        presenter: row.get("presenter")?,
     })
 }

@@ -55,3 +55,7 @@ pub(super) const MEETINGS: &str = "
 SELECT id, started_at, heard_until, title, application FROM (
     SELECT * FROM meetings ORDER BY started_at DESC, id DESC LIMIT ?1)
 ORDER BY started_at, id";
+
+pub(super) const CAPTURES: &str = "
+SELECT meeting_id, taken_at, file, presenter FROM captures
+WHERE meeting_id = ?1 ORDER BY taken_at, id";

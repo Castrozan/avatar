@@ -43,4 +43,5 @@ pub trait MeetingRecorder {
 pub trait ArchiveReader {
     fn lines(&self, query: &Query) -> ArchiveResult<Vec<Line>>;
     fn meetings(&self, limit: usize) -> ArchiveResult<Vec<Meeting>>;
+    fn captures(&self, meeting_id: i64) -> ArchiveResult<Vec<Capture>>;
 }
