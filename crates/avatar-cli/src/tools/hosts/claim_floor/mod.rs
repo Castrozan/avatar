@@ -1,4 +1,5 @@
 use std::io::{self, Write};
+use std::path::Path;
 use std::process::ExitCode;
 
 use avatar_floor::floor::{RemoteAgent, ServantCharacter};
@@ -64,6 +65,15 @@ fn agent_of(named: Option<&NamedAgent>, configuration: &Configuration) -> Option
     named.map(|agent| agent.seen_from(configuration.machine.name.as_deref()))
 }
 
+fn claim_for_pane(
+    directory: &Path,
+    configuration: &Configuration,
+    characters: &ListedCharacter,
+) -> io::Result<ExitCode> {
+    let outcome = pane::claim_for_this_pane(directory, configuration)?;
+    conclude(outcome, characters)
+}
+
 pub(crate) fn run(
     options: &ClaimFloorOptions,
     configuration: &Configuration,
@@ -76,10 +86,7 @@ pub(crate) fn run(
         (Some(agent), _) => agent::hand_to(&directory, agent, options.heard_through, &characters),
         (None, _) if options.heard_through != 0 => misuse("--heard-through needs --agent"),
         (None, Some(speaker)) => speaker::claim_for_speaker(&directory, speaker, &characters),
-        (None, None) => {
-            let outcome = pane::claim_for_this_pane(&directory, configuration)?;
-            conclude(outcome, &characters)
-        }
+        (None, None) => claim_for_pane(&directory, configuration, &characters),
     }
 }
 
