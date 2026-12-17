@@ -12,8 +12,8 @@ browser JavaScript under `runtime/`, and Nix wires everything into services.
 ## Install
 
 The `avatar` binary is self-contained: it embeds the renderer, the seat and wake pages, the cast tables and a default
-portrait, and with no environment variables set it runs from those defaults. Models and the renderer's libraries are
-too large to embed, so `avatar setup` downloads them (see [Setup](#setup)).
+portrait, and with no [configuration file](#configuration) it runs from those defaults. Models and the renderer's
+libraries are too large to embed, so `avatar setup` downloads them (see [Setup](#setup)).
 
 ### Install script
 
@@ -37,8 +37,9 @@ Debian bookworm container, so they need glibc 2.36 or newer.
 
 ### Nix
 
-Add the flake as an input and import its modules. The modules wrap the binary and point it at store paths through the
-environment variables below, which override the defaults:
+Add the flake as an input and import its modules. The modules wrap the binary once, with the tools it calls on its
+`PATH`, install the wrapper as `avatar`, and write the [configuration file](#configuration) that points it at store
+paths:
 
 ```nix
 inputs.avatar.url = "github:Castrozan/avatar";
@@ -46,7 +47,8 @@ inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
 ```
 
 - `homeManagerModules.default` sets up `services.avatar`: the host role on Linux (systemd user units) or the remote role
-  on macOS (launch agents). [`nix/home-manager/options.nix`](nix/home-manager/options.nix) documents every option.
+  on macOS (launch agents). Every unit and launch agent runs `avatar <subcommand>` and sets no environment.
+  [`nix/home-manager/options.nix`](nix/home-manager/options.nix) documents every option.
 - `nixosModules.default` adds `services.avatar.virtualCamera.enable`, the `Avatar Cam` loopback device on
   `/dev/video10`.
 - `darwinModules.default` adds `services.avatar.callDevices.enable`, the BlackHole call drivers, installed by `avatar mac install-call-audio-drivers`, and OBS.
@@ -77,6 +79,30 @@ its directory. A Nix consumer can register the pinned flake source as a local ma
 runtime move with one pin. The plugin carries the instructions only: the commands the skill calls, such as
 `avatar`, still come from the modules above.
 
+## Configuration
+
+One file holds what differs per machine: `$XDG_CONFIG_HOME/avatar/config.json` when `XDG_CONFIG_HOME` is absolute,
+otherwise `~/.config/avatar/config.json`. A machine without the file runs on the defaults, `avatar config` prints what
+the binary read, and a key the binary does not know is refused with the file named. The Nix modules write the file from
+the `services.avatar` options.
+
+| Section | Keys |
+| --- | --- |
+| `machine` | `name`, `role` (`host` or `remote`), `host`, `peers`, `browser_application` |
+| `assets` | `data_directory`, `renderer_root`, `seat_page`, `wake_page`, `character_voices`, `servant_characters`, `servant_roster`, `turn_model`, `voice_activity_model`, `speaker_model`, `voice_directory`, `ordinary_words` (a list) |
+| `voice` | `cloud_voice`, `cloud_language` (`pt-br`), `local_voice` (`pt_BR-faber-medium`), `audio_monitor` |
+| `ports` | `websocket` (8765), `http` (8766), `renderer` (3000) |
+| `camera` | `device` (`/dev/video10`) |
+| `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |
+
+```json
+{
+  "machine": { "name": "kira", "role": "remote", "host": "chise", "peers": ["chise"] },
+  "assets": { "seat_page": "/nix/store/…-page" },
+  "voice": { "cloud_voice": "nova" }
+}
+```
+
 ## Setup
 
 ```sh
@@ -91,19 +117,19 @@ interrupted run leaves nothing half written and a repeated run downloads nothing
 FILE` reads another manifest.
 
 The data directory is `$XDG_DATA_HOME/avatar` (`~/.local/share/avatar`) on Linux and `~/Library/Application
-Support/avatar` on macOS; `AVATAR_DATA_DIRECTORY` replaces it. The Nix modules read the same manifest, so a Nix install
+Support/avatar` on macOS; `assets.data_directory` replaces it. The Nix modules read the same manifest, so a Nix install
 and `avatar setup` fetch identical bytes.
 
-Each asset resolves in the same order: its environment variable, then the data directory.
+Each asset resolves in the same order: its key in the `assets` section, then the data directory.
 
-| Variable | Default |
+| Key | Default |
 | --- | --- |
-| `AVATAR_RENDERER_ROOT` | embedded renderer written to `<data>/renderer`, with the downloaded libraries and characters |
-| `AVATAR_SEAT_PAGE`, `AVATAR_WAKE_PAGE` | embedded pages written to `<data>/seat-page` and `<data>/wake-page` |
-| `AVATAR_CHARACTER_VOICES`, `AVATAR_SERVANT_CHARACTERS` | embedded cast tables written to `<data>/cast` |
-| `AVATAR_ORDINARY_WORDS` | `<data>/words/*.txt` |
-| `AVATAR_TURN_MODEL`, `AVATAR_VOICE_ACTIVITY_MODEL`, `AVATAR_SPEAKER_MODEL` | `<data>/models/` (after `avatar setup`) |
-| `AVATAR_TTS_VOICE_DIRECTORY` | `<data>/voices` |
+| `renderer_root` | embedded renderer written to `<data>/renderer`, with the downloaded libraries and characters |
+| `seat_page`, `wake_page` | embedded pages written to `<data>/seat-page` and `<data>/wake-page` |
+| `character_voices`, `servant_characters` | embedded cast tables written to `<data>/cast` |
+| `ordinary_words` | `<data>/words/*.txt` |
+| `turn_model`, `voice_activity_model`, `speaker_model` | `<data>/models/` (after `avatar setup`) |
+| `voice_directory` | `<data>/voices` |
 
 The portraits beyond the embedded `jarvis.jpeg` are not in the binary: the install script and the release archives put
 them in `<data>/renderer/portraits`.

@@ -44,21 +44,40 @@ let
         }
       ];
     });
+  interfaceFor =
+    settings:
+    lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        ../home-manager/options.nix
+        "${pkgs.path}/nixos/modules/misc/assertions.nix"
+        { services.avatar = fixture // settings; }
+      ];
+    };
   failedAssertionMessagesFor =
     settings:
-    let
-      interface = lib.evalModules {
-        specialArgs = { inherit pkgs; };
-        modules = [
-          ../home-manager/options.nix
-          "${pkgs.path}/nixos/modules/misc/assertions.nix"
-          { services.avatar = fixture // settings; }
-        ];
-      };
-    in
     map (assertion: assertion.message) (
-      lib.filter (assertion: !assertion.assertion) interface.config.assertions
+      lib.filter (assertion: !assertion.assertion) (interfaceFor settings).config.assertions
     );
+  configurationFor =
+    settings:
+    import ../configuration.nix {
+      inherit pkgs lib;
+      avatar = (interfaceFor settings).config.services.avatar;
+    };
+  configurationFileFor =
+    settings: (pkgs.formats.json { }).generate "avatar-config.json" (configurationFor settings);
+  schemaDirectory = ../../crates/avatar-cli/src/support/configuration;
+  schemaSource = lib.concatMapStrings (name: builtins.readFile (schemaDirectory + "/${name}")) (
+    lib.filter (name: lib.hasSuffix ".rs" name && name != "tests.rs") (
+      lib.attrNames (builtins.readDir schemaDirectory)
+    )
+  );
+  keysOf =
+    configuration:
+    lib.attrNames configuration ++ lib.concatMap lib.attrNames (lib.attrValues configuration);
+  avatarPackagesOf =
+    home: lib.filter (package: lib.hasPrefix "avatar" (package.name or "")) home.config.home.packages;
   rejects =
     fragment: settings:
     lib.any (message: lib.hasInfix fragment message) (failedAssertionMessagesFor settings);
@@ -80,10 +99,59 @@ let
   discordBridgeOnARemote = withTheDiscordBridge // {
     hostName = "avatar-mac";
   };
+  hostConfiguration = configurationFor { hostName = "avatar-host"; };
+  remoteConfiguration = configurationFor { hostName = "avatar-mac"; };
+  discordConfiguration = configurationFor withTheDiscordBridge;
+  unitCommands = {
+    avatar-audio = [
+      "audio start"
+      "audio stop"
+    ];
+    avatar-audio-recovery = [ "audio recover" ];
+    avatar-browser = [
+      "browser supervise http://localhost:3000/?output=1"
+      "browser stop"
+    ];
+    avatar-camera = [ "camera --fps 60 --width 1280 --height 720" ];
+    avatar-control-server = [ "control" ];
+    avatar-listener = [ "listener" ];
+    avatar-live = [ "live" ];
+    avatar-remote-seat = [ "remote-seat" ];
+    avatar-renderer = [ "serve" ];
+    avatar-room-microphone = [ ];
+    avatar-switch-latency = [ "switch-latency --record" ];
+    avatar-transcriber = [ ];
+    avatar-wake = [ "wake" ];
+    avatar-window-reveal = [ "window-reveal" ];
+  };
+  launchAgentCommands = {
+    avatar-control = [ "control" ];
+    avatar-conversation = [ "listener" ];
+    avatar-live = [ "live" ];
+    avatar-renderer = [ "serve" ];
+    avatar-switch-latency = [
+      "switch-latency"
+      "--record"
+    ];
+    avatar-wake = [ "wake" ];
+  };
   linux = rec {
     home = homeFor { hostName = "avatar-host"; };
     discordBridge = (homeFor withTheDiscordBridge).config.systemd.user.services.avatar-discord-voice;
     inherit (home.config.systemd.user) services targets;
+    wrapped = lib.head (avatarPackagesOf home);
+    avatarServices = lib.filterAttrs (name: _: lib.hasPrefix "avatar" name) services;
+    avatarCommandsOf =
+      unit:
+      map (lib.removePrefix "${wrapped}/bin/avatar ") (
+        lib.filter (lib.hasPrefix "${wrapped}/bin/avatar ") (
+          lib.concatMap (key: lib.toList (unit.Service.${key} or [ ])) [
+            "ExecStart"
+            "ExecStop"
+            "ExecStopPost"
+          ]
+        )
+      );
     pictureUnits = [
       "avatar-renderer.service"
       "avatar-browser.service"
@@ -151,11 +219,31 @@ let
         && !(discordBridge.Service ? Restart)
         && discordBridge.Unit.X-SwitchMethod == "keep-old"
         && lib.all (lib.hasSuffix "discord-voice serve") (lib.toList discordBridge.Service.ExecStart);
-      "the Discord bridge reads its token from a file, never from the unit" =
-        discordBridge.Service.Environment == [
-          "AVATAR_DISCORD_BOT_TOKEN_FILE=/run/secrets/discord-bot-token"
-          "AVATAR_DISCORD_LISTENER_USER_ID=123456789012345678"
-        ];
+      "the Discord bridge reads its token from a file named in the configuration, never from the unit" =
+        (discordBridge.Service.Environment or [ ]) == [ ]
+        &&
+          discordConfiguration.discord == {
+            bot_token_file = "/run/secrets/discord-bot-token";
+            listener_user_id = "123456789012345678";
+          };
+      "every unit runs the one avatar by subcommand" =
+        lib.mapAttrs (_: avatarCommandsOf) avatarServices == unitCommands;
+      "no unit sets an environment" = lib.all (unit: (unit.Service.Environment or [ ]) == [ ]) (
+        lib.attrValues avatarServices ++ [ discordBridge ]
+      );
+      "the host configuration names the machine, the audio monitor and the camera" =
+        hostConfiguration.machine == {
+          name = "avatar-host";
+          role = "host";
+          host = "avatar-host";
+          peers = [ "avatar-mac" ];
+        }
+        && hostConfiguration.voice.audio_monitor == "AvatarLipSync.monitor"
+        &&
+          hostConfiguration.camera == {
+            device = "/dev/video10";
+          }
+        && !(hostConfiguration ? discord);
       "no launch agents on the host" = home.config.launchd.agents == { };
       "virtual camera module" = lib.elem "v4l2loopback" system.config.boot.kernelModules;
     };
@@ -176,8 +264,26 @@ let
         }
       ];
     };
+    wrapped = lib.head (avatarPackagesOf home);
     expectations = {
       "remote role" = home.config.services.avatar.role == "remote";
+      "every launch agent runs the one avatar by subcommand" =
+        lib.mapAttrs (_: agent: agent.config.ProgramArguments) home.config.launchd.agents
+        == lib.mapAttrs (_: arguments: [ "${wrapped}/bin/avatar" ] ++ arguments) launchAgentCommands;
+      "no launch agent sets an environment" = lib.all (
+        agent: (agent.config.EnvironmentVariables or null) == null
+      ) (lib.attrValues home.config.launchd.agents);
+      "the remote configuration names the machine, its host and its browser, with no audio monitor or camera" =
+        remoteConfiguration.machine == {
+          name = "avatar-mac";
+          role = "remote";
+          host = "avatar-host";
+          peers = [ "avatar-host" ];
+          browser_application = "/Applications/Browser.app";
+        }
+        && !(remoteConfiguration.voice ? audio_monitor)
+        && !(remoteConfiguration ? camera)
+        && !(remoteConfiguration ? discord);
       "launch agents keep the labels the avatar's code addresses" =
         lib.mapAttrsToList (_: agent: agent.config.Label) home.config.launchd.agents == [
           "com.dotfiles.avatar-control"
@@ -196,7 +302,24 @@ let
     ];
   };
   platform = if pkgs.stdenv.hostPlatform.isDarwin then darwin else linux;
+  platformHostName = if pkgs.stdenv.hostPlatform.isDarwin then "avatar-mac" else "avatar-host";
+  wrapper = lib.head (avatarPackagesOf platform.home);
   expectations = platform.expectations // {
+    "one avatar on the PATH" =
+      map (package: package.name) (avatarPackagesOf platform.home) == [ "avatar" ];
+    "the wrapper only extends the PATH, ending with the home profile" =
+      lib.hasInfix "--prefix PATH" wrapper.buildCommand
+      && lib.hasInfix "--suffix PATH : ${platform.home.config.home.profileDirectory}/bin" wrapper.buildCommand
+      && !(lib.hasInfix "--set" wrapper.buildCommand);
+    "the configuration file is written from the module options" =
+      platform.home.config.xdg.configFile."avatar/config.json".source.outPath
+      == (configurationFileFor { hostName = platformHostName; }).outPath;
+    "both roles carry the same assets" =
+      lib.attrNames hostConfiguration.assets == lib.attrNames remoteConfiguration.assets
+      && lib.length hostConfiguration.assets.ordinary_words == 2;
+    "every configuration key is a field of the avatar's schema" = lib.all (
+      key: lib.hasInfix "pub(crate) ${key}:" schemaSource
+    ) (keysOf hostConfiguration ++ keysOf remoteConfiguration ++ keysOf discordConfiguration);
     "the role refuses the wrong platform" = rejects "runs on" onTheWrongPlatform;
     "the Discord bridge is refused off the host" =
       rejects "Discord voice bridge" discordBridgeOnARemote;

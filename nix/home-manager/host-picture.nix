@@ -6,10 +6,7 @@
 }:
 let
   cfg = config.services.avatar;
-  programs = import ../programs.nix {
-    inherit pkgs lib;
-    avatar = cfg;
-  };
+  avatar = import ../package.nix { inherit pkgs lib config; };
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "host") {
@@ -33,7 +30,7 @@ in
           };
           Service = {
             Type = "oneshot";
-            ExecStart = toString programs.windowReveal;
+            ExecStart = "${avatar}/bin/avatar window-reveal";
           };
         };
         avatar-renderer = {
@@ -45,7 +42,7 @@ in
             StopWhenUnneeded = true;
           };
           Service = {
-            ExecStart = toString programs.serve;
+            ExecStart = "${avatar}/bin/avatar serve";
             Restart = "on-failure";
           };
           Install.WantedBy = [ "avatar.target" ];
@@ -65,9 +62,8 @@ in
             StopWhenUnneeded = true;
           };
           Service = {
-            ExecStart = "${programs.avatarExecutable} browser supervise http://localhost:3000/?output=1";
-            ExecStopPost = "${programs.avatarExecutable} browser stop";
-            Environment = [ "PATH=${lib.makeBinPath [ pkgs.chromium ]}" ];
+            ExecStart = "${avatar}/bin/avatar browser supervise http://localhost:3000/?output=1";
+            ExecStopPost = "${avatar}/bin/avatar browser stop";
             KillMode = "mixed";
           };
           Install.WantedBy = [ "avatar.target" ];
@@ -80,8 +76,7 @@ in
             Requires = [ "avatar-browser.service" ];
           };
           Service = {
-            ExecStart = toString programs.camera;
-            Environment = [ "V4L2_DEVICE=/dev/video10" ];
+            ExecStart = "${avatar}/bin/avatar camera --fps 60 --width 1280 --height 720";
             Restart = "always";
           };
           Install.WantedBy = [ "avatar.target" ];

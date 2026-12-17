@@ -1,0 +1,51 @@
+{
+  pkgs,
+  lib,
+  avatar,
+}:
+let
+  isHost = avatar.role == "host";
+  characters = import ../runtime/cast/characters.nix { inherit pkgs; };
+  assets = import ../runtime/assets { inherit pkgs; };
+  ordinaryWords = import ../runtime/scripts/listening/transcription/ordinary-words.nix {
+    inherit pkgs;
+  };
+in
+{
+  machine = {
+    name = avatar.hostName;
+    inherit (avatar) role;
+    host = avatar.topology.host;
+    peers = lib.filter (machine: machine != avatar.hostName) avatar.topology.machines;
+  }
+  // lib.optionalAttrs (!isHost) { browser_application = avatar.mac.browserApplication; };
+  assets = {
+    renderer_root = import ./packages/renderer.nix { inherit pkgs; };
+    seat_page = ../runtime/scripts/conversation/remote_seat/page;
+    wake_page = ../runtime/scripts/wake/page;
+    character_voices = import ../runtime/cast/character-voices.nix { inherit pkgs; };
+    servant_characters = ../runtime/cast/servant-characters.txt;
+    servant_roster = avatar.servantRoster;
+    turn_model = import ../runtime/home-manager/avatar-turn-model.nix { inherit pkgs; };
+    voice_activity_model = import ../runtime/home-manager/avatar-voice-activity-model.nix {
+      inherit pkgs;
+    };
+    speaker_model = assets.fetch "speaker-embedding";
+    voice_directory = import ../runtime/speech-voices.nix { inherit pkgs; };
+    ordinary_words = lib.splitString ":" ordinaryWords;
+  };
+  voice = {
+    cloud_voice = (lib.head characters).cloudVoice;
+    local_voice = "pt_BR-faber-medium";
+  }
+  // lib.optionalAttrs isHost { audio_monitor = "AvatarLipSync.monitor"; };
+}
+// lib.optionalAttrs isHost {
+  camera.device = "/dev/video10";
+}
+// lib.optionalAttrs (isHost && avatar.discordVoice.enable) {
+  discord = {
+    bot_token_file = avatar.discordVoice.botTokenFile;
+    listener_user_id = avatar.discordVoice.listenerUserId;
+  };
+}

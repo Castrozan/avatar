@@ -6,24 +6,10 @@
 }:
 let
   cfg = config.services.avatar;
-  programs = import ../programs.nix {
-    inherit pkgs lib;
-    avatar = cfg;
-    hostname = cfg.hostName;
-    userProfilePath = ":${config.home.profileDirectory}/bin";
-  };
-  characters = import ../../runtime/cast/characters.nix { inherit pkgs; };
-  characterVoices = import ../../runtime/cast/character-voices.nix { inherit pkgs; };
+  avatar = import ../package.nix { inherit pkgs lib config; };
   transcriptionModel = import ../../runtime/home-manager/avatar-transcription-model.nix {
     inherit pkgs;
   };
-  tools = lib.makeBinPath [
-    programs.audio
-    cfg.speechPackage
-    pkgs.ffmpeg
-    pkgs.piper-tts
-    pkgs.pulseaudio
-  ];
   serviceUnit = {
     PartOf = [ "avatar.target" ];
     After = [ "avatar-audio.service" ];
@@ -32,18 +18,6 @@ let
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "host") {
-    home.packages = with programs; [
-      audio
-      command
-      controls
-      floor
-      listen
-      notes
-      start
-      stop
-      talk
-      transcribe
-    ];
     systemd.user = {
       targets.avatar.Unit = {
         Description = "Local avatar media";
@@ -72,8 +46,8 @@ in
           Service = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "${programs.audio}/bin/avatar-audio start";
-            ExecStop = "${programs.audio}/bin/avatar-audio stop";
+            ExecStart = "${avatar}/bin/avatar audio start";
+            ExecStop = "${avatar}/bin/avatar audio stop";
           };
         };
         avatar-audio-recovery = {
@@ -85,7 +59,7 @@ in
           Service = {
             Type = "oneshot";
             ExecStart = [
-              "${programs.audio}/bin/avatar-audio recover"
+              "${avatar}/bin/avatar audio recover"
               "${pkgs.systemd}/bin/systemctl --user --no-block try-restart avatar-room-microphone.service"
             ];
             Restart = "on-failure";
@@ -98,16 +72,7 @@ in
             Description = "Avatar control server";
           };
           Service = {
-            ExecStart = "${programs.avatarExecutable} control";
-            Environment = [
-              "PATH=${tools}:${config.home.profileDirectory}/bin"
-              "AVATAR_CLOUD_VOICE=${(builtins.head characters).cloudVoice}"
-              "AVATAR_CHARACTER_VOICES=${characterVoices}"
-              "AVATAR_TTS_VOICE=pt_BR-faber-medium"
-              "AVATAR_TTS_VOICE_DIRECTORY=${import ../../runtime/speech-voices.nix { inherit pkgs; }}"
-              "AVATAR_AUDIO_MONITOR=AvatarLipSync.monitor"
-              "XDG_RUNTIME_DIR=/run/user/%U"
-            ];
+            ExecStart = "${avatar}/bin/avatar control";
             Restart = "on-failure";
           };
           Install.WantedBy = [ "avatar.target" ];
@@ -140,7 +105,7 @@ in
             Wants = [ "hex.service" ];
           };
           Service = {
-            ExecStart = toString programs.listener;
+            ExecStart = "${avatar}/bin/avatar listener";
             Restart = "on-failure";
           };
         };
@@ -152,11 +117,7 @@ in
             StartLimitBurst = 3;
           };
           Service = {
-            ExecStart = toString programs.live;
-            Environment = [
-              "AVATAR_CHARACTER_VOICES=${characterVoices}"
-              "AVATAR_SERVANT_CHARACTERS=${programs.servantCharacters}"
-            ];
+            ExecStart = "${avatar}/bin/avatar live";
             Restart = "on-failure";
             RestartSec = 5;
           };

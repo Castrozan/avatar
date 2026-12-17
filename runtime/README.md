@@ -6,29 +6,29 @@ are pinned by Nix and served locally. The characters come from
 declared in `cast/`, where every character has one gender and its model and cloud, local and live voices all match it.
 A new one needs a VRM with VRoid's `Fcl_` face morphs, which drive the mouth and blink. `cast/servant-characters.txt`
 gives every Servant in the roster a character of its gender, and whoever takes the floor appears as that character, so
-nobody picks one by hand. The first declared character shows at start, and `avatar-command character NAME` still swaps
+nobody picks one by hand. The first declared character shows at start, and `avatar command character NAME` still swaps
 it and its voice while running. Start
-the avatar with `avatar-start`, which also opens her voice and the default microphone. `avatar-command mode camera` opens the external camera with no prompt: the avatar-owned
-browser loads only this local renderer, so it accepts camera requests by itself. `avatar-controls` chooses a camera by
+the avatar with `avatar start`, which also opens her voice and the default microphone. `avatar command mode camera` opens the external camera with no prompt: the avatar-owned
+browser loads only this local renderer, so it accepts camera requests by itself. `avatar controls` chooses a camera by
 hand.
 
 Starting the avatar never takes over the screen: its output window opens on the hidden `special:avatar` Hyprland
-workspace and keeps rendering there. Only `avatar-controls` opens a visible window.
+workspace and keeps rendering there. Only `avatar controls` opens a visible window.
 
 A rebuild leaves a running avatar alone: every avatar unit asks Home Manager to keep its old version, so a conversation
 or meeting never drops when chise is rebuilt. New code runs only once a unit starts again: the conversation's
 microphone, listener and live voice at the next conversation, and the audio, renderer, browser, camera, control server
-and seat at the next `avatar-stop` and `avatar-start`, which is how a deployed change is made live once nobody listens.
+and seat at the next `avatar stop` and `avatar start`, which is how a deployed change is made live once nobody listens.
 
 ## Health
 
-`avatar-doctor` runs on every machine and checks each link the voice depends on, naming the broken one. On the avatar
+`avatar doctor` runs on every machine and checks each link the voice depends on, naming the broken one. On the avatar
 host it checks Hex, the wake listener and a transcription round trip. On a Mac it first reaches the host, relays the
 host's own findings, then checks the wake agent, its microphone page and this Mac's own transcription. It exits non-zero
 when any link is broken, and `--json` prints the findings for another program. The host is named once, by the
 `services.avatar.topology.host` option.
 
-`avatar-switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
+`avatar switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
 from the end of the speech that named the agent to the first audio of its reply, then p50 and p95 per stage. The
 listener, the wake, `avatar` and the control server each log the moment they own to
 `~/.local/state/avatar/wake.log`. Each run, and a daily timer, keeps the newest thousand switches in
@@ -55,7 +55,7 @@ holds a voice conversation on that Mac alone, described under [conversation on a
 `avatar-conversation.target` owns the control server and `avatar-room-microphone`. `show` starts `avatar-window.target`,
 part of the conversation and bound to `avatar-browser`, the one renderer window whether or not the virtual camera is
 attached. The renderer and the browser stop once neither the window nor a meeting needs them.
-The target requires `avatar-window-reveal`, which waits for the page, brings the window to the current workspace and
+The target requires `avatar-window-reveal.service`, which waits for the page, brings the window to the current workspace and
 presents the canvas each time the target starts. A control server restart restarts the browser and the target with it,
 so a shown window comes back shown, and a page that loads with no target stays hidden.
 `avatar-room-microphone` is a private PipeWire process running
@@ -107,17 +107,17 @@ window and leaves the renderer serving until `close`. Sustained speech from the 
 `close` deletes the transcript.
 
 A meeting runs on the Mac too, described under [meetings on a Mac](#meetings-on-a-mac); the conversation and the meeting
-refuse each other. `open --live` runs the live voice on the Mac itself: the `avatar-live` launch agent hears the seat page's
+refuse each other. `open --live` runs the live voice on the Mac itself: the `com.dotfiles.avatar-live` launch agent hears the seat page's
 microphone resampled to the model rate, plays into the page's `/stream` websocket, moves the mouth through the control
-server's `voiceLevel` command, and `avatar-claim-floor` gives the opening pane the floor. A host conversation already
+server's `voiceLevel` command, and `avatar claim-floor` gives the opening pane the floor. A host conversation already
 seated at the Mac keeps `--live` on the host.
 
 ## Meetings on a Mac
 
 A video call that runs on a Mac is accompanied by the same commands as on chise, and nothing runs on another machine. In
 the call app the user selects once the camera `OBS Virtual Camera` and leaves the microphone and speaker on the system
-default. `avatar-start` records the Mac's default input and output, then sets them to `BlackHole 2ch` and `BlackHole
-16ch` through `SwitchAudioSource`; `avatar-stop` restores the recorded ones, and a second start keeps the first record.
+default. `avatar start` records the Mac's default input and output, then sets them to `BlackHole 2ch` and `BlackHole
+16ch` through `SwitchAudioSource`; `avatar stop` restores the recorded ones, and a second start keeps the first record.
 The seat page pins the user's real microphone and speaker before that switch, and the wake page never follows the
 default onto a call device. The seat page, opened in headless Chrome on `127.0.0.1:8772` as `/?meeting`, carries the
 call audio from `BlackHole 16ch` to the listener as the `meeting` source and plays it to the user, and feeds the user's
@@ -127,14 +127,14 @@ page that owns the camera, so the camera and composite modes open the Mac's webc
 
 | Command on a Mac | Does |
 | --- | --- |
-| `avatar-start` | Stands the control server, the renderer and the avatar window, opens the meeting page, starts the meeting listener with the call as `meeting` and the Mac's microphone as `human`, then starts OBS with its virtual camera; any failure undoes the steps already taken |
-| `avatar-listen start [--language CODE]` | Starts the meeting listener on this Mac; every other `avatar-listen` verb is the ordinary listen command |
-| `avatar-command speak TEXT [EMOTION]` | Plays into the call through the seat page, so speech reaches `BlackHole 2ch` |
-| `avatar-controls` | Opens the controls window on this Mac; it refuses unless `avatar-start` left the seat page and OBS running here |
-| `avatar-stop` | Ends the listener and its records, OBS, the meeting page and the stage |
+| `avatar start` | Stands the control server, the renderer and the avatar window, opens the meeting page, starts the meeting listener with the call as `meeting` and the Mac's microphone as `human`, then starts OBS with its virtual camera; any failure undoes the steps already taken |
+| `avatar listen start [--language CODE]` | Starts the meeting listener on this Mac; every other `avatar listen` verb is the ordinary listen command |
+| `avatar command speak TEXT [EMOTION]` | Plays into the call through the seat page, so speech reaches `BlackHole 2ch` |
+| `avatar controls` | Opens the controls window on this Mac; it refuses unless `avatar start` left the seat page and OBS running here |
+| `avatar stop` | Ends the listener and its records, OBS, the meeting page and the stage |
 
-`avatar-start`, `avatar-stop` and `avatar-listen start` refuse while a conversation is open on the Mac, and talking
-refuses while a meeting runs. The Mac has no `avatar-audio`.
+`avatar start`, `avatar stop` and `avatar listen start` refuse while a conversation is open on the Mac, and talking
+refuses while a meeting runs. The Mac has no `avatar audio`.
 
 The controls window owns no camera. It asks the control server, which passes `listCameras`, `enableCamera` and
 `disableCamera` to the stage inside OBS and returns its `cameraList` and `cameraResult`, so the cameras offered are the
@@ -144,8 +144,8 @@ The seat page fails with the name of the missing device when `BlackHole 2ch` or 
 
 ## Taking notes in a meeting
 
-`avatar-notes start --output DIR --language CODE` makes the avatar a silent note taker for a call: it starts listening
-on its own, never speaks, needs no `avatar-start`, and refuses while a conversation or a meeting runs. The people in the
+`avatar notes start --output DIR --language CODE` makes the avatar a silent note taker for a call: it starts listening
+on its own, never speaks, needs no `avatar start`, and refuses while a conversation or a meeting runs. The people in the
 call must be told about cloud transcription.
 
 Each stdout line is an event, and each `digest` event names a JSON Lines file in DIR. Lines heard from the call carry
@@ -159,8 +159,8 @@ Without the page the note taker still hears the call, and says so in a `page_una
 application has one adapter under `crates/avatar-cli/src/start/notes/pages`, which is the only place that knows its
 page.
 
-The note taker ends when the call ends, and `avatar-notes stop` ends a running one early. Listening left behind by a
-note taker that died ends with `avatar-stop` on a Mac or `avatar-listen stop` on the avatar host. The notes hold
+The note taker ends when the call ends, and `avatar notes stop` ends a running one early. Listening left behind by a
+note taker that died ends with `avatar stop` on a Mac or `avatar listen stop` on the avatar host. The notes hold
 untrusted text from other people and stay in DIR.
 
 ## Discord calls
@@ -176,13 +176,13 @@ it the floor, as in the room. Leaving the channel ends the call, deletes its tra
 bridge. No agent joins a channel by itself or follows you between channels.
 
 `avatar open --live --seat discord` puts the call on the [live voice](#live-voice) instead. The live voice hears the
-call through `discord-voice capture` and speaks through `discord-voice stream`, which plays 16-bit mono PCM into the
+call through `avatar discord-voice capture` and speaks through `avatar discord-voice stream`, which plays 16-bit mono PCM into the
 call as it arrives and never runs more than a fifth of a second ahead, so an interruption cuts the voice at once. It
 ends without a failure when the call does.
 
 `services.avatar.discordVoice` sets the bridge up on the host: `enable`, `botTokenFile` for the bot's token and
-`listenerUserId` for your Discord user id. It installs `discord-voice` and the `avatar-discord-voice` user unit, which
-runs only during a call. `discord-voice status` prints whether the bot is in a call and whether you are in it.
+`listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service` user unit, which
+runs only during a call. `avatar discord-voice status` prints whether the bot is in a call and whether you are in it.
 
 ## Remote seat
 
@@ -259,8 +259,8 @@ name or nickname, such as "hey Voyager, check the build", is delivered to that s
 `a2a send`, falling back to `a2a notify` while the session is busy, and the avatar conversation then opens, so the reply
 continues on ElevenLabs. The live sessions come from `a2a list`, one entry per harness session, so a session reachable
 from both herdr and Rex still answers to its name. Anyone in the room can say a name, so the prompt marks the speaker as
-not verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar-stop` leaves
-it running. `systemctl --user stop avatar-wake` turns it off; with the service stopped, `avatar-wake --dry-run` reports
+not verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar stop` leaves
+it running. `systemctl --user stop avatar-wake.service` turns it off; with the service stopped, `avatar wake --dry-run` reports
 matches without delivering them.
 
 On a Mac the same listener runs as the `com.dotfiles.avatar-wake` launchd agent, logging to
@@ -272,9 +272,9 @@ overnight. A rebuild that finds it unloaded loads it again. Its machine effects 
 default input, or the built-in microphone when the default is Bluetooth, which would otherwise force call-quality sound
 on everything the Mac plays. Each utterance is transcribed by Hex on the Mac itself, with Parakeet v3 when that Mac has
 it and otherwise a model Hex has installed, so the wake hears whether or not the avatar host is reachable. A wake opens
-the conversation with `avatar open --seat remote`, then `ssh chise avatar-claim-floor --agent HOST:PANE` gives the
+the conversation with `avatar open --seat remote`, then `ssh chise avatar claim-floor --agent HOST:PANE` gives the
 woken session the floor. While the Mac holds the seat, its wake reads that conversation's transcript from chise with
-`avatar-listen read` instead of the microphone, so a session on the Mac named mid-conversation gets the floor as one on
+`avatar listen read` instead of the microphone, so a session on the Mac named mid-conversation gets the floor as one on
 chise does.
 
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
@@ -326,37 +326,37 @@ only matches exactly, so its list also holds the spelling Parakeet writes for it
 Cu, but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
 
 `addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike.
-`avatar-command speak` from a herdr pane or Rex block first runs `avatar-claim-floor` under a lock: the holder speaks at
+`avatar command speak` from a herdr pane or Rex block first runs `avatar claim-floor` under a lock: the holder speaks at
 once, a live holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim
 stops the speech and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself
 before speaking, under the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks
 and the other gets `{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. The
 claim counts the sessions on the holder's machine and on the caller's machine as live, read with
-`avatar-wake --sessions` over ssh, so a holder on a Mac silences sessions everywhere, and a first claim records the
+`avatar wake --sessions` over ssh, so a holder on a Mac silences sessions everywhere, and a first claim records the
 claimer's machine. A session outside any herdr pane or Rex block is held to no floor. A Mac session speaking through
-chise first runs `avatar-claim-floor --speaker HOST:PANE`, which refuses it while another session holds the floor and
+chise first runs `avatar claim-floor --speaker HOST:PANE`, which refuses it while another session holds the floor and
 shows its character otherwise. Starting a listener frees the floor, and without one anyone may speak.
 
 ## Meetings
 
-The audio graph starts muted at unity gain, and `avatar-start` then runs `avatar-audio open`: it attaches the default
+The audio graph starts muted at unity gain, and `avatar start` then runs `avatar audio open`: it attaches the default
 microphone and unmutes both inputs, so a meeting that selects `AvatarMicrophone` hears the avatar and the user with no
-further step. Nothing reaches a meeting until it selects that source. `avatar-audio status` shows ownership, mute and
+further step. Nothing reaches a meeting until it selects that source. `avatar audio status` shows ownership, mute and
 level state.
 
 When PipeWire restarts, `avatar-audio-recovery.service` starts with `pipewire-pulse.service` and runs
-`avatar-audio recover`, which rebuilds a mix the restart removed and builds nothing when no mix was started, then
-restarts the room microphone. The rebuilt inputs return muted with no microphone attached, so run `avatar-audio open`
+`avatar audio recover`, which rebuilds a mix the restart removed and builds nothing when no mix was started, then
+restarts the room microphone. The rebuilt inputs return muted with no microphone attached, so run `avatar audio open`
 again during a meeting. An open `avatar follow`, `hear` or `ask` treats the conversation as closed only after it
 stays closed for 20 seconds. Speech meant for `AvatarLipSync` or `AvatarMic` fails when that sink is missing instead of
 playing on the default output. The Mac owns no PipeWire mix and gets only the 20 second rule.
 
-To use another microphone, run `avatar-audio attach SOURCE` before `avatar-audio open`. The human and agent mute and
-volume controls are independent: `avatar-audio mute human 1` silences the user alone, and `avatar-audio volume agent 70`
+To use another microphone, run `avatar audio attach SOURCE` before `avatar audio open`. The human and agent mute and
+volume controls are independent: `avatar audio mute human 1` silences the user alone, and `avatar audio volume agent 70`
 changes the avatar's level on PulseAudio's nonlinear scale. Send other playback to `AvatarMic` with
 `PULSE_SINK=AvatarMic paplay --client-name=agent generated.wav`.
 
-`avatar-command mode camera` and `mode composite` open the external camera, falling back to the built-in one, and
+`avatar command mode camera` and `mode composite` open the external camera, falling back to the built-in one, and
 `mode avatar` releases it. In camera mode the avatar replaces the camera while she speaks, then the camera returns.
 
 A running application may need its own output selector or an explicitly selected PulseAudio sink-input moved to
@@ -366,15 +366,15 @@ Keep meeting playback on headphones or the normal output; routing meeting playba
 This generic audio route does not expose a voice session's internal audio API or provide an integration for a remote app
 whose playback never reaches this computer.
 
-Select `Avatar Cam` as the meeting camera after `avatar-start` is ready. The local controls request physical camera
-permission; no physical camera is opened at startup. `avatar-command mode avatar`, `mode camera` and `mode composite`
+Select `Avatar Cam` as the meeting camera after `avatar start` is ready. The local controls request physical camera
+permission; no physical camera is opened at startup. `avatar command mode avatar`, `mode camera` and `mode composite`
 request switching and wait for the renderer's result. Camera modes require a locally enabled camera first.
-`avatar-command capabilities` lists what the avatar can do. `expression NAME [INTENSITY]` sets the face, `gesture NAME`
+`avatar command capabilities` lists what the avatar can do. `expression NAME [INTENSITY]` sets the face, `gesture NAME`
 plays a motion, `pose NAME` holds a body pose, `look TARGET` moves the eyes and head, `idle MODE` sets the resting motion,
-and `avatar-command status` reports the control connection. An unknown name fails with an error. An expression keeps its
+and `avatar command status` reports the control connection. An unknown name fails with an error. An expression keeps its
 brows and eyes during speech while speech owns the mouth; `speak` restores the previous expression when the turn ends.
 
-`avatar-command speak "Text" happy` plays to the meeting and to your own output, since a meeting never returns your own
+`avatar command speak "Text" happy` plays to the meeting and to your own output, since a meeting never returns your own
 microphone to you, and sends that text to ElevenLabs through `media-speech`, with the emotion mapped to a
 delivery direction, then plays it into the meeting mix. Character timing shapes the mouth to the spoken vowels. The
 default voice is Jessica. If the cloud fails or takes over 15 seconds, the same turn uses the local Kokoro voice
@@ -384,14 +384,14 @@ fourth argument is an ElevenLabs voice ID. Spoken text and each captured utteran
 video stay on this machine.
 Speech from every agent shares one floor: turns run in arrival order, the agent channel opens only for a turn
 and returns to its previous mute state, and the command returns when the speech has finished or was cut off.
-`avatar-command stop-speaking` ends the current turn and drops the waiting ones. Applications playing local audio need
+`avatar command stop-speaking` ends the current turn and drops the waiting ones. Applications playing local audio need
 no speech service.
 
-Stop agent playback, mute both channels and switch the meeting application's selected microphone/camera before `avatar-stop` removes the
+Stop agent playback, mute both channels and switch the meeting application's selected microphone/camera before `avatar stop` removes the
 virtual devices. Meeting applications can choose their own fallback device when a selected device disappears.
 WirePlumber restores saved volume per client name, so a client saved at zero plays silently into the mix.
 Teardown refuses to remove an input sink that still has agent playback connected, keeping the inputs muted so that
-playback cannot fall back to speakers. Stop that playback, then run `avatar-audio stop` to finish cleanup.
+playback cannot fall back to speakers. Stop that playback, then run `avatar audio stop` to finish cleanup.
 The avatar stop operation releases its camera, owned browser and audio modules, without stopping other applications.
 
 The virtual camera uses [v4l2loopback's exclusive capture mode](https://github.com/v4l2loopback/v4l2loopback), so it appears
@@ -416,16 +416,16 @@ toward the word people say: with "Hassan-i-Sabbah" as a keyterm, "Hey Hassan" ca
 100 keyterms bills every request as at least 20 seconds, so the names least like ordinary words fill the slots left by
 the fixed terms.
 
-`avatar-listen start` transcribes what this computer plays as the `meeting` source and the default microphone as the
+`avatar listen start` transcribes what this computer plays as the `meeting` source and the default microphone as the
 `human` source into a private transcript under the user runtime directory, and refuses while a desktop conversation is
 open. `--microphone SOURCE` names another microphone. Pass `--language CODE` for a meeting in one language: detection
 on short clips invents other languages.
 The microphone is not echo-cancelled, so wear a headset: a phrase both sources hear within 15 seconds is kept once.
-Entries carry a `speaker` name when a voice enrolled with `avatar-listen enroll NAME --first N --last M` (at least 3
-segments) matches, else null; `avatar-listen voices` lists and `avatar-listen forget NAME` deletes profiles, stored as
+Entries carry a `speaker` name when a voice enrolled with `avatar listen enroll NAME --first N --last M` (at least 3
+segments) matches, else null; `avatar listen voices` lists and `avatar listen forget NAME` deletes profiles, stored as
 embeddings only.
 
 Capture ends rather than moves when its device disappears, then resumes on the current
-default output, so a Bluetooth drop cannot redirect it to a real microphone. `avatar-listen read --since N --wait 30`
-returns new entries and `avatar-listen follow --match NAME` streams them. `avatar-listen stop` or `avatar-stop` ends
+default output, so a Bluetooth drop cannot redirect it to a real microphone. `avatar listen read --since N --wait 30`
+returns new entries and `avatar listen follow --match NAME` streams them. `avatar listen stop` or `avatar stop` ends
 capture. Starting again replaces the transcript. Other people in a call are being transcribed by ElevenLabs: tell them.

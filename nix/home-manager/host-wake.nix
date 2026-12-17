@@ -6,47 +6,17 @@
 }:
 let
   cfg = config.services.avatar;
-  programs = import ../programs.nix {
-    inherit pkgs lib;
-    avatar = cfg;
-  };
-  switchLatency = import ../../runtime/home-manager/avatar-switch-latency-package.nix {
-    inherit pkgs;
-    inherit (programs) avatarExecutable;
-  };
-  peerHosts = lib.filter (machine: machine != cfg.hostName) cfg.topology.machines;
-  wake = pkgs.writeShellScriptBin "avatar-wake" ''
-    export PATH=${
-      lib.makeBinPath [
-        programs.a2a
-        programs.command
-        programs.herdr
-        programs.talk
-        pkgs.openssh
-        pkgs.pulseaudio
-        pkgs.systemd
-      ]
-    }:$PATH:${config.home.profileDirectory}/bin
-    export AVATAR_AGENT_HOST=${cfg.hostName}
-    export AVATAR_PEER_HOSTS="${lib.concatStringsSep " " peerHosts}"
-    export AVATAR_SERVANT_CHARACTERS=${programs.servantCharacters}
-    export AVATAR_ORDINARY_WORDS=${programs.ordinaryWords}
-    exec ${programs.avatarExecutable} wake "$@"
-  '';
+  avatar = import ../package.nix { inherit pkgs lib config; };
 in
 {
   config = lib.mkIf (cfg.enable && cfg.role == "host") {
-    home.packages = [
-      wake
-      switchLatency
-    ];
     systemd.user = {
       services = {
         avatar-switch-latency = {
           Unit.Description = "Keep the measured avatar switch round trips past wake log rotation";
           Service = {
             Type = "oneshot";
-            ExecStart = "${switchLatency}/bin/avatar-switch-latency --record";
+            ExecStart = "${avatar}/bin/avatar switch-latency --record";
           };
         };
         avatar-wake = {
@@ -60,7 +30,7 @@ in
             Wants = [ "hex.service" ];
           };
           Service = {
-            ExecStart = "${wake}/bin/avatar-wake";
+            ExecStart = "${avatar}/bin/avatar wake";
             Restart = "always";
             RestartSec = 5;
           };
