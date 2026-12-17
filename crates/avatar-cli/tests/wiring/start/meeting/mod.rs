@@ -1,5 +1,6 @@
 mod browser;
 mod control;
+mod listing;
 mod process;
 mod recorded;
 
@@ -9,11 +10,10 @@ use std::error::Error;
 use std::sync::atomic::Ordering;
 
 use browser::{FakeCall, SCREEN_IMAGE, serve_call};
-use process::{Ended, ended, events_until, machine_in_a_call, meeting_command, start_meeting};
-use recorded::{RecordedCall, meeting_lines, names_of, recorded_call};
-use serde_json::Value;
+use process::{Ended, ended, events_until, machine_in_a_call, start_meeting};
+use recorded::{meeting_lines, names_of, recorded_call};
 
-use crate::{Machine, TestResult, text};
+use crate::{Machine, TestResult};
 
 #[test]
 fn the_meeting_warns_about_cloud_transcription() -> TestResult {
@@ -88,27 +88,4 @@ fn end_the_call_after_attaching(
     events_until(&recording, "page_attached");
     call.left.store(true, Ordering::SeqCst);
     ended(recording)
-}
-
-fn listed_meeting(recorded: &RecordedCall) -> Result<Value, Box<dyn Error>> {
-    let listed = meeting_command(&recorded.machine, &["meeting", "list"]).output()?;
-    Ok(serde_json::from_str(text(&listed.stdout).trim())?)
-}
-
-#[test]
-fn the_list_shows_the_recorded_meeting_with_its_application() -> TestResult {
-    let recorded = recorded_call()?;
-    let line = listed_meeting(&recorded)?;
-    assert_eq!(line["id"], recorded.opening[0]["id"]);
-    assert_eq!(line["application"], "google_meet");
-    Ok(())
-}
-
-#[test]
-fn the_list_gives_the_window_in_rfc_3339() -> TestResult {
-    let recorded = recorded_call()?;
-    let line = listed_meeting(&recorded)?;
-    let ends_in_z = |field: &str| line[field].as_str().is_some_and(|time| time.ends_with('Z'));
-    assert!(ends_in_z("started_at") && ends_in_z("heard_until"));
-    Ok(())
 }

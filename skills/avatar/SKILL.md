@@ -185,8 +185,8 @@ and the meeting `id`.
 Read the meeting with `avatar transcript --meeting latest`, or `--meeting ID`; add `--since 10m` for what was just said
 and `--search WORD` or `--speaker NAME` to narrow it. Lines carry `speaker` and `speaker_source`, `voice`, `captions`,
 `captions_by_voice` or `voice_label`. The user's own lines carry `audience`: `avatar` is the user dictating to you while
-muted, `call` was said to the room. `avatar meeting list` lists the meetings, and saved pictures of shared screens sit
-under `$XDG_STATE_HOME/avatar/captures/<meeting id>/`.
+muted, `call` was said to the room. `avatar meeting list` lists the meetings, each with its `captures`: `taken_at`, `file` and
+`presenter` of every saved picture of a shared screen, kept under `$XDG_STATE_HOME/avatar/captures/<meeting id>/`.
 
 Names from captions come from the first Google Meet tab of the user's Chrome, so keep one call open. Chrome needs remote
 debugging enabled at `chrome://inspect/#remote-debugging` and asks the user once to allow the connection; a

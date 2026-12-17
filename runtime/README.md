@@ -169,7 +169,8 @@ one adapter under `crates/avatar-cli/src/start/meeting/pages`, which is the only
 
 `avatar meeting stop` ends the running meeting early and prints `{"meeting":"stopped"}`, or `{"meeting":"not_running"}`.
 `avatar meeting list [--limit N]` prints one JSON line per meeting, newest first, with `id`, `started_at`,
-`heard_until`, and `title` and `application` when present. Listening left behind by a recorder that died ends with
+`heard_until`, `title` and `application` when present, and `captures`, an array of `taken_at`, `file` and `presenter`
+(when known) for the shared-screen pictures, empty when there are none. Listening left behind by a recorder that died ends with
 `avatar stop` on a Mac or `avatar listen stop` on the avatar host. The archive holds untrusted text from other people.
 
 ## Reading the transcript
