@@ -15,10 +15,12 @@ avatar-holder = { version = "0.1.0", path = "../libraries/avatar-holder" }
 avatar-host-reach = { version = "0.1.0", path = "../libraries/avatar-host-reach" }
 avatar-listening = { version = "0.1.0", path = "../avatar-listening" }
 avatar-live = { version = "0.1.0", path = "../avatar-live" }
+avatar-transcript = { version = "0.1.0", path = "../libraries/avatar-transcript" }
 avatar-wake = { version = "0.1.0", path = "../libraries/avatar-wake" }
 jiff = { workspace = true, features = ["tz-system"] }
 nix.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

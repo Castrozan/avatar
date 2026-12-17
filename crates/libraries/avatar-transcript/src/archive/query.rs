@@ -1,0 +1,31 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeetingChoice {
+    Id(i64),
+    Latest,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Query {
+    pub since: Option<f64>,
+    pub until: Option<f64>,
+    pub meeting: Option<MeetingChoice>,
+    pub speaker: Option<String>,
+    pub source: Option<String>,
+    pub search: Option<String>,
+    pub limit: usize,
+}
+
+impl Query {
+    #[must_use]
+    pub const fn last(limit: usize) -> Self {
+        Self {
+            since: None,
+            until: None,
+            meeting: None,
+            speaker: None,
+            source: None,
+            search: None,
+            limit,
+        }
+    }
+}

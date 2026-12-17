@@ -1,3 +1,4 @@
+pub mod archive;
 pub mod difflib;
 pub mod echo;
 pub mod json;
