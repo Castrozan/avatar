@@ -1,7 +1,10 @@
 mod enrollment;
 mod identifier;
+mod labelling;
+mod labels;
 mod matching;
 mod properties;
+mod scripted;
 
 use crate::support::{Outcome, fixture, rows, text};
 use avatar_listening::listener::speaker_identity::{

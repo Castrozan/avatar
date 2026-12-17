@@ -53,6 +53,7 @@ fn heard_of(pair: &Value) -> Heard {
     let embedding = numbers.filter_map(Value::as_f64).collect();
     Heard {
         speaker: pair[0].as_str().map(str::to_owned),
+        label: None,
         embedding,
     }
 }

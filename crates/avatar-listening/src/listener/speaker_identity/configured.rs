@@ -1,5 +1,6 @@
+use super::heard::Heard;
 use super::identifier::{
-    DisabledIdentifier, EmbedderLoader, Heard, SpeakerIdentification, SpeakerIdentifier,
+    DisabledIdentifier, EmbedderLoader, SpeakerIdentification, SpeakerIdentifier,
 };
 use super::storage::VoiceProfiles;
 use crate::listener::diagnostics::Diagnostics;

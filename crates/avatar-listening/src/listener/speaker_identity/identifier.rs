@@ -1,11 +1,7 @@
-use super::storage::VoiceProfiles;
+use super::heard::{Heard, heard_of};
+use super::storage::{MATCH_THRESHOLD, VoiceProfiles};
+use super::voice_labels::VoiceLabels;
 use crate::listener::diagnostics::Diagnostics;
-
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Heard {
-    pub speaker: Option<String>,
-    pub embedding: Vec<f64>,
-}
 
 pub trait Embedder {
     fn embed(&mut self, segment: &[u8]) -> Result<Vec<f64>, String>;
@@ -37,6 +33,7 @@ enum Extractor<Loaded> {
 pub struct SpeakerIdentifier<Loader: EmbedderLoader> {
     model_path: Option<String>,
     profiles: VoiceProfiles,
+    labels: VoiceLabels,
     loader: Loader,
     extractor: Extractor<Loader::Loaded>,
 }
@@ -66,6 +63,7 @@ impl<Loader: EmbedderLoader> SpeakerIdentifier<Loader> {
         Self {
             model_path,
             profiles,
+            labels: VoiceLabels::new(MATCH_THRESHOLD),
             loader,
             extractor: Extractor::NotTried,
         }
@@ -79,13 +77,19 @@ impl<Loader: EmbedderLoader> SpeakerIdentifier<Loader> {
     }
 
     fn try_identify(&mut self, segment: &[u8]) -> Result<Heard, String> {
-        identify_with(&mut self.extractor, &self.profiles, segment)
+        identify_with(
+            &mut self.extractor,
+            &self.profiles,
+            &mut self.labels,
+            segment,
+        )
     }
 }
 
 fn identify_with<Loaded: Embedder>(
     extractor: &mut Extractor<Loaded>,
     profiles: &VoiceProfiles,
+    labels: &mut VoiceLabels,
     segment: &[u8],
 ) -> Result<Heard, String> {
     let Extractor::Ready(embedder) = extractor else {
@@ -95,7 +99,7 @@ fn identify_with<Loaded: Embedder>(
     let speaker = profiles
         .best_match(&embedding)
         .map_err(|error| error.to_string())?;
-    Ok(Heard { speaker, embedding })
+    Ok(heard_of(speaker, labels, segment, embedding))
 }
 
 impl<Loader: EmbedderLoader> SpeakerIdentification for SpeakerIdentifier<Loader> {

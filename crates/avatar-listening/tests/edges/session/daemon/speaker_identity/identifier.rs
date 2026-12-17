@@ -63,6 +63,7 @@ fn a_segment_is_named_by_its_closest_enrolled_voice() -> Outcome {
     let heard = identifier.identify(b"audio", &mut Notes::default());
     let expected = Heard {
         speaker: Some("ana".into()),
+        label: None,
         embedding: vec![1.0, 0.0],
     };
     assert_eq!(heard, expected);
