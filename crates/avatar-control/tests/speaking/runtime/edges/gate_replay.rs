@@ -4,7 +4,7 @@ use avatar_control::speaking::runtime::{AgentChannel, AvatarAudioGate, ChannelFa
 use futures_util::future::try_join_all;
 use serde_json::Value;
 
-use super::executables::fake_avatar_audio;
+use super::executables::fake_avatar;
 use crate::TestResult;
 
 type GateOutcome = Result<(), ChannelFailure>;
@@ -37,7 +37,7 @@ fn check_outcome(name: &str, case: &Value, outcome: &Result<(), ChannelFailure>)
 }
 
 async fn run_gate(case: &Value, directory: &Path) -> Result<GateOutcome, std::io::Error> {
-    let program = fake_avatar_audio(directory, &case["status"])?;
+    let program = fake_avatar(directory, &case["status"])?;
     Ok(open_and_release(&AvatarAudioGate::new(program)).await)
 }
 
@@ -62,6 +62,6 @@ async fn gate_runs_the_same_avatar_audio_commands_as_node() -> TestResult {
 
 #[tokio::test]
 async fn gate_fails_when_the_program_is_missing() {
-    let gate = AvatarAudioGate::new("/nonexistent/avatar-audio");
+    let gate = AvatarAudioGate::new("/nonexistent/avatar");
     assert!(open_and_release(&gate).await.is_err());
 }

@@ -16,7 +16,7 @@ use crate::talk::surfaces::discord;
 use crate::talk::surfaces::window::hide_everywhere;
 
 fn silence_and_leave(boundary: &mut impl Boundaries, seat: Seat) -> Result<(), TalkFailure> {
-    let argv = ["avatar-command", "stop-speaking"];
+    let argv = ["avatar", "command", "stop-speaking"];
     run_unchecked(boundary, &argv, Some(COMMAND_TIMEOUT_SECONDS))?;
     if seat == Seat::Discord {
         discord::leave(boundary);
@@ -38,7 +38,7 @@ fn stop_the_avatar(boundary: &mut impl Boundaries) -> Result<(), TalkFailure> {
     if boundary.unit_active(MEETING_TARGET) {
         return hide_everywhere(boundary);
     }
-    run_checked(boundary, &["avatar-stop"], Some(COMMAND_TIMEOUT_SECONDS)).map(|_| ())
+    run_checked(boundary, &["avatar", "stop"], Some(COMMAND_TIMEOUT_SECONDS)).map(|_| ())
 }
 
 pub fn leave_meeting(console: &mut impl Console) -> Result<(), TalkFailure> {

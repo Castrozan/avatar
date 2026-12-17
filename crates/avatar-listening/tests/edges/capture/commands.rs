@@ -51,5 +51,8 @@ fn the_discord_device_captures_from_the_bridge_on_any_platform() -> Outcome {
 fn every_discord_capture_gets_its_own_command_list() {
     let mapping = command_by_device(|_| Vec::new());
     mapping(DISCORD_DEVICE).push("changed".to_owned());
-    assert_eq!(mapping(DISCORD_DEVICE), ["discord-voice", "capture"]);
+    assert_eq!(
+        mapping(DISCORD_DEVICE),
+        ["avatar", "discord-voice", "capture"]
+    );
 }

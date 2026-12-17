@@ -48,12 +48,12 @@ fn agent(name: &str) -> AgentPane {
 
 #[test]
 fn the_room_is_recorded_and_the_last_listed_character_is_shown_once_per_servant() -> TestResult {
-    let tools = Tools::with(&[("avatar-command", "echo \"$@\" >> \"$0.log\"")])?;
+    let tools = Tools::with(&[("avatar", "echo \"$@\" >> \"$0.log\"")])?;
     let state = tempfile::tempdir()?;
     let mut floor = floor(&tools, state.path())?;
     assert_eq!(hand_over_twice(&mut floor), [Ok(()), Ok(())]);
     assert_eq!(recorded(state.path())?, RECORDED);
-    assert_eq!(tools.read("avatar-command.log"), "character Amber\n");
+    assert_eq!(tools.read("avatar.log"), "command character Amber\n");
     Ok(())
 }
 
@@ -69,7 +69,7 @@ fn a_remote_agent_without_a_servant_does_not_receive_the_room() -> TestResult {
 
 #[test]
 fn a_remote_agent_with_a_servant_receives_the_room_from_the_start_of_the_log() -> TestResult {
-    let tools = Tools::with(&[("a2a", LISTING), ("avatar-command", "exit 1")])?;
+    let tools = Tools::with(&[("a2a", LISTING), ("avatar", "exit 1")])?;
     let state = tempfile::tempdir()?;
     let mut floor = floor(&tools, state.path())?;
     assert_eq!(floor.hand_to_remote_agent(&agent("p1")), Ok(true));

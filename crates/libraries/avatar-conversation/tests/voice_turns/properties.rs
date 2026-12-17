@@ -23,7 +23,7 @@ proptest! {
     #[test]
     fn the_voice_is_passed_only_when_it_is_not_empty(voice in proptest::option::of(".{0,12}")) {
         let request = SpeechRequest { text: "oi".into(), emotion: "neutral".into(), voice: voice.clone() };
-        let expected = 5 + usize::from(voice.as_deref().is_some_and(|value| !value.is_empty()));
+        let expected = 6 + usize::from(voice.as_deref().is_some_and(|value| !value.is_empty()));
         prop_assert_eq!(speech_command(&request, "speaker").len(), expected);
     }
 }

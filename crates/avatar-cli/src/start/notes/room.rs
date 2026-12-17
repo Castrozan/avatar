@@ -1,11 +1,14 @@
+use std::io;
 use std::process::{Command, Output, Stdio};
 
 use avatar_mac::meeting::{MeetingRoom, begin_note_taking, end_note_taking, hears_the_call};
 use serde_json::Value;
 
-const LISTEN_PROGRAM: &str = "avatar-listen";
+const AVATAR_PROGRAM: &str = "avatar";
+const LISTEN_COMMAND: &str = "listen";
+const LISTEN_NAME: &str = "avatar listen";
 const MEETING_PURPOSE: &str = "meeting";
-const MEETING_RUNNING: &str = "A meeting is already being heard; run avatar-listen stop first";
+const MEETING_RUNNING: &str = "A meeting is already being heard; run avatar listen stop first";
 
 pub(super) trait NotesRoom {
     fn begin(&mut self, language: Option<&str>) -> Result<(), String>;
@@ -15,15 +18,21 @@ pub(super) trait NotesRoom {
 
 pub(super) struct ListenProgramRoom;
 
+fn run_listen(arguments: &[&str]) -> io::Result<Output> {
+    Command::new(AVATAR_PROGRAM)
+        .arg(LISTEN_COMMAND)
+        .args(arguments)
+        .stdin(Stdio::null())
+        .stderr(Stdio::inherit())
+        .output()
+}
+
 fn listen(arguments: &[&str]) -> Result<Output, String> {
-    let mut command = Command::new(LISTEN_PROGRAM);
-    command.args(arguments).stdin(Stdio::null());
-    let output = command.stderr(Stdio::inherit()).output();
-    let output = output.map_err(|failure| format!("{LISTEN_PROGRAM}: {failure}"))?;
+    let output = run_listen(arguments).map_err(|failure| format!("{LISTEN_NAME}: {failure}"))?;
     if output.status.success() {
         Ok(output)
     } else {
-        Err(format!("{LISTEN_PROGRAM} {} failed", arguments.join(" ")))
+        Err(format!("{LISTEN_NAME} {} failed", arguments.join(" ")))
     }
 }
 

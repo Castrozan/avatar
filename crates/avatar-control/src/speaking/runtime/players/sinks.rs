@@ -7,20 +7,20 @@ use crate::playback::{AudioPlayer, Playback, ProgramAudioPlayer, PulseSinkPlayer
 const LIP_SYNC_SINK: &str = "AvatarLipSync";
 const MIC_SINK: &str = "AvatarMic";
 const SPEAKER_SINK: &str = "default";
+const DISCORD_PLAY: [&str; 2] = ["discord-voice", "play"];
+const SEAT_PLAY: [&str; 2] = ["mac", "play"];
 
 #[derive(Debug, Clone)]
 pub struct PlayerPrograms {
     pub paplay: String,
-    pub discord_voice: String,
-    pub seat_play: String,
+    pub avatar: String,
 }
 
 impl Default for PlayerPrograms {
     fn default() -> Self {
         Self {
             paplay: "paplay".to_owned(),
-            discord_voice: "discord-voice".to_owned(),
-            seat_play: "avatar-seat-play".to_owned(),
+            avatar: "avatar".to_owned(),
         }
     }
 }
@@ -41,8 +41,8 @@ impl SinkPlayers {
             lip_sync: PulseSinkPlayer::only_sink(paplay, LIP_SYNC_SINK, runtime_directory),
             mic: PulseSinkPlayer::only_sink(paplay, MIC_SINK, runtime_directory),
             speakers: PulseSinkPlayer::new(paplay, SPEAKER_SINK, runtime_directory),
-            discord: ProgramAudioPlayer::new(&programs.discord_voice, vec!["play".to_owned()]),
-            seat: ProgramAudioPlayer::new(&programs.seat_play, Vec::new()),
+            discord: ProgramAudioPlayer::new(&programs.avatar, words(DISCORD_PLAY)),
+            seat: ProgramAudioPlayer::new(&programs.avatar, words(SEAT_PLAY)),
         }
     }
 
@@ -61,6 +61,10 @@ impl Players for SinkPlayers {
     fn start(&self, target: PlaybackTarget, audio_path: &Path) -> RunningPlayback {
         running(self.player(target).play(audio_path))
     }
+}
+
+fn words(words: [&str; 2]) -> Vec<String> {
+    words.map(str::to_owned).to_vec()
 }
 
 fn running(playback: Playback) -> RunningPlayback {

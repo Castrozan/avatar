@@ -24,7 +24,8 @@ const IN_THE_CALL: Situation<'static> = Situation {
 
 pub(super) fn in_a_call(capture: &str) -> Result<Machine, Box<dyn Error>> {
     let machine = live_machine_with(A2A)?;
-    machine.install("discord-voice", capture)?;
+    let avatar = format!("[ \"$1 $2\" = \"discord-voice capture\" ] || exit 0\n{capture}");
+    machine.install("avatar", &avatar)?;
     let configuration = machine.runtime().join("listener.json");
     fs::write(configuration, r#"{"seat":"discord"}"#)?;
     Ok(machine)

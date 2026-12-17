@@ -23,8 +23,6 @@ enum BrowserAction {
     Endpoint,
     #[command(about = "Stop the owned browser")]
     Stop,
-    #[command(about = "Open the avatar controls in the owned browser profile")]
-    Controls,
 }
 
 fn owned_browser() -> io::Result<OwnedBrowser> {
@@ -49,8 +47,11 @@ pub(crate) fn run(options: &BrowserOptions) -> io::Result<()> {
         BrowserAction::Supervise { url } => supervise(&browser, url),
         BrowserAction::Endpoint => announce(browser.endpoint().map_err(failed)?),
         BrowserAction::Stop => browser.stop().map_err(failed),
-        BrowserAction::Controls => browser.controls().map_err(failed),
     }
+}
+
+pub(crate) fn open_controls() -> io::Result<()> {
+    owned_browser()?.controls().map_err(failed)
 }
 
 fn supervise(browser: &OwnedBrowser, url: &str) -> io::Result<()> {

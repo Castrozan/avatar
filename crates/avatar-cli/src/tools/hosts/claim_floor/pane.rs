@@ -1,16 +1,14 @@
 use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
-use std::process::ExitCode;
 
 use avatar_conversation::talk::ports::RoomClaim;
 use avatar_floor::addressee::current;
 use avatar_floor::agent_pane::{agent_pane, caller_host};
 use avatar_floor::floor::{FloorBoundaries, Session, claim, may_speak};
-use avatar_wake::floor_cli::pane_claim_outcome;
+use avatar_wake::floor_cli::{ClaimOutcome, pane_claim_outcome};
 use avatar_wake::peer::listing::sessions_of_peer;
 
-use super::conclude;
 use crate::mac::LaunchdCapture;
 use crate::wake::machine::{LocalCapture, Shell, SystemdCapture, local_sessions};
 
@@ -87,16 +85,16 @@ pub(crate) fn claim_the_room(directory: &Path, pane: &str) -> io::Result<RoomCla
     Ok(other.map_or(RoomClaim::Granted, |held| RoomClaim::HeldBy(held.servant)))
 }
 
-fn claim_for(directory: &Path, pane: &str) -> io::Result<ExitCode> {
+fn claim_for(directory: &Path, pane: &str) -> io::Result<ClaimOutcome> {
     let holder = claim(directory, pane, &LocalFloor::on_this_machine(directory))?;
-    conclude(pane_claim_outcome(holder.as_ref(), pane, || {
+    Ok(pane_claim_outcome(holder.as_ref(), pane, || {
         servant_of_pane(pane)
     }))
 }
 
-pub(super) fn claim_for_this_pane(directory: &Path) -> io::Result<ExitCode> {
+pub(super) fn claim_for_this_pane(directory: &Path) -> io::Result<ClaimOutcome> {
     match agent_pane(|name| std::env::var(name).ok()) {
         Some(pane) => claim_for(directory, &pane),
-        None => Ok(ExitCode::SUCCESS),
+        None => Ok(ClaimOutcome::Speaks { servant: None }),
     }
 }

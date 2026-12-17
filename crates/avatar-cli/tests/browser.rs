@@ -6,12 +6,15 @@ use std::process::{Command, Output};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-fn avatar_browser(data_home: &Path, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
+fn avatar(data_home: &Path, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
     Ok(Command::new(env!("CARGO_BIN_EXE_avatar"))
-        .arg("browser")
         .args(arguments)
         .env("XDG_DATA_HOME", data_home)
         .output()?)
+}
+
+fn avatar_browser(data_home: &Path, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
+    avatar(data_home, &[&["browser"], arguments].concat())
 }
 
 fn fake_chromium(directory: &Path) -> Result<(), Box<dyn Error>> {
@@ -36,12 +39,20 @@ fn stop_with_no_browser_succeeds_quietly() -> TestResult {
 fn controls_without_a_browser_explain_what_to_do() -> TestResult {
     let data = tempfile::tempdir()?;
     fake_chromium(data.path())?;
-    let output = avatar_browser(data.path(), &["controls"])?;
+    let output = avatar(data.path(), &["controls"])?;
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr)
             .contains("Start the avatar before opening its controls")
     );
+    Ok(())
+}
+
+#[test]
+fn the_browser_has_no_controls_action_of_its_own() -> TestResult {
+    let data = tempfile::tempdir()?;
+    let output = avatar_browser(data.path(), &["controls"])?;
+    assert!(!output.status.success());
     Ok(())
 }
 

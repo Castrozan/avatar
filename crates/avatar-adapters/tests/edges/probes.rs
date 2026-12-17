@@ -33,8 +33,8 @@ fn systemctl_probe_knows_active_units() -> TestResult {
 fn ssh_adapter_uses_batch_mode_and_returns_remote_output() -> TestResult {
     let tools = Tools::with(&[("ssh", "echo \"$@\"")])?;
     let host = SshHost::new(tools.programs(), "mac", Duration::from_secs(5));
-    let output = host.output_of(&["avatar-wake", "--sessions"]);
-    let expected = "-o BatchMode=yes -o ConnectTimeout=5 mac avatar-wake --sessions\n";
+    let output = host.output_of(&["avatar", "wake", "--sessions"]);
+    let expected = "-o BatchMode=yes -o ConnectTimeout=5 mac avatar wake --sessions\n";
     assert_eq!(output.as_deref(), Some(expected));
     Ok(())
 }

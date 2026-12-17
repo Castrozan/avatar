@@ -30,7 +30,7 @@ fn the_speech_command_names_the_speakers_of_the_room() -> TestResult {
     let command = room.speech_command_on_seat(&request);
     assert_eq!(
         command,
-        strings(&["avatar-command", "speak", "hi", "joy", "speakers", "v"])
+        strings(&["avatar", "command", "speak", "hi", "joy", "speakers", "v"])
     );
     Ok(())
 }
@@ -59,9 +59,9 @@ fn the_room_addresses_the_pane_that_holds_the_floor_or_anyone_while_nobody_does(
 fn a_spoken_turn_runs_the_command_and_prints_its_output_with_its_status() -> TestResult {
     let mut fake = Fake::default();
     fake.outputs
-        .insert("avatar-command".to_owned(), (3, ACKNOWLEDGEMENT.to_owned()));
+        .insert("avatar command".to_owned(), (3, ACKNOWLEDGEMENT.to_owned()));
     let (_directory, mut room, _request) = spoken_request(fake)?;
-    let command = strings(&["avatar-command", "speak", "hi", "joy", "speakers"]);
+    let command = strings(&["avatar", "command", "speak", "hi", "joy", "speakers"]);
     let completed = room.spoken_in_turn(&command)?;
     assert_eq!(room.print_and_exit(completed), 3);
     assert_eq!(room.talk.out, ACKNOWLEDGEMENT);

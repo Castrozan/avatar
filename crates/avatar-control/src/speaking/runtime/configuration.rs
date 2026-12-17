@@ -12,13 +12,13 @@ use super::services::SpeechServices;
 use crate::synthesis::assembly::speech_generator_from_environment;
 use crate::synthesis::contract::SynthesisError;
 
-const AVATAR_AUDIO_PROGRAM: &str = "avatar-audio";
+const AVATAR_PROGRAM: &str = "avatar";
 const PROCESS_DIRECTORY: &str = "/proc/self";
 
 #[derive(Debug, Clone)]
 pub struct SpeechRuntimeConfiguration {
     pub platform: Platform,
-    pub avatar_audio_program: PathBuf,
+    pub avatar_program: PathBuf,
     pub players: PlayerPrograms,
     pub pulse_runtime_directory: String,
 }
@@ -28,7 +28,7 @@ impl SpeechRuntimeConfiguration {
         let platform = Platform::current();
         Ok(Self {
             platform,
-            avatar_audio_program: PathBuf::from(AVATAR_AUDIO_PROGRAM),
+            avatar_program: PathBuf::from(AVATAR_PROGRAM),
             players: PlayerPrograms::default(),
             pulse_runtime_directory: pulse_runtime_directory(platform)?,
         })
@@ -38,7 +38,7 @@ impl SpeechRuntimeConfiguration {
     pub fn services(&self) -> SpeechServices {
         SpeechServices {
             clock: Arc::new(SystemClock),
-            channel: agent_channel_for(self.platform, self.avatar_audio_program.clone()),
+            channel: agent_channel_for(self.platform, self.avatar_program.clone()),
             players: Arc::new(SinkPlayers::new(
                 &self.players,
                 &self.pulse_runtime_directory,

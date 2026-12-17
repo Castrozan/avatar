@@ -58,7 +58,8 @@ pub fn room_command(host: &str, seconds: f64) -> Vec<String> {
         host,
         ConnectPatience::Probe,
         [
-            "avatar-wake",
+            "avatar",
+            "wake",
             "--heard-within",
             format!("{seconds:.1}").as_str(),
         ],

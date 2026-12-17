@@ -6,7 +6,7 @@ pub(super) fn healthy_host() -> Vec<(String, Reply)> {
     let active = answered(0, "active\n", "");
     vec![
         answer("is-active", active),
-        answer("avatar-transcribe", answered(0, "", "")),
+        answer("avatar transcribe", answered(0, "", "")),
     ]
 }
 
@@ -30,7 +30,7 @@ fn a_transcriber_that_refuses_reports_its_last_error_line() {
     let refusal = "Traceback\nConnectionError: Hex refused\n";
     let answers = vec![
         answer("is-active", answered(0, "active\n", "")),
-        answer("avatar-transcribe", answered(1, "", refusal)),
+        answer("avatar transcribe", answered(1, "", refusal)),
     ];
     let findings = host_report(&FakeRunner::new(answers));
     assert_eq!(

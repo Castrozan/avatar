@@ -53,7 +53,7 @@ pub struct MacRoomSettings {
     pub session_directory: PathBuf,
     pub user_identifier: u32,
     pub camera: CameraConfig,
-    pub avatar_command: PathBuf,
+    pub avatar: PathBuf,
     pub launchctl: PathBuf,
     pub audio_switcher: PathBuf,
 }
@@ -66,7 +66,7 @@ fn stage_of(settings: &MacRoomSettings) -> MacStage {
     MacStage {
         units: LaunchdStageUnits::new(launchctl_of(settings), settings.user_identifier),
         surface: MacSurface {
-            avatar_command: settings.avatar_command.clone(),
+            avatar: settings.avatar.clone(),
             open: PathBuf::from(OPEN_PROGRAM),
             config: settings.config.clone(),
             processes: BrowserProcesses::system(),

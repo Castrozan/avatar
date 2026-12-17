@@ -9,12 +9,11 @@ use avatar_seat::meetings::readiness::SystemReadiness;
 use avatar_seat::meetings::start::{StartEdges, start};
 use clap::{Args, ValueEnum};
 
-mod command;
 pub(crate) mod listen;
 pub(crate) mod notes;
 mod preparation;
+mod remote_arguments;
 
-pub(crate) use command::MeetingCommand;
 use preparation::ConversationSeatPreparation;
 
 #[derive(Clone, Copy, ValueEnum)]

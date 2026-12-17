@@ -20,7 +20,7 @@ pub(crate) struct Fake {
 }
 
 pub(super) fn grant_the_floor(fake: &mut Fake, program: &str) {
-    if program == "avatar-claim-floor" && fake.granting {
+    if program == "avatar claim-floor" && fake.granting {
         fake.files
             .insert("addressee.json".to_owned(), GRANTED.to_owned());
     }

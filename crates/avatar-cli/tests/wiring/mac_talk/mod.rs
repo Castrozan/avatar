@@ -12,12 +12,17 @@ const FORWARDED: &str = "-o BatchMode=yes -o ConnectTimeout=10 elsewhere env AVA
 const OPENED: &str = "-o BatchMode=yes -o ConnectTimeout=10 chise avatar open --seat remote";
 
 pub(super) fn configured(machine: &Machine, arguments: &[&str]) -> Command {
-    let mut command = machine.command(&["mac", "talk"]);
-    command.args(arguments);
+    let mut command = machine.command(arguments);
     command
         .env("AVATAR_HOST", "chise")
         .env("AVATAR_BROWSER_APPLICATION", "/Applications/Chromium.app");
     command
+}
+
+pub(super) fn mac_machine(tools: &[(&str, &str)]) -> Result<Machine, Box<dyn Error>> {
+    let machine = Machine::with_tools(tools)?;
+    machine.configure(r#"{"machine": {"role": "remote"}}"#)?;
+    Ok(machine)
 }
 
 pub(super) fn mac_talk(machine: &Machine, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
@@ -25,7 +30,7 @@ pub(super) fn mac_talk(machine: &Machine, arguments: &[&str]) -> Result<Output, 
 }
 
 pub(super) fn ssh_machine(ending: &str) -> Result<Machine, Box<dyn Error>> {
-    let machine = Machine::with_tools(&[])?;
+    let machine = mac_machine(&[])?;
     let log = machine.path("ssh.log");
     machine.install(
         "ssh",
@@ -71,7 +76,7 @@ fn opening_the_remote_seat_asks_the_avatar_host_and_prints_its_status() -> TestR
 
 #[test]
 fn the_live_voice_opened_on_the_host_needs_an_agent_pane() -> TestResult {
-    let machine = Machine::with_tools(&[])?;
+    let machine = mac_machine(&[])?;
     let output = mac_talk(&machine, &["open", "--live", "--seat", "remote"])?;
     assert_eq!(output.status.code(), Some(1));
     assert!(text(&output.stderr).contains("must run from an agent's herdr pane or Rex block"));
@@ -79,8 +84,8 @@ fn the_live_voice_opened_on_the_host_needs_an_agent_pane() -> TestResult {
 }
 
 #[test]
-fn a_mac_talk_without_the_avatar_host_names_the_missing_variable() -> TestResult {
-    let output = Machine::with_tools(&[])?.run(&["mac", "talk", "status"])?;
+fn a_conversation_on_a_mac_without_the_avatar_host_names_the_missing_variable() -> TestResult {
+    let output = mac_machine(&[])?.run(&["status"])?;
     assert_eq!(output.status.code(), Some(1));
     assert!(text(&output.stderr).contains("AVATAR_HOST is not set"));
     Ok(())
@@ -88,7 +93,7 @@ fn a_mac_talk_without_the_avatar_host_names_the_missing_variable() -> TestResult
 
 #[test]
 fn the_error_stream_of_the_room_is_shown_too() -> TestResult {
-    let machine = Machine::with_tools(&[("ssh", "echo refused >&2\nexit 1")])?;
+    let machine = mac_machine(&[("ssh", "echo refused >&2\nexit 1")])?;
     let mut command = configured(&machine, &["hear"]);
     let output = command.env("AVATAR_ROOM", "elsewhere").output()?;
     assert_eq!(

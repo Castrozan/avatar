@@ -6,7 +6,9 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use super::{Machine, STATUS, TestResult, configured, mac_talk, ssh_log, ssh_machine, text};
+use super::{
+    Machine, STATUS, TestResult, configured, mac_machine, mac_talk, ssh_log, ssh_machine, text,
+};
 
 const HEARD: &str = "[voice] hello";
 const UNTIL_INPUT_CLOSES: &str = "while read -r line; do :; done";
@@ -64,7 +66,7 @@ fn status_through(machine: &Machine, room: &str) -> Result<Output, Box<dyn Error
 #[test]
 fn a_forwarded_follow_prints_each_line_as_it_arrives_and_lets_go_when_it_is_stopped() -> TestResult
 {
-    let machine = Machine::with_tools(&[])?;
+    let machine = mac_machine(&[])?;
     let released = room_that_speaks_then_waits(&machine)?;
     let mut talk = following(&machine).stdout(Stdio::piped()).spawn()?;
     let heard = first_line(&mut talk)?;
@@ -76,7 +78,7 @@ fn a_forwarded_follow_prints_each_line_as_it_arrives_and_lets_go_when_it_is_stop
 
 #[test]
 fn a_listening_command_ends_when_the_machine_that_sent_it_lets_go_of_its_input() -> TestResult {
-    let machine = Machine::with_tools(&[("ssh", UNTIL_INPUT_CLOSES)])?;
+    let machine = mac_machine(&[("ssh", UNTIL_INPUT_CLOSES)])?;
     let mut command = following(&machine);
     command.env("AVATAR_CALLER_HOLDS_INPUT", "1");
     let mut talk = command.stdin(Stdio::piped()).spawn()?;

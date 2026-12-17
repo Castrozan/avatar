@@ -1,7 +1,7 @@
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Debug, Parser)]
-#[command(name = "avatar-listen", about = "Control the meeting listener")]
+#[command(name = "avatar listen", about = "Control the meeting listener")]
 pub struct ListenArguments {
     #[command(subcommand)]
     pub command: ListenCommand,

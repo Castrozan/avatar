@@ -12,7 +12,9 @@ use super::browser::{BROWSER_PATH, FakeCall};
 use crate::Machine;
 
 const EVENT_LIMIT: Duration = Duration::from_secs(30);
-const LISTEN_PROGRAM: &str = r#"state="${0%/*}/../listening"
+const LISTEN_PROGRAM: &str = r#"[ "$1" = listen ] || exit 1
+shift
+state="${0%/*}/../listening"
 echo "$@" >> "${0%/*}/../listen.log"
 case "$1" in
 start) echo true > "$state" ;;
@@ -29,7 +31,7 @@ pub(super) struct NoteTaking {
 }
 
 pub(super) fn machine_without_a_browser() -> Result<Machine, Box<dyn Error>> {
-    Machine::with_tools(&[("avatar-listen", LISTEN_PROGRAM)])
+    Machine::with_tools(&[("avatar", LISTEN_PROGRAM)])
 }
 
 pub(super) fn machine_in_a_call(call: &FakeCall) -> Result<Machine, Box<dyn Error>> {

@@ -35,7 +35,7 @@ struct Ran {
 }
 
 fn parsed(argv: &Value) -> Result<Option<ListenArguments>, Box<dyn std::error::Error>> {
-    let mut words = vec!["avatar-listen".to_owned()];
+    let mut words = vec!["avatar listen".to_owned()];
     words.extend(
         rows(argv)?
             .iter()

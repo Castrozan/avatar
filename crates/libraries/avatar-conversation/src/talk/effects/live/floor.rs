@@ -20,7 +20,7 @@ pub(super) fn receiving_agent(environment: &impl Environment, open: &OpenArgumen
 }
 
 fn claim_floor(process: &mut impl Subprocess) -> Result<(), TalkFailure> {
-    let argv = ["avatar-claim-floor"];
+    let argv = ["avatar", "claim-floor"];
     run_checked(process, &argv, Some(COMMAND_TIMEOUT_SECONDS)).map(|_| ())
 }
 

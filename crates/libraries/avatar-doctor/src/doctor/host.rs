@@ -27,7 +27,7 @@ pub(crate) fn unit_active(runner: &impl CommandRunner, unit: &str) -> Result<Fin
 }
 
 pub(crate) fn transcriber_answers(runner: &impl CommandRunner) -> Result<Finding, DoctorError> {
-    let output = runner.run(&["avatar-transcribe"], &SILENCE)?;
+    let output = runner.run(&["avatar", "transcribe"], &SILENCE)?;
     let detail = if output.succeeded {
         "answers".to_owned()
     } else {

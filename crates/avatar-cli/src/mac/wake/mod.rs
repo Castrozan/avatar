@@ -56,7 +56,7 @@ fn listen_or_report(machine: &Machine, dry_run: bool) -> ExitCode {
     listen_here(machine, dry_run).unwrap_or_else(|error| report(&error))
 }
 
-pub(super) fn run(options: &WakeOptions) -> io::Result<ExitCode> {
+pub(crate) fn run(options: &WakeOptions) -> io::Result<ExitCode> {
     let machine = Machine::capturing_with(Box::new(LaunchdCapture::on_this_mac()))?;
     dispatch(options, &machine, listen_or_report)
 }

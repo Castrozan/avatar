@@ -32,7 +32,7 @@ pub fn show_character(process: &mut impl Subprocess, character: Option<&str>) {
     };
     let _ = run_checked(
         process,
-        &["avatar-command", "character", name],
+        &["avatar", "command", "character", name],
         Some(SWITCH_TIMEOUT_SECONDS),
     );
 }

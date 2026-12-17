@@ -10,7 +10,7 @@ const COMMAND_TIMEOUT_SECONDS: f64 = 120.0;
 const WINDOW_UNITS: [&str; 3] = ["avatar-control-server", "avatar-renderer", "avatar-browser"];
 
 fn set_canvas_presence(process: &mut impl Subprocess, presence: &str) -> Result<(), TalkFailure> {
-    let argv = ["avatar-command", "presence", presence];
+    let argv = ["avatar", "command", "presence", presence];
     run_checked(process, &argv, Some(COMMAND_TIMEOUT_SECONDS)).map(|_| ())
 }
 

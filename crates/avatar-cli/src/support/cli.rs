@@ -1,21 +1,29 @@
-use std::io;
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
 use crate::daemons::DaemonCommand;
 use crate::doctor::switch_latency::{self, SwitchLatencyOptions};
-use crate::doctor::{self, DoctorOptions};
 use crate::holder::{self, HolderOptions};
 use crate::mac::{self, MacOptions};
-use crate::start::MeetingCommand;
 use crate::support::configuration::Configuration;
-use crate::talk::{self, TalkOptions};
+use crate::talk::conversation_commands;
 use crate::tools::{ToolCommand, report};
-use crate::wake::{self, WakeOptions};
+
+mod role;
+#[cfg(test)]
+mod tests;
+
+use role::{RoleCommand, converse};
 
 #[derive(Parser)]
-#[command(name = "avatar", version, about = "Avatar command-line tools")]
+#[command(
+    name = "avatar",
+    version,
+    about = "Avatar command-line tools",
+    after_help = conversation_commands()
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -28,26 +36,20 @@ enum Command {
     #[command(flatten)]
     Tool(ToolCommand),
     #[command(flatten)]
-    Conversation(ConversationCommand),
+    Role(RoleCommand),
+    #[command(flatten)]
+    Service(ServiceCommand),
     #[command(flatten)]
     Daemon(DaemonCommand),
+    #[command(external_subcommand)]
+    Conversation(Vec<String>),
 }
 
 #[derive(Subcommand)]
-enum ConversationCommand {
-    #[command(about = "Open, drive and close the avatar voice conversation")]
-    Talk(TalkOptions),
+enum ServiceCommand {
     #[command(about = "Hold the avatar's floor for a Hermes profile until the conversation ends")]
     Holder(HolderOptions),
-    #[command(about = "Check the avatar's units, transcriber and seat and print the findings")]
-    Doctor(DoctorOptions),
-    #[command(about = "Listen for wake phrases, or answer a wake query")]
-    Wake(WakeOptions),
-    #[command(flatten)]
-    Meeting(MeetingCommand),
-    #[command(
-        about = "Run the Mac seat, microphone relay, call capture, playback and meeting commands"
-    )]
+    #[command(about = "Run the Mac seat, microphone relay, call capture, playback and seat holder")]
     Mac(MacOptions),
     #[command(
         name = "switch-latency",
@@ -56,14 +58,10 @@ enum ConversationCommand {
     SwitchLatency(SwitchLatencyOptions),
 }
 
-impl ConversationCommand {
+impl ServiceCommand {
     fn run(self) -> io::Result<ExitCode> {
         match self {
-            Self::Talk(options) => Ok(talk::run(&options)),
             Self::Holder(options) => holder::run(&options),
-            Self::Doctor(options) => doctor::run(&options),
-            Self::Wake(options) => wake::run(&options),
-            Self::Meeting(command) => Ok(command.run()),
             Self::Mac(options) => mac::run(&options),
             Self::SwitchLatency(options) => switch_latency::run(&options),
         }
@@ -74,15 +72,18 @@ impl Command {
     fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
             Self::Config => print_configuration(configuration),
-            Self::Tool(command) => command.run(),
-            Self::Conversation(command) => command.run(),
+            Self::Tool(command) => command.run(configuration),
+            Self::Role(command) => command.run(configuration),
+            Self::Service(command) => command.run(),
             Self::Daemon(command) => command.run(),
+            Self::Conversation(arguments) => converse(configuration, &arguments),
         }
     }
 }
 
 fn print_configuration(configuration: &Configuration) -> io::Result<ExitCode> {
-    println!("{}", configuration.render().map_err(io::Error::other)?);
+    let rendered = configuration.render().map_err(io::Error::other)?;
+    writeln!(io::stdout().lock(), "{rendered}")?;
     Ok(ExitCode::SUCCESS)
 }
 

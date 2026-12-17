@@ -42,7 +42,7 @@ fn running_of(output: &str) -> Result<bool, EdgeFailure> {
 }
 
 fn audio_running(processes: &dyn Processes) -> Result<bool, EdgeFailure> {
-    let command = joined_words(&[&["avatar-audio", "status"]]);
+    let command = joined_words(&[&["avatar", "audio", "status"]]);
     let result = processes.run(&command, PROBE_TIMEOUT_SECONDS, true)?;
     if result.code != 0 {
         return Ok(false);

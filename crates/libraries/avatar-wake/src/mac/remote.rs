@@ -25,13 +25,13 @@ pub(super) fn parsed_entries(output: &str) -> Boundary<Vec<Entry>> {
 }
 
 pub(super) fn read_entries(edges: &dyn MacEdges) -> Boundary<Vec<Entry>> {
-    let command = words(&["avatar-listen", "read", "--since", "0"]);
+    let command = words(&["avatar", "listen", "read", "--since", "0"]);
     let output = edges.at_the_avatar_host(&command, CONVERSATION_READ_TIMEOUT_SECONDS)?;
     parsed_entries(&output)
 }
 
 pub(super) fn remote_purpose(edges: &dyn MacEdges) -> Boundary<Option<ListenerPurpose>> {
-    let command = words(&["avatar-listen", "status"]);
+    let command = words(&["avatar", "listen", "status"]);
     let output = edges.at_the_avatar_host(&command, CONVERSATION_READ_TIMEOUT_SECONDS)?;
     let status: Value = serde_json::from_str(&output).map_err(|error| invalid(&error))?;
     let listening = status
@@ -57,7 +57,7 @@ pub fn seen_from_this_mac(
 }
 
 pub(super) fn remote_addressee(edges: &dyn MacEdges) -> Boundary<Option<Addressee>> {
-    let command = words(&["avatar-listen", "addressee"]);
+    let command = words(&["avatar", "listen", "addressee"]);
     let output = edges.at_the_avatar_host(&command, CONVERSATION_READ_TIMEOUT_SECONDS)?;
     let holder: Option<Addressee> =
         serde_json::from_str(&output).map_err(|error| invalid(&error))?;
@@ -69,7 +69,8 @@ fn claim_command(host: &str, addressee: &Addressee) -> Vec<String> {
     let agent = format!("{host}:{}", addressee.pane);
     let through = addressee.heard_through.to_string();
     words(&[
-        "avatar-claim-floor",
+        "avatar",
+        "claim-floor",
         "--agent",
         &agent,
         "--heard-through",

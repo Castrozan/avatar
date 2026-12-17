@@ -5,19 +5,19 @@ use crate::mock::MockServer;
 use crate::tools::{TestResult, Tools};
 
 const RECORDING: &str = "echo \"$@\" >> \"${0%/*}/log\"";
-const BROUGHT_UP: &str = "status\n--user start avatar-conversation.target\n--user is-failed avatar-audio avatar-control-server avatar-room-microphone\nstatus\n";
-const RUNNING: &str = "case \"$1\" in status) echo '{\"running\": true}';; esac";
-const STARTS_ON_DEMAND: &str = "case \"$1\" in status) [ -e \"${0%/*}/up\" ] && echo '{\"running\": true}' || echo '{\"running\": false}';; start) : > \"${0%/*}/up\";; esac";
+const BROUGHT_UP: &str = "audio status\n--user start avatar-conversation.target\n--user is-failed avatar-audio avatar-control-server avatar-room-microphone\naudio status\n";
+const RUNNING: &str = "case \"$2\" in status) echo '{\"running\": true}';; esac";
+const STARTS_ON_DEMAND: &str = "case \"$2\" in status) [ -e \"${0%/*}/up\" ] && echo '{\"running\": true}' || echo '{\"running\": false}';; start) : > \"${0%/*}/up\";; esac";
 const FAILING: &str =
     "echo \"$@\" >> \"${0%/*}/log\"; [ \"$2\" = is-failed ] && echo failed; exit 0";
 const FAILED_MESSAGE: &str = "An avatar service failed; inspect systemctl --user status avatar-*";
-const STARTED_FIRST: &str = "status\nstart\n--user start avatar-window.target\n--user is-failed avatar-control-server avatar-renderer avatar-browser\nstatus\n";
+const STARTED_FIRST: &str = "audio status\naudio start\n--user start avatar-window.target\n--user is-failed avatar-control-server avatar-renderer avatar-browser\naudio status\n";
 const HEALTHY: &str = r#"{"status": "ok", "rendererConnected": true}"#;
 
 fn recording_tools(audio_body: &str) -> Result<Tools, Box<dyn std::error::Error>> {
     let audio = format!("{RECORDING}; {audio_body}");
     let systemctl = format!("{RECORDING}; exit 0");
-    Tools::with(&[("systemctl", &systemctl), ("avatar-audio", &audio)])
+    Tools::with(&[("systemctl", &systemctl), ("avatar", &audio)])
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn audio_that_is_not_running_is_started_first() -> TestResult {
 
 #[test]
 fn a_failed_service_stops_the_target_and_reports_the_python_message() -> TestResult {
-    let tools = Tools::with(&[("systemctl", FAILING), ("avatar-audio", RUNNING)])?;
+    let tools = Tools::with(&[("systemctl", FAILING), ("avatar", RUNNING)])?;
     let target = "avatar-window.target";
     let outcome = units(&tools, 1, 1).bring_up(target, &[Readiness::Renderer]);
     assert_eq!(text(outcome), FAILED_MESSAGE);

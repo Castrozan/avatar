@@ -7,12 +7,12 @@ use clap::Subcommand;
 
 mod assets;
 pub(crate) mod audio;
-mod browser;
+pub(crate) mod browser;
 mod control;
 mod dispatch;
 pub(crate) mod hosts;
 pub(crate) mod interruption;
-mod stop;
+pub(crate) mod stop;
 mod transcribe;
 
 use assets::serve::{self, ServeOptions};
@@ -22,6 +22,8 @@ use browser::BrowserOptions;
 use control::ControlOptions;
 use dispatch::DispatchOptions;
 use hosts::HostCommand;
+
+use crate::support::configuration::Configuration;
 
 #[derive(Subcommand)]
 pub(crate) enum ToolCommand {
@@ -46,8 +48,6 @@ pub(crate) enum ToolCommand {
     Setup(SetupOptions),
     #[command(about = "Operate the avatar audio graph and print its state as JSON")]
     Audio(AudioOptions),
-    #[command(about = "Stop the avatar services and tear down the audio graph")]
-    Stop,
     #[command(about = "Transcribe 16 kHz mono PCM from stdin through the local Hex server")]
     Transcribe,
     #[command(flatten)]
@@ -55,12 +55,12 @@ pub(crate) enum ToolCommand {
 }
 
 impl ToolCommand {
-    pub(crate) fn run(self) -> io::Result<ExitCode> {
+    pub(crate) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
             Self::Routing => routing(),
             Self::Floor => floor(),
             Self::Control(options) => succeed(control::run(&options)),
-            Self::Dispatch(options) => dispatch::run(&options),
+            Self::Dispatch(options) => dispatch::run(&options, configuration.machine.role),
             Self::Serve(options) => succeed(serve::run(&options)),
             Self::Browser(options) => succeed(browser::run(&options)),
             Self::Host(command) => command.run(),
@@ -72,8 +72,7 @@ impl ToolCommand {
         match self {
             Self::Setup(options) => succeed(setup::run(&options)),
             Self::Audio(options) => audio::run(&options.action),
-            Self::Transcribe => succeed(transcribe::run()),
-            _ => Ok(stop::run()),
+            _ => succeed(transcribe::run()),
         }
     }
 }

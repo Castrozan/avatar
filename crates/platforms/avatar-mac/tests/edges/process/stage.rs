@@ -25,7 +25,7 @@ fn surface(directory: &Path) -> std::io::Result<MacSurface> {
     let log = directory.join("log");
     let record = format!("printf '%s\\n' \"$*\" >> {}", log.display());
     Ok(MacSurface {
-        avatar_command: executable(directory, "avatar-command", &record)?,
+        avatar: executable(directory, "avatar", &record)?,
         open: executable(directory, "open", &record)?,
         config: seat_config(),
         processes: BrowserProcesses::new(executable(directory, "pkill", &record)?),
@@ -37,7 +37,10 @@ fn avatar_commands_run_with_their_arguments() -> TestResult {
     let directory = tempfile::tempdir()?;
     let mut surface = surface(directory.path())?;
     surface.avatar_command(&["speak".to_owned(), "hi".to_owned()], 5.0)?;
-    assert_eq!(logged(&directory.path().join("log")).trim(), "speak hi");
+    assert_eq!(
+        logged(&directory.path().join("log")).trim(),
+        "command speak hi"
+    );
     Ok(())
 }
 

@@ -62,7 +62,7 @@ fn the_peer_is_asked_over_ssh_with_a_bounded_wait() {
     );
     assert_eq!(
         runner.command.borrow()[5..],
-        ["kira", "avatar-wake", "--sessions"]
+        ["kira", "avatar", "wake", "--sessions"]
     );
 }
 

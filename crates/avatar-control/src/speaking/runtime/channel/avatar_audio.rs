@@ -27,7 +27,7 @@ impl AgentChannel for AvatarAudioGate {
 }
 
 async fn open_gate(program: PathBuf) -> Result<ChannelRelease, ChannelFailure> {
-    let status: Value = serde_json::from_str(&run(&program, &["status"]).await?)
+    let status: Value = serde_json::from_str(&run(&program, &["audio", "status"]).await?)
         .map_err(|error| ChannelFailure(error.to_string()))?;
     match plan_from_status(&status)? {
         AgentChannelPlan::OpenAsIs => Ok(no_release()),
@@ -36,8 +36,10 @@ async fn open_gate(program: PathBuf) -> Result<ChannelRelease, ChannelFailure> {
 }
 
 async fn unmute_for_speech(program: PathBuf) -> Result<ChannelRelease, ChannelFailure> {
-    run(&program, &["mute", "agent", "0"]).await?;
+    run(&program, &["audio", "mute", "agent", "0"]).await?;
     Ok(Box::pin(async move {
-        run(&program, &["mute", "agent", "1"]).await.map(drop)
+        run(&program, &["audio", "mute", "agent", "1"])
+            .await
+            .map(drop)
     }))
 }
