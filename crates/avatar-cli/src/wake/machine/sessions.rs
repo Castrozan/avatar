@@ -1,4 +1,4 @@
-use avatar_adapters::commands::{AgentDirectory, Herdr, ListedAgent, Programs};
+use avatar_adapters::commands::{AgentDirectory, FocusProvider, ListedAgent, Programs};
 use avatar_routing::names::session::Session;
 use avatar_wake::panes::{LivePane, live_sessions};
 
@@ -15,8 +15,8 @@ fn live_pane(focused: Option<&str>, agent: ListedAgent) -> LivePane {
     }
 }
 
-pub(crate) fn local_sessions() -> Vec<Session> {
-    let focused = Herdr::new(Programs::on_path()).focused_pane();
+pub(crate) fn local_sessions(provider: FocusProvider) -> Vec<Session> {
+    let focused = provider.focused_pane(Programs::on_path());
     let agents = listed_agents().unwrap_or_default().into_iter();
     let panes: Vec<LivePane> = agents
         .map(|agent| live_pane(focused.as_deref(), agent))

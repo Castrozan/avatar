@@ -15,7 +15,7 @@ pub use audio::{
 pub use doctor::DoctorCommands;
 pub use holder::HolderCommands;
 pub use launchctl::Launchctl;
-pub use panes::{AgentDirectory, Herdr, ListedAgent};
+pub use panes::{AgentDirectory, FocusProvider, Herdr, ListedAgent};
 pub use programs::Programs;
 pub use ssh::SshHost;
 pub use systemctl::Systemctl;

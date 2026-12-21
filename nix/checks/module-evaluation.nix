@@ -23,7 +23,7 @@ let
       ];
     };
     servantRoster = rosterOf servantNames;
-    herdrPackage = executable "herdr";
+    focusPackage = executable "herdr";
     a2aPackage = executable "a2a";
     speechPackage = executable "media-speech";
     mac.browserApplication = "/Applications/Browser.app";
@@ -326,7 +326,7 @@ let
           lib.last configuration.programs.search_path == "${profileDirectory}/bin"
           && lib.all (package: lib.elem "${package}/bin" configuration.programs.search_path) [
             fixture.a2aPackage
-            fixture.herdrPackage
+            fixture.focusPackage
             fixture.speechPackage
           ]
         )
@@ -334,6 +334,16 @@ let
           hostConfiguration
           remoteConfiguration
         ];
+    "Rex focus needs only the user profile on a Mac" =
+      let
+        remote = configurationFor {
+          hostName = "avatar-mac";
+          focusProvider = "rex";
+          focusPackage = null;
+        };
+      in
+      remote.programs.focus_provider == "rex"
+      && !(lib.elem "${fixture.focusPackage}/bin" remote.programs.search_path);
     "the configuration file is written from the module options" =
       platform.home.config.xdg.configFile."avatar/config.json".source.outPath
       == (configurationFileFor { hostName = platformHostName; }).outPath;

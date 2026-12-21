@@ -72,9 +72,19 @@ in
       description = "Package providing `bin/avatar`, the only implementation of the avatar commands; the modules install it as `avatar` and list the runtime tools in its configuration file. The flake sets it to its own build.";
     };
 
-    herdrPackage = mkOption {
-      type = types.package;
-      description = "herdr, listed in the configuration's `programs.search_path`.";
+    focusProvider = mkOption {
+      type = types.enum [
+        "herdr"
+        "rex"
+      ];
+      default = "herdr";
+      description = "Terminal provider used to identify the focused agent for voice routing.";
+    };
+
+    focusPackage = mkOption {
+      type = types.nullOr types.package;
+      default = null;
+      description = "Terminal provider package when the executable is outside the user profile.";
     };
 
     a2aPackage = mkOption {

@@ -34,7 +34,10 @@ pub(super) fn conversation(machine: &Machine) -> io::Result<ExitCode> {
 }
 
 pub(super) fn sessions(machine: &Machine) -> io::Result<ExitCode> {
-    print(&listing_of(&local_sessions(), machine.open_seat()))
+    print(&listing_of(
+        &local_sessions(machine.configuration().programs.focus_provider),
+        machine.open_seat(),
+    ))
 }
 
 pub(super) fn claim(machine: &Machine, pane: &str, room: Option<&str>) -> io::Result<ExitCode> {

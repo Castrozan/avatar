@@ -11,9 +11,9 @@ let
   inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
   runtimeTools = [
     avatar.a2aPackage
-    avatar.herdrPackage
     avatar.speechPackage
   ]
+  ++ lib.optional (avatar.focusPackage != null) avatar.focusPackage
   ++ lib.optionals isLinux [
     pkgs.chromium
     pkgs.ffmpeg
@@ -51,6 +51,7 @@ in
       inherit pkgs;
     };
   };
+  programs.focus_provider = avatar.focusProvider;
   programs.search_path = map (package: "${lib.getBin package}/bin") runtimeTools ++ [
     "${profileDirectory}/bin"
   ];

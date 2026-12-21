@@ -28,7 +28,7 @@ fn agent_command(host: Option<&str>, words: &[&str]) -> Boundary<i32> {
 
 impl WakeEffects for Machine {
     fn sessions(&self) -> Vec<Session> {
-        let local = local_sessions();
+        let local = local_sessions(self.configuration().programs.focus_provider);
         avatar_wake::peer::listing::sessions_everywhere(&local, &self.peers.sessions())
     }
 

@@ -11,6 +11,7 @@ use crate::support::configuration::Configuration;
 use crate::wake::machine::{LocalCapture, Shell, SystemdCapture, local_sessions};
 
 pub(super) struct LocalFloor {
+    focus_provider: avatar_adapters::commands::FocusProvider,
     capture: Box<dyn LocalCapture>,
     other_hosts: BTreeSet<String>,
 }
@@ -46,6 +47,7 @@ fn sessions_at(host: &str) -> Vec<avatar_routing::names::session::Session> {
 impl LocalFloor {
     pub(super) fn on_this_machine(directory: &Path, configuration: &Configuration) -> Self {
         Self {
+            focus_provider: configuration.programs.focus_provider,
             capture: capture_on_this_machine(configuration),
             other_hosts: hosts_of_the_holder_and_the_caller(
                 directory,
@@ -58,7 +60,9 @@ impl LocalFloor {
 impl FloorBoundaries for LocalFloor {
     fn sessions(&self) -> Vec<Session> {
         let elsewhere = self.other_hosts.iter().flat_map(|host| sessions_at(host));
-        let everywhere = local_sessions().into_iter().chain(elsewhere);
+        let everywhere = local_sessions(self.focus_provider)
+            .into_iter()
+            .chain(elsewhere);
         everywhere.map(floor_session).collect()
     }
 

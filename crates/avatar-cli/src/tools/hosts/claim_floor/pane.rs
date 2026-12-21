@@ -10,8 +10,8 @@ use super::local_floor::LocalFloor;
 use crate::support::configuration::Configuration;
 use crate::wake::machine::local_sessions;
 
-fn servant_of_pane(pane: &str) -> Option<String> {
-    let sessions = local_sessions();
+fn servant_of_pane(pane: &str, configuration: &Configuration) -> Option<String> {
+    let sessions = local_sessions(configuration.programs.focus_provider);
     sessions
         .into_iter()
         .find(|session| session.pane == pane)
@@ -37,7 +37,7 @@ fn claim_for(
     let floor = LocalFloor::on_this_machine(directory, configuration);
     let holder = claim(directory, pane, &floor)?;
     Ok(pane_claim_outcome(holder.as_ref(), pane, || {
-        servant_of_pane(pane)
+        servant_of_pane(pane, configuration)
     }))
 }
 
