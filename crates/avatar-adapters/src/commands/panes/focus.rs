@@ -46,15 +46,10 @@ fn rex_focus(programs: &Programs) -> Option<String> {
     if apps.next().is_some() {
         return None;
     }
-    let [session] = app.get("session_ids")?.as_array()?.as_slice() else {
-        return None;
-    };
-    let id = session.as_str()?.strip_prefix("session:")?;
-    if id.is_empty() {
-        return None;
-    }
-    let view = rex_query(programs, &["session", "inspect", session.as_str()?])?;
-    if view.get("session_id")? != session {
+    let sessions = app.get("session_ids")?.as_array()?;
+    let session = selected_session(programs, sessions)?;
+    let view = rex_query(programs, &["session", "inspect", session])?;
+    if view.get("session_id")?.as_str()? != session {
         return None;
     }
     let active = view.get("active_window_id")?.as_str()?;
@@ -65,4 +60,25 @@ fn rex_focus(programs: &Programs) -> Option<String> {
         .find(|window| window.get("window_id").and_then(Value::as_str) == Some(active))?;
     let block = window.get("focused_block_id")?.as_str()?;
     block.starts_with("block:").then(|| block.to_owned())
+}
+
+fn selected_session<'a>(programs: &Programs, sessions: &'a [Value]) -> Option<&'a str> {
+    let selected = match sessions {
+        [] => return None,
+        [session] => session,
+        _ => {
+            let command = programs.words(&["rex-focused-session"]);
+            let captured = run_captured(&command, &[], Duration::from_secs(2)).ok()?;
+            if !captured.succeeded() {
+                return None;
+            }
+            let focused = std::str::from_utf8(&captured.stdout).ok()?.trim();
+            sessions
+                .iter()
+                .find(|session| session.as_str() == Some(focused))?
+        }
+    };
+    selected
+        .as_str()
+        .filter(|id| id.starts_with("session:") && id.len() > "session:".len())
 }

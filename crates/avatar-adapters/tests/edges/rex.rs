@@ -46,3 +46,20 @@ fn ambiguous_or_unavailable_rex_focus_does_not_target_an_agent() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn only_a_session_still_attached_to_the_app_can_supply_focus() -> TestResult {
+    let clients = APP.replace(r#""session:1""#, r#""session:2","session:1""#);
+    let tools = Tools::with(&[("rex", &script(&clients, VIEW))])?;
+    for (command, expected) in [
+        ("echo session:1", Some("block:active")),
+        ("echo session:gone", None),
+        ("echo session:1; exit 1", None),
+        ("exit 0", None),
+    ] {
+        tools.write("rex-focused-session", command)?;
+        let focus = FocusProvider::Rex.focused_pane(tools.programs());
+        assert_eq!(focus.as_deref(), expected);
+    }
+    Ok(())
+}
