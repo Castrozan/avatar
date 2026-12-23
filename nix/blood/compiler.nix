@@ -2,8 +2,10 @@
   lib,
   stdenv,
   stdenvNoCC,
+  fetchFromGitHub,
   fetchurl,
   autoPatchelfHook,
+  clang,
 }:
 let
   archives = {
@@ -18,6 +20,14 @@ let
   release = lib.findFirst (
     found: lib.elemAt found 3 == archives.${stdenvNoCC.hostPlatform.system}
   ) (throw "no Blood release for ${stdenvNoCC.hostPlatform.system}") releases;
+  source = fetchFromGitHub {
+    name = "blood-${version}-source";
+    owner = "anomalyco";
+    repo = "blood";
+    tag = "v${version}";
+    hash = "sha256-RkPexNHGgn8bID0+2mP7otw2nbxBY3uH7w0r8uy3XQQ=";
+  };
+  inherit (stdenvNoCC.hostPlatform) isLinux;
 in
 stdenvNoCC.mkDerivation {
   pname = "blood";
@@ -32,9 +42,11 @@ stdenvNoCC.mkDerivation {
   dontConfigure = true;
   dontBuild = true;
   dontStrip = true;
+  dontPatchELF = true;
+  dontAutoPatchelf = true;
 
-  nativeBuildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ autoPatchelfHook ];
-  buildInputs = lib.optionals stdenvNoCC.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
+  nativeBuildInputs = lib.optionals isLinux [ autoPatchelfHook ];
+  buildInputs = lib.optionals isLinux [ stdenv.cc.cc.lib ];
 
   installPhase = ''
     runHook preInstall
@@ -42,6 +54,13 @@ stdenvNoCC.mkDerivation {
     cp -R blood blood-dev std-store share $out/libexec/blood/
     ln -s ../libexec/blood/blood $out/bin/blood
     runHook postInstall
+  '';
+
+  postInstall = lib.optionalString isLinux ''
+    autoPatchelf $out
+    rm -r $out/libexec/blood/std-store
+    cd ${source}
+    HOME=$TMPDIR BLOOD_CC=${lib.getExe clang} $out/bin/blood build --std-store $out/libexec/blood/std-store
   '';
 
   meta = {
