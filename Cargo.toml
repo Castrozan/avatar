@@ -9,7 +9,7 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-avatar-fake-program = { path = "testing/avatar-fake-program" }
+avatar-fake-program = { version = "0.1.0", path = "testing/avatar-fake-program" }
 clap = { version = "4", features = ["derive"] }
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 regex = "1"
