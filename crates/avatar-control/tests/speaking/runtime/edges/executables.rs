@@ -1,14 +1,8 @@
 use std::fs;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-
-pub(crate) fn write_executable(path: &Path, body: &str) -> io::Result<()> {
-    fs::write(path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
-}
 
 pub(crate) fn fake_avatar(directory: &Path, status: &Value) -> io::Result<PathBuf> {
     let status_path = directory.join("status.json");
@@ -19,6 +13,6 @@ pub(crate) fn fake_avatar(directory: &Path, status: &Value) -> io::Result<PathBu
         log = directory.join("calls.log").display(),
         status = status_path.display(),
     );
-    write_executable(&program, &body)?;
+    avatar_fake_program::install(&program, &body)?;
     Ok(program)
 }

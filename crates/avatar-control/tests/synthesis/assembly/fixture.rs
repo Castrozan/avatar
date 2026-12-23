@@ -7,9 +7,7 @@ use avatar_control::synthesis::assembly::{
 use avatar_control::synthesis::character::CharacterVoice;
 use avatar_control::synthesis::resilient::{LocalVoices, LocalVoicesByLanguage};
 
-use crate::harness::{
-    UNAVAILABLE_ALIGNMENT, media_speech_program, success_body, wav_fixture, write_script,
-};
+use crate::harness::{UNAVAILABLE_ALIGNMENT, media_speech_program, success_body, wav_fixture};
 
 pub(super) fn local_voices(kokoro: &str, piper: &str) -> LocalVoices {
     LocalVoices {
@@ -75,7 +73,7 @@ pub(super) fn fake_piper(directory: &Path) -> std::io::Result<PathBuf> {
         fixture.display()
     );
     let path = directory.join("piper");
-    write_script(&path, &body)?;
+    avatar_fake_program::install(&path, &body)?;
     Ok(path)
 }
 

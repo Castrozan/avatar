@@ -1,6 +1,5 @@
 use std::error::Error;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -13,8 +12,7 @@ mod stop;
 
 fn script(directory: &Path, name: &str, body: &str) -> Result<PathBuf, Box<dyn Error>> {
     let path = directory.join(name);
-    fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&path, body)?;
     Ok(path)
 }
 

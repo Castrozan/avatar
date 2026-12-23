@@ -1,6 +1,4 @@
 use std::error::Error;
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -8,9 +6,7 @@ use avatar_doctor::doctor::{CommandRunner, DoctorError, SystemCommandRunner};
 
 fn script(directory: &Path, name: &str, body: &str) -> Result<String, Box<dyn Error>> {
     let path: PathBuf = directory.join(name);
-    let contents = format!("#!/bin/sh\n{body}\n");
-    fs::write(&path, contents)?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&path, body)?;
     Ok(path.display().to_string())
 }
 

@@ -10,7 +10,6 @@ mod wake;
 
 use std::error::Error;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Output, Stdio};
 
 pub(crate) const RUNTIME_DIRECTORY: &str = if cfg!(target_os = "macos") {
@@ -42,9 +41,7 @@ impl Machine {
 
     pub(crate) fn install(&self, name: &str, body: &str) -> TestResult {
         let path = self.home.path().join("bin").join(name);
-        fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
-        Ok(())
+        Ok(avatar_fake_program::install(&path, body)?)
     }
 
     pub(crate) fn configure(&self, configuration: &str) -> TestResult {

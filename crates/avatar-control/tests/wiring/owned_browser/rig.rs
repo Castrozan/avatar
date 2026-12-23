@@ -1,7 +1,6 @@
 use std::error::Error;
 use std::fmt::Display;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -27,8 +26,7 @@ pub(crate) const STUBBORN: &str = "printf '4242\\n/x' > \"$directory/DevToolsAct
 
 pub(crate) fn fake_browser(directory: &Path, body: &str) -> Result<OwnedBrowser, Box<dyn Error>> {
     let program = directory.join("chromium");
-    fs::write(&program, format!("#!/bin/sh\n{PREAMBLE}{body}\n"))?;
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&program, &format!("{PREAMBLE}{body}"))?;
     let mut browser = OwnedBrowser::for_profile(directory.join("data/avatar/browser"))?;
     browser.program = program.to_string_lossy().into_owned();
     browser.timing = quick_timing();

@@ -1,6 +1,15 @@
+use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::thread;
+
+use crate::{Machine, TestResult};
+
+const HEX_DIRECTORY: &str = if cfg!(target_os = "macos") {
+    "Library/Application Support/hex"
+} else {
+    ".local/share/hex"
+};
 
 const MODELS: &str = r#"[{"id":"parakeet_v3","installed":true}]"#;
 
@@ -60,4 +69,12 @@ pub(super) fn serve_hex(transcript: &'static str) -> std::io::Result<u16> {
     let port = listener.local_addr()?.port();
     thread::spawn(move || serve(&listener, transcript));
     Ok(port)
+}
+
+pub(super) fn write_hex_discovery(machine: &Machine, port: u16) -> TestResult {
+    let directory = machine.path(HEX_DIRECTORY);
+    fs::create_dir_all(&directory)?;
+    let discovery = format!(r#"{{"port":{port},"token":"token"}}"#);
+    fs::write(directory.join("local-api.json"), discovery)?;
+    Ok(())
 }

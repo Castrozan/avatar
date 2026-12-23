@@ -2,7 +2,6 @@ use std::path::Path;
 
 use avatar_control::speaking::runtime::{PlaybackTarget, PlayerPrograms, Players, SinkPlayers};
 
-use super::executables::write_executable;
 use crate::TestResult;
 
 const RUNTIME_DIRECTORY: &str = "/run/user/4242";
@@ -30,7 +29,7 @@ fn install(directory: &Path, recorder: &Recorder) -> Result<String, std::io::Err
     let log = directory.join("plays.log");
     let path = directory.join(recorder.name);
     let (pattern, arguments) = (recorder.pattern, recorder.arguments);
-    write_executable(
+    avatar_fake_program::install(
         &path,
         &format!("printf '{pattern}\\n' {arguments} >> {}", log.display()),
     )?;
