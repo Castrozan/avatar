@@ -1,0 +1,8 @@
+namespace avatar_blood
+
+@export("avatar_blood_log_mel_features")
+pub fn log_mel_features(audio: [f32], mut features: [f32]) -> bool {
+    let .Some(values) = LogMel.new().features(audio) else { return false }
+    for index in 0..values.len() { features[index] = values[index] }
+    true
+}

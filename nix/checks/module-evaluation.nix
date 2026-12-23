@@ -344,6 +344,13 @@ let
       in
       remote.programs.focus_provider == "rex"
       && !(lib.elem "${fixture.focusPackage}/bin" remote.programs.search_path);
+    "a piece is written in Rust until the module option names Blood" =
+      hostConfiguration.pieces.speech_features == "rust"
+      &&
+        (configurationFor {
+          hostName = "avatar-host";
+          pieces.speechFeatures = "blood";
+        }).pieces.speech_features == "blood";
     "the configuration file is written from the module options" =
       platform.home.config.xdg.configFile."avatar/config.json".source.outPath
       == (configurationFileFor { hostName = platformHostName; }).outPath;

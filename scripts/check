@@ -3,6 +3,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
+read -r -a workspace <<< "${AVATAR_CARGO_ARGUMENTS:---workspace --features avatar-cli/blood}"
 maximum_file_lines=100
 maximum_directory_entries=10
 
@@ -36,8 +37,9 @@ cargo fmt --check
 check_file_lengths
 check_directory_entries
 if [ -d rules ]; then ast-grep test --config sgconfig.yml && ast-grep scan --config sgconfig.yml crates testing; fi
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy "${workspace[@]}" --all-targets -- -D warnings
 if [ "${1:-}" = "--fast" ]; then exit 0; fi
-cargo nextest run --workspace
-cargo test --workspace --doc
+cargo nextest run -p avatar-cli configuration::pieces_tests
+cargo nextest run "${workspace[@]}"
+cargo test "${workspace[@]}" --doc
 if [ -f deny.toml ]; then cargo deny check; fi

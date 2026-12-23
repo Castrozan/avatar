@@ -7,6 +7,8 @@ use avatar_listening::listener::onnx::{ModelLoadError, SileroVoiceActivity, Smar
 use avatar_listening::mel::MelFeatures;
 use avatar_listening::turn_detector::{TurnDecision, TurnFinishedJudge, TurnProbabilityModel};
 
+use crate::support::configuration::Configuration;
+
 fn unloadable(error: ModelLoadError) -> io::Error {
     io::Error::other(error.0)
 }
@@ -19,14 +21,16 @@ pub(super) fn load_voice_activity(path: &Path) -> io::Result<SileroVoiceActivity
     SileroVoiceActivity::load(path).map_err(unloadable)
 }
 
-pub(super) fn load_turn_model(locations: &AssetLocations) -> io::Result<SharedTurnModel> {
-    let path = avatar_assets::resolve(Asset::TurnModel, locations)?;
+pub(super) fn load_turn_judge(avatar: &Configuration) -> io::Result<TurnJudge> {
+    let path = avatar_assets::resolve(Asset::TurnModel, &avatar.asset_locations())?;
     let model = SmartTurnModel::load(&path).map_err(unloadable)?;
-    Ok(SharedTurnModel(Arc::new(Mutex::new(model))))
+    let shared = SharedTurnModel(Arc::new(Mutex::new(model)));
+    let features = avatar.pieces.speech_features();
+    Ok(TurnJudge(TurnDecision::new(features, shared)))
 }
 
 #[derive(Clone)]
-pub(super) struct SharedTurnModel(Arc<Mutex<SmartTurnModel>>);
+struct SharedTurnModel(Arc<Mutex<SmartTurnModel>>);
 
 impl TurnProbabilityModel for SharedTurnModel {
     fn probability(&mut self, features: &MelFeatures) -> f64 {
@@ -35,13 +39,8 @@ impl TurnProbabilityModel for SharedTurnModel {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct TurnJudge(TurnDecision<SharedTurnModel>);
-
-impl TurnJudge {
-    pub(super) fn new(model: SharedTurnModel) -> Self {
-        Self(TurnDecision::new(model))
-    }
-}
 
 impl TurnFinishedJudge for TurnJudge {
     fn finished(&mut self, audio: &[u8]) -> bool {

@@ -29,7 +29,7 @@ pub fn log_mel_features(audio: &[f32]) -> Option<MelFeatures> {
     if audio.len() < HOP_LENGTH {
         return None;
     }
-    let energies = frame_energies(&reflect_pad(&normalize(audio), FFT_SIZE / 2));
+    let energies = frame_energies(&reflect_pad(&normalize(audio), FFT_SIZE / 2))?;
     let frames = energies.len() - 1;
     let logs = band_major_logs(&energies, frames);
     Some(MelFeatures {
@@ -38,10 +38,10 @@ pub fn log_mel_features(audio: &[f32]) -> Option<MelFeatures> {
     })
 }
 
-fn frame_energies(padded: &[f32]) -> Vec<[f64; MEL_BANDS]> {
+fn frame_energies(padded: &[f32]) -> Option<Vec<[f64; MEL_BANDS]>> {
     let frame_count = 1 + (padded.len() - FFT_SIZE) / HOP_LENGTH;
     (0..frame_count)
-        .map(|frame| mel_energies(&windowed_frame(padded, frame)))
+        .map(|frame| mel_energies(windowed_frame(padded, frame)))
         .collect()
 }
 
@@ -69,14 +69,14 @@ fn windowed_frame(padded: &[f32], frame: usize) -> Vec<f64> {
         .collect()
 }
 
-fn mel_energies(frame: &[f64]) -> [f64; MEL_BANDS] {
-    let energies = power_spectrum(frame)
+fn mel_energies(frame: Vec<f64>) -> Option<[f64; MEL_BANDS]> {
+    let energies = power_spectrum(frame)?
         .iter()
         .zip(slaney_filters())
         .fold([0.0; MEL_BANDS], |energies, (&power, row)| {
             add_weighted_row(&energies, power, row)
         });
-    energies.map(|energy| energy.max(POWER_FLOOR))
+    Some(energies.map(|energy| energy.max(POWER_FLOOR)))
 }
 
 fn add_weighted_row(

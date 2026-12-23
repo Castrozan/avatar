@@ -1,0 +1,41 @@
+namespace avatar_blood
+
+priv const SAMPLE_RATE: u64 = 16000
+priv const LINEAR_LIMIT_MEL: f64 = 15.0
+priv const LINEAR_LIMIT_HERTZ: f64 = 1000.0
+
+priv fn slaney_filters() -> Vec<f64> {
+    let nyquist = (SAMPLE_RATE / 2).to_f64()
+    let edges: Vec<f64> = []
+    for mel in evenly_spaced(hertz_to_mel(nyquist), MEL_BANDS + 2) { edges.push(mel_to_hertz(mel)) }
+    let frequencies = evenly_spaced(nyquist, FREQUENCY_BINS)
+    let filters: Vec<f64> = Vec.with_capacity(MEL_BANDS * FREQUENCY_BINS)
+    for band in 0..MEL_BANDS {
+        for frequency in frequencies { filters.push(triangle_weight(frequency, edges.view_of(), band)) }
+    }
+    filters
+}
+
+priv fn triangle_weight(frequency: f64, edges: [f64], band: u64) -> f64 {
+    let rising = -(edges[band] - frequency) / (edges[band + 1] - edges[band])
+    let falling = (edges[band + 2] - frequency) / (edges[band + 2] - edges[band + 1])
+    std.f64.max(std.f64.min(rising, falling), 0.0) * (2.0 / (edges[band + 2] - edges[band]))
+}
+
+priv fn mel_step() -> f64 { 27.0 / std.f64.ln(6.4) }
+
+priv fn hertz_to_mel(hertz: f64) -> f64 {
+    if hertz < LINEAR_LIMIT_HERTZ { 3.0 * hertz / 200.0 } else { LINEAR_LIMIT_MEL + (hertz / LINEAR_LIMIT_HERTZ).ln() * mel_step() }
+}
+
+priv fn mel_to_hertz(mel: f64) -> f64 {
+    if mel >= LINEAR_LIMIT_MEL { LINEAR_LIMIT_HERTZ * ((mel - LINEAR_LIMIT_MEL) / mel_step()).exp() } else { 200.0 * mel / 3.0 }
+}
+
+priv fn evenly_spaced(end: f64, count: u64) -> Vec<f64> {
+    let increment = end / (count - 1).to_f64()
+    let values: Vec<f64> = Vec.with_capacity(count)
+    for index in 0..count - 1 { values.push(index.to_f64() * increment) }
+    values.push(end)
+    values
+}
