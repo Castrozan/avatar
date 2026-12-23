@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   flake-check:
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -27,11 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/determinate-nix-action@v3
+        if: runner.environment == 'github-hosted'
       - name: Run nix flake check
         run: nix flake check -L
 
   rust-gates:
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -42,5 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/determinate-nix-action@v3
+        if: runner.environment == 'github-hosted'
       - name: Run the Rust gates
         run: nix develop -c scripts/check
