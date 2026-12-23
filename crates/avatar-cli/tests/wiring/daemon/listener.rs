@@ -6,7 +6,7 @@ use std::time::Duration;
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 
-use super::hex_server::serve_hex;
+use super::hex_server::{serve_hex, write_hex_discovery};
 use super::waiting::{eventually, exit_code_within};
 use crate::{Machine, TestResult, text};
 
@@ -16,7 +16,16 @@ const FRAME_SAMPLES: usize = 512;
 pub(super) const CAPTURE_IDENTITY: &str = "capture.pid";
 const CAPTURE: &str = "echo $$ > \"${0%/*}/../capture.pid\"; cat \"${0%/*}/../sample.pcm\"; \
     while [ -e \"$0\" ]; do head -c 1024 /dev/zero || exit; sleep 0.01; done";
-const CONFIGURATION: &str = r#"{"sources":{"human":"fakemic"},"language":"en"}"#;
+const CAPTURE_PROGRAM: &str = if cfg!(target_os = "macos") {
+    "avatar"
+} else {
+    "parec"
+};
+const CONFIGURATION: &str = if cfg!(target_os = "macos") {
+    r#"{"sources":{"human":"discord"},"language":"en"}"#
+} else {
+    r#"{"sources":{"human":"fakemic"},"language":"en"}"#
+};
 const PROXY_REFUSING_EVERY_CLOUD_CONNECTION: &str = "http://127.0.0.1:1";
 
 fn loud_sample(index: usize) -> [u8; 2] {
@@ -27,14 +36,6 @@ fn loud_sample(index: usize) -> [u8; 2] {
 fn speech_then_silence() -> Vec<u8> {
     let loud = (0..FRAME_SAMPLES * 20).flat_map(loud_sample);
     loud.chain(vec![0; FRAME_SAMPLES * 2 * 40]).collect()
-}
-
-fn write_hex_discovery(machine: &Machine, port: u16) -> TestResult {
-    let directory = machine.path(".local/share/hex");
-    fs::create_dir_all(&directory)?;
-    let discovery = format!(r#"{{"port":{port},"token":"token"}}"#);
-    fs::write(directory.join("local-api.json"), discovery)?;
-    Ok(())
 }
 
 pub(super) fn models_installed() -> bool {
@@ -63,7 +64,7 @@ fn heard(transcript: &Path) -> bool {
 }
 
 pub(super) fn sampled_machine() -> Result<Machine, Box<dyn std::error::Error>> {
-    let machine = Machine::with_tools(&[("parec", CAPTURE)])?;
+    let machine = Machine::with_tools(&[(CAPTURE_PROGRAM, CAPTURE)])?;
     fs::write(machine.path("sample.pcm"), speech_then_silence())?;
     write_hex_discovery(&machine, serve_hex("hello there")?)?;
     Ok(machine)

@@ -1,6 +1,5 @@
 use std::error::Error;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
@@ -25,8 +24,7 @@ impl Seat {
         fs::create_dir_all(seat.path(".config/avatar"))?;
         fs::write(seat.path(".config/avatar/config.json"), CONFIGURATION)?;
         let ssh = seat.path("bin/ssh");
-        fs::write(&ssh, format!("#!/bin/sh\n{body}\n"))?;
-        fs::set_permissions(&ssh, fs::Permissions::from_mode(0o755))?;
+        avatar_fake_program::install(&ssh, body)?;
         Ok(seat)
     }
 

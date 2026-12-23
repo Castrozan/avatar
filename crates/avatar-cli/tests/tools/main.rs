@@ -3,19 +3,14 @@ mod transcribe;
 mod transcript;
 
 use std::error::Error;
-use std::fs;
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 
 pub(crate) type TestResult = Result<(), Box<dyn Error>>;
 
 pub(crate) fn script(directory: &Path, name: &str, body: &str) -> TestResult {
-    let path = directory.join(name);
-    fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
-    Ok(())
+    Ok(avatar_fake_program::install(&directory.join(name), body)?)
 }
 
 fn spawn_isolated(arguments: &[&str], home: &Path) -> Result<Child, Box<dyn Error>> {

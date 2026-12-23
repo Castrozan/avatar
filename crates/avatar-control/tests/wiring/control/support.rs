@@ -1,9 +1,7 @@
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::Display;
-use std::fs;
 use std::net::SocketAddr;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -30,8 +28,7 @@ pub(crate) fn fake_executable(
     body: &str,
 ) -> Result<PathBuf, Box<dyn Error>> {
     let path = directory.join(name);
-    fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&path, body)?;
     Ok(path)
 }
 

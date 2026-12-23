@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use avatar_control::synthesis::piper::TextToSpeechGenerator;
 
-use crate::harness::{wav_fixture, write_script};
+use crate::harness::wav_fixture;
 
 pub(super) fn capture_prologue(directory: &Path) -> String {
     let arguments = directory.join("piper-args.txt").display().to_string();
@@ -21,7 +21,7 @@ pub(super) fn piper_program(directory: &Path, body: &str) -> std::io::Result<Pat
         body.replace("FIXTURE", &fixture.display().to_string())
     );
     let path = directory.join("piper");
-    write_script(&path, &script)?;
+    avatar_fake_program::install(&path, &script)?;
     Ok(path)
 }
 

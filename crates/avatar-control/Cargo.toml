@@ -24,6 +24,7 @@ hyper-util.workspace = true
 http-body-util.workspace = true
 
 [dev-dependencies]
+avatar-fake-program.workspace = true
 tempfile.workspace = true
 proptest.workspace = true
 

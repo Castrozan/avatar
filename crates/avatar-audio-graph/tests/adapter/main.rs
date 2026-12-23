@@ -1,5 +1,4 @@
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use avatar_audio_graph::pulse::adapter::PactlAdapter;
@@ -18,12 +17,11 @@ fn text(error: impl std::fmt::Display) -> String {
 
 fn fake_pactl(directory: &Path, stdout: &str, status: i32) -> Result<PathBuf, String> {
     let script = format!(
-        "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nprintf '%s' '{stdout}'\nexit {status}\n",
+        "printf '%s\\n' \"$@\" > '{}'\nprintf '%s' '{stdout}'\nexit {status}",
         directory.join("argv.txt").display()
     );
     let program = directory.join("pactl");
-    fs::write(&program, script).map_err(text)?;
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).map_err(text)?;
+    avatar_fake_program::install(&program, &script).map_err(text)?;
     Ok(program)
 }
 

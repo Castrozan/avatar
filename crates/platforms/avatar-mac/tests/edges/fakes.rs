@@ -1,7 +1,6 @@
 use std::error::Error;
 use std::fs;
 use std::io::{self, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -9,8 +8,7 @@ pub(crate) type TestResult = Result<(), Box<dyn Error>>;
 
 pub(crate) fn executable(directory: &Path, name: &str, body: &str) -> io::Result<PathBuf> {
     let path = directory.join(name);
-    fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&path, body)?;
     Ok(path)
 }
 

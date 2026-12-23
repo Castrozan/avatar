@@ -1,7 +1,6 @@
 use std::error::Error;
 use std::fs;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 pub(super) type TestResult = Result<(), Box<dyn Error>>;
@@ -26,8 +25,7 @@ impl Scratch {
 
     pub(super) fn fake_encoder(&self, body: &str) -> io::Result<String> {
         let path = self.directory.join("encoder");
-        fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+        avatar_fake_program::install(&path, body)?;
         Ok(path.to_string_lossy().into_owned())
     }
 }

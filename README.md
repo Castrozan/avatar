@@ -168,3 +168,8 @@ nix flake check -L
 This builds the packages and the Rust workspace checks, lints, and evaluates the modules: the host role and the NixOS
 module on Linux, the remote role and the nix-darwin module on macOS. CI runs it on both. `scripts/check` runs the Rust
 gates alone.
+
+GitHub sometimes has no Mac to give. On a push to `main`, the Apple silicon jobs of the fourth try onward wait for a
+runner labeled `main-fallback-<run number>` instead. `mac-ci-fallback <run number>`, installed on the maintainer's Mac,
+retries a failed run up to that point and then serves those jobs one at a time. Pull requests always use GitHub's
+machines.
