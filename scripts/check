@@ -16,7 +16,7 @@ check_file_lengths() {
       echo "file too long ($count > $maximum_file_lines): $file"
       failed=1
     fi
-  done < <(find crates -name '*.rs' -not -path '*/target/*' -print0)
+  done < <(find crates testing -name '*.rs' -not -path '*/target/*' -print0)
   return "$failed"
 }
 
@@ -29,14 +29,14 @@ check_directory_entries() {
       echo "directory too full ($count > $maximum_directory_entries): $directory"
       failed=1
     fi
-  done < <(find crates -type d -not -path '*/target*' -print0)
+  done < <(find crates testing -type d -not -path '*/target*' -print0)
   return "$failed"
 }
 
 cargo fmt --check
 check_file_lengths
 check_directory_entries
-if [ -d rules ]; then ast-grep test --config sgconfig.yml && ast-grep scan --config sgconfig.yml crates; fi
+if [ -d rules ]; then ast-grep test --config sgconfig.yml && ast-grep scan --config sgconfig.yml crates testing; fi
 cargo clippy "${workspace[@]}" --all-targets -- -D warnings
 if [ "${1:-}" = "--fast" ]; then exit 0; fi
 cargo nextest run -p avatar-cli configuration::pieces_tests

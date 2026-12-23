@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/avatar-*", "crates/libraries/*", "crates/platforms/*"]
+members = ["crates/avatar-*", "crates/libraries/*", "crates/platforms/*", "testing/*"]
 
 [workspace.package]
 edition = "2024"
@@ -9,6 +9,7 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+avatar-fake-program = { path = "testing/avatar-fake-program" }
 clap = { version = "4", features = ["derive"] }
 jiff = { version = "0.2", default-features = false, features = ["std"] }
 regex = "1"

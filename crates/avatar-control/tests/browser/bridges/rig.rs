@@ -50,14 +50,9 @@ pub(crate) fn settings(devtools_port: u16, encoder: &Path) -> VirtualCameraSetti
 pub(crate) fn fake_encoder(
     directory: &Path,
 ) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
-    use std::os::unix::fs::PermissionsExt;
     let path = directory.join("encoder");
-    let script = format!(
-        "#!/bin/sh\ncat > {}\n",
-        directory.join("frames.bin").display()
-    );
-    fs::write(&path, script)?;
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    let body = format!("cat > {}", directory.join("frames.bin").display());
+    avatar_fake_program::install(&path, &body)?;
     Ok(path)
 }
 

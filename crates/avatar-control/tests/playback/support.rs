@@ -2,7 +2,6 @@ use std::error::Error;
 use std::fs;
 use std::future::Future;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -37,13 +36,12 @@ impl Scratch {
     pub(super) fn fake_program(&self, name: &str, body: &str) -> io::Result<String> {
         let path = self.path(name);
         let script = format!(
-            "#!/bin/sh\nprintf '%s\\0' \"$@\" > {arguments}\nenv > {environment}\ncat > {stdin}\n{body}\n",
+            "printf '%s\\0' \"$@\" > {arguments}\nenv > {environment}\ncat > {stdin}\n{body}",
             arguments = self.path("arguments.bin").display(),
             environment = self.path("environment.txt").display(),
             stdin = self.path("stdin.bin").display(),
         );
-        fs::write(&path, script)?;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+        avatar_fake_program::install(&path, &script)?;
         Ok(path.to_string_lossy().into_owned())
     }
 

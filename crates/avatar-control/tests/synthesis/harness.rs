@@ -1,6 +1,5 @@
 use std::error::Error;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,11 +17,6 @@ const WAV_HEADER_BYTES: usize = 44;
 pub(crate) const WAV_BYTE_RATE: u32 = 32_000;
 const WAV_DATA_BYTES: usize = 32_000;
 
-pub(crate) fn write_script(path: &Path, body: &str) -> std::io::Result<()> {
-    fs::write(path, format!("#!/bin/sh\n{body}\n"))?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
-}
-
 pub(crate) fn recording_script(directory: &Path, body: &str) -> String {
     let log = directory.join("calls.txt").display().to_string();
     format!("printf '%s\\n' \"$@\" >> '{log}'\necho '{CALL_SEPARATOR}' >> '{log}'\n{body}")
@@ -30,7 +24,7 @@ pub(crate) fn recording_script(directory: &Path, body: &str) -> String {
 
 pub(crate) fn media_speech_program(directory: &Path, body: &str) -> std::io::Result<PathBuf> {
     let path = directory.join("media-speech");
-    write_script(&path, &recording_script(directory, body))?;
+    avatar_fake_program::install(&path, &recording_script(directory, body))?;
     Ok(path)
 }
 

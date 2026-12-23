@@ -5,6 +5,7 @@ let
   crateFixtureData = path: _type: builtins.match ".*/crates/.*\\.(json|log)$" path != null;
   cratePageScript = path: _type: builtins.match ".*/crates/.*\\.js$" path != null;
   bloodSource = path: _type: builtins.match ".*/crates/.*\\.blood$" path != null;
+  fakeProgramLauncher = path: _type: builtins.match ".*/testing/.*\\.sh$" path != null;
   embeddedAsset =
     path: _type:
     builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/[^/]+|skills/avatar/avatars/jarvis\\.jpeg)$" path
@@ -16,6 +17,7 @@ let
       crateFixtureData path type
       || cratePageScript path type
       || bloodSource path type
+      || fakeProgramLauncher path type
       || embeddedAsset path type
       || craneLib.filterCargoSources path type;
     name = "source";

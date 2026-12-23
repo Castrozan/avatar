@@ -1,6 +1,5 @@
 use std::error::Error;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use avatar_adapters::commands::Programs;
@@ -24,9 +23,7 @@ impl Tools {
 
     pub(crate) fn write(&self, name: &str, body: &str) -> TestResult {
         let path = self.directory.path().join(name);
-        fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
-        Ok(())
+        Ok(avatar_fake_program::install(&path, body)?)
     }
 
     pub(crate) fn programs(&self) -> Programs {

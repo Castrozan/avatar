@@ -189,6 +189,7 @@ dependencies = [
  "avatar-audio-graph",
  "avatar-conversation",
  "avatar-doctor",
+ "avatar-fake-program",
  "avatar-floor",
  "avatar-holder",
  "avatar-host-reach",
@@ -225,6 +226,7 @@ dependencies = [
 name = "avatar-audio-graph"
 version = "0.1.0"
 dependencies = [
+ "avatar-fake-program",
  "proptest",
  "serde",
  "serde_json",
@@ -251,6 +253,7 @@ dependencies = [
  "avatar-conversation",
  "avatar-discord",
  "avatar-doctor",
+ "avatar-fake-program",
  "avatar-floor",
  "avatar-holder",
  "avatar-host-reach",
@@ -283,6 +286,7 @@ name = "avatar-control"
 version = "0.1.0"
 dependencies = [
  "avatar-assets",
+ "avatar-fake-program",
  "axum",
  "futures-util",
  "http-body-util",
@@ -336,11 +340,19 @@ dependencies = [
 name = "avatar-doctor"
 version = "0.1.0"
 dependencies = [
+ "avatar-fake-program",
  "avatar-host-reach",
  "jiff",
  "proptest",
  "serde",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "avatar-fake-program"
+version = "0.1.0"
+dependencies = [
  "tempfile",
 ]
 
@@ -376,6 +388,7 @@ dependencies = [
 name = "avatar-listening"
 version = "0.1.0"
 dependencies = [
+ "avatar-fake-program",
  "avatar-floor",
  "avatar-transcript",
  "axum",
@@ -419,6 +432,7 @@ version = "0.1.0"
 dependencies = [
  "avatar-adapters",
  "avatar-conversation",
+ "avatar-fake-program",
  "avatar-floor",
  "avatar-host-reach",
  "avatar-listening",
@@ -464,6 +478,7 @@ dependencies = [
 name = "avatar-seat"
 version = "0.1.0"
 dependencies = [
+ "avatar-fake-program",
  "avatar-floor",
  "avatar-host-reach",
  "avatar-transcript",

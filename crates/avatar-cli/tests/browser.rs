@@ -1,6 +1,4 @@
 use std::error::Error;
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -9,6 +7,8 @@ type TestResult = Result<(), Box<dyn Error>>;
 fn avatar(data_home: &Path, arguments: &[&str]) -> Result<Output, Box<dyn Error>> {
     Ok(Command::new(env!("CARGO_BIN_EXE_avatar"))
         .args(arguments)
+        .env_remove("XDG_CONFIG_HOME")
+        .env("HOME", data_home)
         .env("XDG_DATA_HOME", data_home)
         .output()?)
 }
@@ -18,11 +18,9 @@ fn avatar_browser(data_home: &Path, arguments: &[&str]) -> Result<Output, Box<dy
 }
 
 fn fake_chromium(directory: &Path) -> Result<(), Box<dyn Error>> {
-    let path = directory.join("chromium");
-    fs::write(&path, "#!/bin/sh\nexit 0\n")?;
-    Ok(fs::set_permissions(
-        &path,
-        fs::Permissions::from_mode(0o755),
+    Ok(avatar_fake_program::install(
+        &directory.join("chromium"),
+        "exit 0",
     )?)
 }
 

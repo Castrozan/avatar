@@ -1,5 +1,4 @@
 use std::error::Error;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -9,8 +8,7 @@ pub(crate) type Outcome<Value> = Result<Value, Box<dyn Error>>;
 
 pub(crate) fn tool(directory: &Path, body: &str) -> Outcome<String> {
     let path = directory.join("tool");
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
+    avatar_fake_program::install(&path, body)?;
     Ok(path.to_string_lossy().into_owned())
 }
 
