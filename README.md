@@ -95,6 +95,7 @@ the `services.avatar` options.
 | `camera` | `device` (`/dev/video10`) |
 | `meeting` | `browser_directory`, the user-data directory of the Chrome that holds the call; unset, `avatar meeting start` uses the Chrome default of the system |
 | `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |
+| `pieces` | `speech_features` (`rust` or `blood`), the language each swappable piece runs in; see [Blood pieces](#blood-pieces) |
 
 ```json
 {
@@ -103,6 +104,35 @@ the `services.avatar` options.
   "voice": { "cloud_voice": "nova" }
 }
 ```
+
+## Blood pieces
+
+Parts of the avatar can be written in [Blood](https://github.com/anomalyco/blood) and run beside the Rust ones in the
+same process. `crates/platforms/avatar-blood` holds them: its build script compiles the Blood sources in `blood/` into a
+static library, and Cargo links that into `avatar`. Today there is one, the speech features that the Rust turn model
+reads to decide whether someone has finished talking. Both languages give the same features to within float
+rounding (a test holds them to 0.000001); Rust is the default because it is faster.
+
+```json
+{ "pieces": { "speech_features": "blood" } }
+```
+
+With the Nix modules the same choice is `services.avatar.pieces.speechFeatures = "blood"`. The listener reads it when it
+starts.
+
+Blood is the Cargo feature `blood` of `avatar-cli`. The releases and the Nix package turn it on everywhere except
+`x86_64-darwin`, for which Blood has no static library; a binary built without it refuses the value `blood`. `nix develop`
+provides the pinned compiler. Outside Nix, `scripts/install-blood DIRECTORY` downloads it, and Linux also needs Clang 16
+or newer:
+
+```sh
+scripts/install-blood ~/.local/share/blood
+PATH="$HOME/.local/share/blood:$PATH" cargo build --release -p avatar-cli --features blood
+```
+
+A new piece takes four edits: an `@export` function in `blood/src/exports.blood`, its declaration in `src/foreign.rs`, a
+safe wrapper in `src/lib.rs` with the signature of the Rust piece it can replace, and a key in the `pieces` section. A
+Blood trap, such as an index out of bounds, becomes a Rust panic that names the Blood line.
 
 ## Setup
 

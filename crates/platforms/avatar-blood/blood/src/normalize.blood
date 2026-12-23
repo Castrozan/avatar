@@ -1,0 +1,40 @@
+namespace avatar_blood
+
+pub fn normalize(audio: [f32]) -> Vec<f32> {
+    let count = audio.len().to_f32()
+    let mean = pairwise_sum(audio) / count
+    let deviations: Vec<f32> = Vec.with_capacity(audio.len())
+    let squares: Vec<f32> = Vec.with_capacity(audio.len())
+    for sample in audio {
+        let deviation = sample - mean
+        deviations.push(deviation)
+        squares.push(deviation * deviation)
+    }
+    let scale = (pairwise_sum(squares.view_of()) / count + 0.0000001).sqrt()
+    for deviation in mut deviations { deviation = deviation / scale }
+    deviations
+}
+
+priv fn pairwise_sum(values: [f32]) -> f32 {
+    let count = values.len()
+    if count <= 128 { return eight_lane_sum(values) }
+    let half = count / 2 - (count / 2) % 8
+    pairwise_sum(values[0..half]) + pairwise_sum(values[half..count])
+}
+
+priv fn eight_lane_sum(values: [f32]) -> f32 {
+    let blocked_end = values.len() - values.len() % 8
+    let total: f32 = 0.0
+    if blocked_end > 0 {
+        let lanes = std.simd.f32x8.load_slice(values, 0)
+        let index: u64 = 8
+        while index < blocked_end {
+            lanes = lanes + std.simd.f32x8.load_slice(values, index)
+            index += 8
+        }
+        let sums = std.simd.f32x8.to_array(lanes)
+        total = ((sums[0] + sums[1]) + (sums[2] + sums[3])) + ((sums[4] + sums[5]) + (sums[6] + sums[7]))
+    }
+    for index in blocked_end..values.len() { total += values[index] }
+    total
+}

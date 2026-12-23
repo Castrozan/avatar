@@ -1,5 +1,5 @@
 use crate::support::{Outcome, count, flag, lcg_samples, number, pcm_of, replay_cases, rows, text};
-use avatar_listening::mel::MelFeatures;
+use avatar_listening::mel::{MelFeatures, log_mel_features};
 use avatar_listening::turn_detector::{
     TURN_SAMPLES, TurnDecision, TurnProbabilityModel, pad_turn_window,
 };
@@ -41,7 +41,8 @@ fn check_window(window: &[f32], case: &Value, sample_count: usize) -> Outcome {
 fn check_threshold(case: &Value, pcm: &[u8]) -> Outcome {
     let name = text(&case["name"])?;
     let as_model_output: f32 = number(&case["probability"])?.as_();
-    let mut decision = TurnDecision::new(FixedProbability(f64::from(as_model_output)));
+    let model = FixedProbability(f64::from(as_model_output));
+    let mut decision = TurnDecision::new(log_mel_features, model);
     assert_eq!(
         decision.finished(pcm),
         flag(&case["finished"])?,

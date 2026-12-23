@@ -1,4 +1,4 @@
-use crate::mel::{MelFeatures, log_mel_features};
+use crate::mel::{MelFeatures, SpeechFeatures};
 use crate::pcm::{SAMPLE_RATE, samples_of};
 
 pub const TURN_SECONDS: usize = 8;
@@ -56,19 +56,21 @@ pub trait TurnProbabilityModel {
     fn probability(&mut self, features: &MelFeatures) -> f64;
 }
 
+#[derive(Clone)]
 pub struct TurnDecision<Model> {
+    features: SpeechFeatures,
     model: Model,
 }
 
 impl<Model: TurnProbabilityModel> TurnDecision<Model> {
     #[must_use]
-    pub fn new(model: Model) -> Self {
-        Self { model }
+    pub fn new(features: SpeechFeatures, model: Model) -> Self {
+        Self { features, model }
     }
 
     pub fn finished(&mut self, pcm: &[u8]) -> bool {
         let window = pad_turn_window(pcm);
-        log_mel_features(&window)
+        (self.features)(&window)
             .is_some_and(|features| self.model.probability(&features) > FINISHED_PROBABILITY)
     }
 }

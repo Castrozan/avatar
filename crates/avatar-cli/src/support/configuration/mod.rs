@@ -1,4 +1,5 @@
 mod mapping;
+mod pieces;
 mod sections;
 
 use std::ffi::OsString;
@@ -7,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use pieces::PieceConfiguration;
 use sections::{
     AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
     MeetingConfiguration, PortConfiguration, ProgramConfiguration, VoiceConfiguration,
@@ -25,6 +27,7 @@ pub(crate) struct Configuration {
     pub(crate) meeting: MeetingConfiguration,
     pub(crate) discord: Option<DiscordConfiguration>,
     pub(crate) programs: ProgramConfiguration,
+    pub(crate) pieces: PieceConfiguration,
 }
 
 impl Configuration {
@@ -79,5 +82,7 @@ mod endpoint_tests;
 mod loading_tests;
 #[cfg(test)]
 mod mapping_tests;
+#[cfg(test)]
+mod pieces_tests;
 #[cfg(test)]
 mod tests;

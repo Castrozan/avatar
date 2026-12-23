@@ -21,31 +21,45 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-latest
             container: rust:1-bookworm
+            features: blood
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
             container: rust:1-bookworm
+            features: blood
           - target: x86_64-apple-darwin
             runner: macos-15-intel
           - target: aarch64-apple-darwin
             runner: macos-latest
+            features: blood
     env:
       LIBOPUS_NO_PKG: "1"
     steps:
       - uses: actions/checkout@v7
-      - name: Install CMake for the bundled Opus codec
+      - name: Install CMake for the bundled Opus codec and Clang for Blood
         if: matrix.container
-        run: apt-get update && apt-get install --yes --no-install-recommends cmake
+        run: apt-get update && apt-get install --yes --no-install-recommends cmake clang-19
+      - name: Install the Blood compiler
+        if: matrix.features
+        run: |
+          scripts/install-blood "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
       - name: Install the Rust toolchain
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
       - name: Build
-        run: cargo build --release --locked -p avatar-cli
+        run: cargo build --release --locked -p avatar-cli --features "${{ matrix.features }}"
       - name: Smoke test the binary
         run: |
           target/release/avatar --help
           target/release/avatar serve --help
           target/release/avatar discord-voice status
+      - name: Smoke test the Blood pieces
+        if: matrix.features
+        run: |
+          mkdir -p "$RUNNER_TEMP/configuration/avatar"
+          echo '{"pieces": {"speech_features": "blood"}}' > "$RUNNER_TEMP/configuration/avatar/config.json"
+          XDG_CONFIG_HOME="$RUNNER_TEMP/configuration" target/release/avatar config | grep '"speech_features": "blood"'
       - name: Package
         run: |
           name="avatar-${{ matrix.target }}"

@@ -1,0 +1,109 @@
+namespace avatar_blood
+
+pub const FFT_SIZE: u64 = 400
+pub const HOP_LENGTH: u64 = 160
+pub const MEL_BANDS: u64 = 80
+pub const FREQUENCY_BINS: u64 = 201
+
+priv const TRANSFORM_SPLIT: u64 = 20
+
+@derive(Copy)
+priv struct Phasor {
+    real: f64
+    imaginary: f64
+}
+
+pub struct LogMel {
+    priv window: Vec<f64>
+    priv turns: Vec<Phasor>
+    priv filters: Vec<f64>
+}
+
+pub fn LogMel.new() -> LogMel {
+    let window: Vec<f64> = Vec.with_capacity(FFT_SIZE)
+    let turns: Vec<Phasor> = Vec.with_capacity(FFT_SIZE)
+    let size = FFT_SIZE.to_f64()
+    for index in 0..FFT_SIZE {
+        let angle = 2.0 * std.f64.PI * index.to_f64() / size
+        turns.push(Phasor { real: angle.cos(), imaginary: -angle.sin() })
+        window.push(0.5 + 0.5 * (std.f64.PI * ((2 * index).to_f64() - size) / size).cos())
+    }
+    LogMel { window, turns, filters: slaney_filters() }
+}
+
+pub fn LogMel.features(log_mel: LogMel, audio: [f32]) -> Option<Vec<f32>> {
+    if audio.len() < HOP_LENGTH { return .None }
+    let normalized = normalize(audio)
+    let frames = audio.len() / HOP_LENGTH
+    let logs = zeros(MEL_BANDS * frames)
+    let frame = zeros(FFT_SIZE)
+    let powers = zeros(FREQUENCY_BINS)
+    let columns: Vec<Phasor> = Vec.with_capacity(FFT_SIZE)
+    for _ in 0..FFT_SIZE { columns.push(Phasor { real: 0.0, imaginary: 0.0 }) }
+    for index in 0..frames + 1 {
+        log_mel.fill_frame(normalized.view_of(), index * HOP_LENGTH, mut frame)
+        log_mel.fill_powers(frame.view_of(), mut columns, mut powers)
+        if index < frames { log_mel.fill_logs(powers.view_of(), index, frames, mut logs) }
+    }
+    .Some(scaled(logs.view_of()))
+}
+
+priv fn LogMel.fill_frame(log_mel: LogMel, audio: [f32], start: u64, mut frame: Vec<f64>) {
+    for index in 0..FFT_SIZE {
+        frame[index] = audio[reflected(start + index, audio.len(), FFT_SIZE / 2)].to_f64() * log_mel.window[index]
+    }
+}
+
+priv fn reflected(padded_index: u64, length: u64, width: u64) -> u64 {
+    let period = 2 * (length - 1)
+    let phase = (padded_index + period * (width / period + 1) - width) % period
+    if phase < length { phase } else { period - phase }
+}
+
+priv fn LogMel.fill_powers(log_mel: LogMel, frame: [f64], mut columns: Vec<Phasor>, mut powers: Vec<f64>) {
+    for residue in 0..TRANSFORM_SPLIT {
+        for column in 0..TRANSFORM_SPLIT {
+            let sum = Phasor { real: 0.0, imaginary: 0.0 }
+            for row in 0..TRANSFORM_SPLIT {
+                let turn = log_mel.turns[row * residue % TRANSFORM_SPLIT * TRANSFORM_SPLIT]
+                let sample = frame[column + TRANSFORM_SPLIT * row]
+                sum.real += sample * turn.real
+                sum.imaginary += sample * turn.imaginary
+            }
+            columns[residue * TRANSFORM_SPLIT + column] = sum
+        }
+    }
+    for bin in 0..FREQUENCY_BINS {
+        let real: f64 = 0.0
+        let imaginary: f64 = 0.0
+        for column in 0..TRANSFORM_SPLIT {
+            let turn = log_mel.turns[column * bin % FFT_SIZE]
+            let sum = columns[bin % TRANSFORM_SPLIT * TRANSFORM_SPLIT + column]
+            real += sum.real * turn.real - sum.imaginary * turn.imaginary
+            imaginary += sum.real * turn.imaginary + sum.imaginary * turn.real
+        }
+        powers[bin] = real * real + imaginary * imaginary
+    }
+}
+
+priv fn LogMel.fill_logs(log_mel: LogMel, powers: [f64], frame: u64, frames: u64, mut logs: Vec<f64>) {
+    for band in 0..MEL_BANDS {
+        let energy: f64 = 0.0
+        for bin in 0..FREQUENCY_BINS { energy += powers[bin] * log_mel.filters[band * FREQUENCY_BINS + bin] }
+        logs[band * frames + frame] = std.f64.max(energy, 0.0000000001).log10()
+    }
+}
+
+priv fn scaled(logs: [f64]) -> Vec<f32> {
+    let peak = std.f64.NEG_INFINITY
+    for value in logs { peak = std.f64.max(peak, value) }
+    let values: Vec<f32> = Vec.with_capacity(logs.len())
+    for value in logs { values.push(((std.f64.max(value, peak - 8.0) + 4.0) / 4.0).to_f32()) }
+    values
+}
+
+priv fn zeros(count: u64) -> Vec<f64> {
+    let values: Vec<f64> = Vec.with_capacity(count)
+    for _ in 0..count { values.push(0.0) }
+    values
+}

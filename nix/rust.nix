@@ -4,6 +4,7 @@ let
   inherit (pkgs) lib;
   crateFixtureData = path: _type: builtins.match ".*/crates/.*\\.(json|log)$" path != null;
   cratePageScript = path: _type: builtins.match ".*/crates/.*\\.js$" path != null;
+  bloodSource = path: _type: builtins.match ".*/crates/.*\\.blood$" path != null;
   embeddedAsset =
     path: _type:
     builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/[^/]+|skills/avatar/avatars/jarvis\\.jpeg)$" path
@@ -14,14 +15,17 @@ let
       path: type:
       crateFixtureData path type
       || cratePageScript path type
+      || bloodSource path type
       || embeddedAsset path type
       || craneLib.filterCargoSources path type;
     name = "source";
   };
-  commonArguments = {
+  blood = import ./blood { inherit pkgs; };
+  commonArguments = blood.environment // {
     inherit src;
     strictDeps = true;
-    nativeBuildInputs = [ pkgs.cmake ];
+    nativeBuildInputs = [ pkgs.cmake ] ++ blood.packages;
+    cargoExtraArgs = "--locked ${blood.cargoArguments}";
     dontUseCmakeConfigure = true;
     LIBOPUS_NO_PKG = "1";
   };
@@ -35,7 +39,7 @@ in
   checks = {
     rust-format = craneLib.cargoFmt { inherit src; };
     rust-clippy = craneLib.cargoClippy (
-      withArtifacts // { cargoClippyExtraArgs = "--workspace --all-targets -- -D warnings"; }
+      withArtifacts // { cargoClippyExtraArgs = "--all-targets -- -D warnings"; }
     );
     rust-tests = craneLib.cargoNextest withArtifacts;
     rust-deny = craneLib.cargoDeny { inherit src; };

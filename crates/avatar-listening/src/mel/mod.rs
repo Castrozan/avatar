@@ -6,6 +6,8 @@ mod window;
 
 pub use features::{MelFeatures, log_mel_features};
 
+pub type SpeechFeatures = fn(&[f32]) -> Option<MelFeatures>;
+
 pub const FFT_SIZE: usize = 400;
 pub const HOP_LENGTH: usize = 160;
 pub const MEL_BANDS: usize = 80;

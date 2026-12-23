@@ -13,9 +13,7 @@ use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use super::hearing::{Hearing, ReplyHandle};
-use super::models::{
-    SharedTurnModel, TurnJudge, load_turn_model, load_voice_activity, voice_activity_path,
-};
+use super::models::{TurnJudge, load_turn_judge, load_voice_activity, voice_activity_path};
 use crate::support::configuration::Configuration;
 use crate::support::mac_capture::mac_capture_command;
 
@@ -72,7 +70,7 @@ impl BargeInSetup {
 }
 
 pub(super) struct ProductionKit {
-    turn: SharedTurnModel,
+    judge: TurnJudge,
     barge_in: Option<BargeInSetup>,
 }
 
@@ -82,12 +80,12 @@ impl ProductionKit {
         runtime: &Handle,
         avatar: &Configuration,
     ) -> io::Result<Self> {
-        let turn = load_turn_model(&avatar.asset_locations())?;
+        let judge = load_turn_judge(avatar)?;
         let barge_in = configuration
             .barge_in
             .then(|| BargeInSetup::open(runtime, avatar));
         Ok(Self {
-            turn,
+            judge,
             barge_in: barge_in.transpose()?,
         })
     }
@@ -103,7 +101,7 @@ impl ListenerKit for ProductionKit {
     }
 
     fn judge(&self) -> TurnJudge {
-        TurnJudge::new(self.turn.clone())
+        self.judge.clone()
     }
 
     fn hearing(&self) -> Hearing {

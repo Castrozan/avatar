@@ -232,12 +232,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "avatar-blood"
+version = "0.1.0"
+dependencies = [
+ "avatar-listening",
+ "proptest",
+]
+
+[[package]]
 name = "avatar-cli"
 version = "0.1.0"
 dependencies = [
  "avatar-adapters",
  "avatar-assets",
  "avatar-audio-graph",
+ "avatar-blood",
  "avatar-control",
  "avatar-conversation",
  "avatar-discord",

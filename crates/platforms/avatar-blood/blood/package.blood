@@ -1,0 +1,4 @@
+Package {
+    name: "avatar_blood"
+    ffi: Ffi { symbols: ["avatar_blood_*"] }
+}

@@ -1,5 +1,11 @@
 { pkgs }:
+let
+  blood = import ./blood { inherit pkgs; };
+in
 pkgs.mkShell {
+  env = blood.environment // {
+    AVATAR_CARGO_ARGUMENTS = blood.cargoArguments;
+  };
   packages = [
     pkgs.cargo
     pkgs.rustc
@@ -14,5 +20,6 @@ pkgs.mkShell {
     pkgs.nixfmt
     pkgs.statix
     pkgs.deadnix
-  ];
+  ]
+  ++ blood.packages;
 }
