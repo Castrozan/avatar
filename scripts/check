@@ -23,7 +23,7 @@ check_file_lengths() {
 check_room_model() {
   case "${workspace[*]}" in
   *"--exclude avatar-blood"*) echo "skipping the room model: no Blood compiler for this platform" ;;
-  *) (cd crates/libraries/avatar-floor/model && blood --db "$root/target/blood-models" test) ;;
+  *) (cd crates/libraries/avatar-floor/model && blood pkg fetch && blood --db "$root/target/blood-models" test) ;;
   esac
 }
 
