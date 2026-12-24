@@ -20,6 +20,13 @@ check_file_lengths() {
   return "$failed"
 }
 
+check_room_model() {
+  case "${workspace[*]}" in
+  *"--exclude avatar-blood"*) echo "skipping the room model: no Blood compiler for this platform" ;;
+  *) (cd crates/libraries/avatar-floor/model && blood --db "$root/target/blood-models" test) ;;
+  esac
+}
+
 check_directory_entries() {
   local failed=0
   while IFS= read -r -d '' directory; do
@@ -39,6 +46,7 @@ check_directory_entries
 if [ -d rules ]; then ast-grep test --config sgconfig.yml && ast-grep scan --config sgconfig.yml crates testing; fi
 cargo clippy "${workspace[@]}" --all-targets -- -D warnings
 if [ "${1:-}" = "--fast" ]; then exit 0; fi
+check_room_model
 cargo nextest run -p avatar-cli configuration::pieces_tests
 cargo nextest run "${workspace[@]}"
 cargo test "${workspace[@]}" --doc

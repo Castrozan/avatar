@@ -134,6 +134,10 @@ A new piece takes four edits: an `@export` function in `blood/src/exports.blood`
 safe wrapper in `src/lib.rs` with the signature of the Rust piece it can replace, and a key in the `pieces` section. A
 Blood trap, such as an index out of bounds, becomes a Rust panic that names the Blood line.
 
+Blood also checks how agents share the room, without shipping in `avatar`. `crates/libraries/avatar-floor/model` tries
+every order in which three agents can take the room or speak in it, and fails if the character on screen is not the
+room's holder. `scripts/check` runs it.
+
 ## Setup
 
 ```sh

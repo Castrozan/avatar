@@ -19,7 +19,7 @@ pub(super) fn claim_for_speaker(
         Ok(servant) => {
             let holder = current(directory)?;
             let outcome = speaker_claim_outcome(holder.as_ref(), speaker, servant);
-            conclude(outcome, characters)
+            conclude(directory, outcome, characters)
         }
         Err(reason) => unreadable_session(&reason),
     }

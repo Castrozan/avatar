@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::exec::run_unchecked;
 use avatar_conversation::talk::ports::{AgentPane, Floor};
-use avatar_floor::addressee::{Addressee, AddresseeStore, FileAddresseeStore};
+use avatar_floor::addressee::{Addressee, forget};
+use avatar_floor::floor::{ServantCharacter, give_the_room_to};
 
 use super::a2a::A2aLookup;
 use super::process::TalkProcess;
@@ -13,7 +14,7 @@ const SWITCH_SECONDS: f64 = 30.0;
 const SEPARATOR: &str = " | ";
 
 pub struct RoomFloor {
-    store: FileAddresseeStore,
+    directory: PathBuf,
     lookup: A2aLookup,
     process: TalkProcess,
     characters_file: Option<PathBuf>,
@@ -27,7 +28,7 @@ impl RoomFloor {
         characters_file: Option<PathBuf>,
     ) -> Self {
         Self {
-            store: FileAddresseeStore::new(directory),
+            directory: directory.into(),
             lookup: A2aLookup::new(process.clone()),
             process,
             characters_file,
@@ -46,23 +47,18 @@ fn character_of(characters_file: Option<&Path>, servant: &str) -> Option<String>
     found.map(|(_, character)| character.trim().to_owned())
 }
 
-fn show_character_for(process: &mut TalkProcess, characters_file: Option<&Path>, servant: &str) {
-    let Some(character) = character_of(characters_file, servant) else {
-        return;
-    };
-    let argv = ["avatar", "command", "character", &character];
-    let _ = run_unchecked(process, &argv, Some(SWITCH_SECONDS));
+impl ServantCharacter for RoomFloor {
+    fn show_for(&self, servant: &str) {
+        let Some(character) = character_of(self.characters_file.as_deref(), servant) else {
+            return;
+        };
+        let argv = ["avatar", "command", "character", &character];
+        let _ = run_unchecked(&mut self.process.clone(), &argv, Some(SWITCH_SECONDS));
+    }
 }
 
-fn hand_over(floor: &mut RoomFloor, addressee: &Addressee) -> Result<(), TalkFailure> {
-    let previous = floor.store.current().map_err(|error| failure_of(&error))?;
-    let handed = floor.store.hand_to(addressee);
-    handed.map_err(|error| failure_of(&error))?;
-    if previous.is_none_or(|held| held.servant != addressee.servant) {
-        let file = floor.characters_file.as_deref();
-        show_character_for(&mut floor.process, file, &addressee.servant);
-    }
-    Ok(())
+fn hand_over(floor: &RoomFloor, addressee: &Addressee) -> Result<(), TalkFailure> {
+    give_the_room_to(&floor.directory, addressee, floor).map_err(|error| failure_of(&error))
 }
 
 fn addressee_for(agent: &AgentPane, servant: String) -> Addressee {
@@ -88,7 +84,7 @@ impl Floor for RoomFloor {
     }
 
     fn release_the_room(&mut self) -> Result<(), TalkFailure> {
-        self.store.forget().map_err(|error| failure_of(&error))
+        forget(&self.directory).map_err(|error| failure_of(&error))
     }
 
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
