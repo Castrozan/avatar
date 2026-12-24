@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use avatar_floor::floor::{RemoteAgent, ServantCharacter};
+use avatar_floor::floor::{RemoteAgent, show_the_holder};
 use avatar_wake::floor_cli::ClaimOutcome;
 use clap::Args;
 
@@ -40,21 +40,26 @@ pub(super) fn fail(message: &str) -> io::Result<ExitCode> {
     Ok(ExitCode::FAILURE)
 }
 
-fn conclude(outcome: ClaimOutcome, characters: &ListedCharacter) -> io::Result<ExitCode> {
+fn conclude(
+    directory: &Path,
+    outcome: ClaimOutcome,
+    characters: &ListedCharacter,
+) -> io::Result<ExitCode> {
     match outcome {
         ClaimOutcome::Refused { message } => fail(&message),
         ClaimOutcome::Speaks { servant } => {
-            show_servant(servant, characters);
+            show_servant(directory, servant, characters)?;
             Ok(ExitCode::SUCCESS)
         }
     }
 }
 
-fn show_servant(servant: Option<String>, characters: &ListedCharacter) {
-    let Some(name) = servant else {
-        return;
-    };
-    characters.show_for(&name);
+fn show_servant(
+    directory: &Path,
+    servant: Option<String>,
+    characters: &ListedCharacter,
+) -> io::Result<()> {
+    servant.map_or(Ok(()), |name| show_the_holder(directory, &name, characters))
 }
 
 pub(super) fn unreadable_session(reason: &str) -> io::Result<ExitCode> {
@@ -71,7 +76,7 @@ fn claim_for_pane(
     characters: &ListedCharacter,
 ) -> io::Result<ExitCode> {
     let outcome = pane::claim_for_this_pane(directory, configuration)?;
-    conclude(outcome, characters)
+    conclude(directory, outcome, characters)
 }
 
 pub(crate) fn run(
@@ -91,10 +96,11 @@ pub(crate) fn run(
 }
 
 pub(crate) fn claim_floor_for_speaking(configuration: &Configuration) -> io::Result<bool> {
-    let outcome = pane::claim_for_this_pane(&session_directory(), configuration)?;
+    let directory = session_directory();
+    let outcome = pane::claim_for_this_pane(&directory, configuration)?;
     let granted = matches!(outcome, ClaimOutcome::Speaks { .. });
     let characters = ListedCharacter::new(configuration.asset_locations());
-    conclude(outcome, &characters)?;
+    conclude(&directory, outcome, &characters)?;
     Ok(granted)
 }
 

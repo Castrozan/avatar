@@ -1,0 +1,116 @@
+namespace room_model.shown_holder_tests
+
+@derive(Eq, Copy)
+priv enum Shows { WhoAsked, WhoHolds }
+
+@derive(Eq, Ord, Hash, Copy)
+priv enum Errand { Takes, Speaks }
+
+@derive(Eq, Ord, Hash, Copy)
+priv enum Stage { Asking, Showing, Switching, Finished }
+
+@derive(Eq, Ord, Hash, Copy)
+priv struct Visitor {
+    priv errand: Errand
+    priv servant: u8
+    priv showing: u8
+    priv stage: Stage
+}
+
+@derive(Eq, Ord, Hash, Copy)
+priv struct Room {
+    priv holder: u8
+    priv shown: u8
+    priv screen_taken: bool
+    priv first: Visitor
+    priv second: Visitor
+    priv third: Visitor
+}
+
+@derive(Eq, Ord, Hash, Copy)
+priv enum Turn { First, Second, Third, Rest }
+
+@derive(Copy)
+priv struct SharedRoom { priv shows: Shows }
+
+priv fn settled(room: Room) -> bool {
+    room.first.stage is .Finished && room.second.stage is .Finished && room.third.stage is .Finished
+}
+
+priv fn ask(mut room: Room, mut visitor: Visitor) {
+    let already_holds = room.holder == visitor.servant
+    let shows = match visitor.errand { .Takes => !already_holds, .Speaks => already_holds }
+    if visitor.errand is .Takes { room.holder = visitor.servant }
+    visitor.stage = if shows { .Showing } else { .Finished }
+}
+
+priv fn advance(shows: Shows, mut room: Room, mut visitor: Visitor) -> bool {
+    match visitor.stage {
+        .Asking => ask(mut room, mut visitor),
+        .Showing => {
+            if shows is .WhoHolds {
+                if room.screen_taken { return false }
+                room.screen_taken = true
+            }
+            visitor.showing = if shows is .WhoHolds { room.holder } else { visitor.servant }
+            visitor.stage = .Switching
+        },
+        .Switching => {
+            room.shown = visitor.showing
+            if shows is .WhoHolds { room.screen_taken = false }
+            visitor.stage = .Finished
+        },
+        .Finished => return false,
+    }
+    true
+}
+
+priv fn after(shows: Shows, room: Room, turn: Turn) -> Option<Room> {
+    let next = room
+    let visitor = match turn { .First => room.first, .Second => room.second, .Third => room.third, .Rest => return .None }
+    if !advance(shows, mut next, mut visitor) { return .None }
+    match turn { .First => { next.first = visitor }, .Second => { next.second = visitor }, .Third | .Rest => { next.third = visitor } }
+    .Some(next)
+}
+
+priv fn arriving(errand: Errand, servant: u8) -> Visitor {
+    Visitor { errand, servant, showing: servant, stage: .Asking }
+}
+
+impl verify.Model<Room, Turn> for SharedRoom {
+    fn init(_model: Self, mut out: Vec<Room>) {
+        let errands: [Errand; 2] = [.Takes, .Speaks]
+        for errand in errands { for first in 0..3u8 { for second in 0..3u8 { for third in 0..3u8 {
+            out.push(Room {
+                holder: 0, shown: 0, screen_taken: false
+                first: arriving(.Takes, first)
+                second: arriving(.Takes, second)
+                third: arriving(errand, third)
+            })
+        } } } }
+    }
+    fn actions(model: Self, room: Room, mut out: Vec<Turn>) {
+        if after(model.shows, room, .First) is .Some(_) { out.push(.First) }
+        if after(model.shows, room, .Second) is .Some(_) { out.push(.Second) }
+        if after(model.shows, room, .Third) is .Some(_) { out.push(.Third) }
+        if settled(room) { out.push(.Rest) }
+    }
+    fn step(model: Self, room: Room, turn: Turn) -> Option<Room> {
+        if turn is .Rest { return if settled(room) { .Some(room) } else { .None } }
+        after(model.shows, room, turn)
+    }
+    fn check(_model: Self, room: Room, mut broken: Vec<verify.FailureId>) {
+        if settled(room) && room.shown != room.holder {
+            broken.push(verify.FailureId.invariant("room", verify.FailureKind.Custom("shows someone who does not hold it")))
+        }
+    }
+}
+
+test "showing whoever holds the room always ends on the holder" {
+    let _ = verify.spec<SharedRoom, Room, Turn>(SharedRoom { shows: .WhoHolds }).explore(.{ name: "who_holds", deadlock: true })
+}
+
+test "showing whoever asked can end on someone else" {
+    let found = verify.spec<SharedRoom, Room, Turn>(SharedRoom { shows: .WhoAsked }).try_explore(.{ name: "who_asked", deadlock: true })
+    assert found.verdict is verify.Proof.Violated { .. }
+}
