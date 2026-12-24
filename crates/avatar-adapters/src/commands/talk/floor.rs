@@ -47,13 +47,18 @@ fn character_of(characters_file: Option<&Path>, servant: &str) -> Option<String>
     found.map(|(_, character)| character.trim().to_owned())
 }
 
+fn show_character_for(process: &mut TalkProcess, characters_file: Option<&Path>, servant: &str) {
+    let Some(character) = character_of(characters_file, servant) else {
+        return;
+    };
+    let argv = ["avatar", "command", "character", &character];
+    let _ = run_unchecked(process, &argv, Some(SWITCH_SECONDS));
+}
+
 impl ServantCharacter for RoomFloor {
     fn show_for(&self, servant: &str) {
-        let Some(character) = character_of(self.characters_file.as_deref(), servant) else {
-            return;
-        };
-        let argv = ["avatar", "command", "character", &character];
-        let _ = run_unchecked(&mut self.process.clone(), &argv, Some(SWITCH_SECONDS));
+        let file = self.characters_file.as_deref();
+        show_character_for(&mut self.process.clone(), file, servant);
     }
 }
 

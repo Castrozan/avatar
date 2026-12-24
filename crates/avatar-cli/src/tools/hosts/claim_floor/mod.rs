@@ -48,12 +48,18 @@ fn conclude(
     match outcome {
         ClaimOutcome::Refused { message } => fail(&message),
         ClaimOutcome::Speaks { servant } => {
-            if let Some(name) = servant {
-                show_the_holder(directory, &name, characters)?;
-            }
+            show_servant(directory, servant, characters)?;
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+fn show_servant(
+    directory: &Path,
+    servant: Option<String>,
+    characters: &ListedCharacter,
+) -> io::Result<()> {
+    servant.map_or(Ok(()), |name| show_the_holder(directory, &name, characters))
 }
 
 pub(super) fn unreadable_session(reason: &str) -> io::Result<ExitCode> {
