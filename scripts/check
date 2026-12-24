@@ -36,7 +36,7 @@ check_directory_entries() {
       echo "directory too full ($count > $maximum_directory_entries): $directory"
       failed=1
     fi
-  done < <(find crates testing -type d -not -path '*/target*' -print0)
+  done < <(find crates testing -type d -not -path '*/target*' -not -path '*/.blood*' -print0)
   return "$failed"
 }
 
