@@ -51,11 +51,10 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
         self.emit_to_renderer(chunk.announcement);
         let playbacks = self.start_players(&chunk.targets, &chunk.speech.audio_path);
         self.record_playing(turn, &playbacks);
-        let failure = None;
         let played = ChunkPlayed {
             turn,
             index,
-            failure,
+            failure: None,
         };
         self.await_playbacks(played, playbacks);
     }
