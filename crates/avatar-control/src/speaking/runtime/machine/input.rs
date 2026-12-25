@@ -1,5 +1,6 @@
 use crate::session::Handoff;
 use crate::speaking::runtime::channel::{ChannelFailure, ChannelRelease};
+use crate::speaking::runtime::players::PlaybackFailure;
 use crate::speech::floor::TurnId;
 use crate::synthesis::contract::SynthesisResult;
 
@@ -22,6 +23,7 @@ pub(crate) struct ChunkSynthesized {
 pub(crate) struct ChunkPlayed {
     pub(crate) turn: TurnId,
     pub(crate) index: usize,
+    pub(crate) failure: PlaybackFailure,
 }
 
 pub(crate) enum Input {

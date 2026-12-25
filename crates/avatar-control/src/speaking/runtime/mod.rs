@@ -15,7 +15,7 @@ pub use clock::{Clock, SystemClock};
 pub use configuration::{SpeechRuntimeConfiguration, speech_port_from_environment};
 pub use platform::Platform;
 pub use players::{
-    PlaybackTarget, PlayerPrograms, Players, RunningPlayback, SinkPlayers, StopAction,
+    PlaybackFailure, PlaybackTarget, PlayerPrograms, Players, RunningPlayback, SinkPlayers, StopAction,
     playback_targets,
 };
 pub use port::{SpeakingPort, start_speech_runtime};
