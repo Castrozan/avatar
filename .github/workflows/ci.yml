@@ -18,6 +18,7 @@ concurrency:
 jobs:
   flake-check:
     runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +34,7 @@ jobs:
 
   rust-gates:
     runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
