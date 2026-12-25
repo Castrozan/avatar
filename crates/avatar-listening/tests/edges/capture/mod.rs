@@ -1,3 +1,4 @@
+mod blocked_process;
 mod commands;
 mod desk;
 mod frames;
