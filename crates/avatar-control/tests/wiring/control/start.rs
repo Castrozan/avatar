@@ -26,11 +26,18 @@ async fn health_follows_websocket_connections() -> TestResult {
     check_flags(&before, &after)
 }
 
-fn playing_meter(home: &Path) -> Result<MeterSettings, Failure> {
+fn repeating_samples_script(home: &Path) -> Result<String, Failure> {
     let samples: Vec<u8> = (0..480).flat_map(|_| 0.5_f32.to_le_bytes()).collect();
-    fs::write(home.join("samples.bin"), samples)?;
-    let script = format!("cat {}\nexec sleep 30", home.join("samples.bin").display());
-    let program = fake_executable(home, "parec", &script)?;
+    let samples_file = home.join("samples.bin");
+    fs::write(&samples_file, samples)?;
+    Ok(format!(
+        "while cat {}; do sleep 0.02; done",
+        samples_file.display()
+    ))
+}
+
+fn playing_meter(home: &Path) -> Result<MeterSettings, Failure> {
+    let program = fake_executable(home, "parec", &repeating_samples_script(home)?)?;
     Ok(MeterSettings {
         program: program.to_string_lossy().into_owned(),
         source: "monitor".to_owned(),
