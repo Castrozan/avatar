@@ -74,6 +74,15 @@ fn select_the_call(switcher: &Path) -> Result<(), Failure> {
     DIRECTIONS.into_iter().try_for_each(call)
 }
 
+fn open_only_the_call_devices(switcher: &Path, volume_setter: &Path) -> Result<(), Failure> {
+    let system_sounds = device_to_return_to(switcher, Direction::SystemSounds)?;
+    let call_device = Direction::SystemSounds.call_device();
+    select(switcher, Direction::SystemSounds, call_device)?;
+    let opened = open_default_devices_fully(volume_setter);
+    restore_direction(switcher, Direction::SystemSounds, &system_sounds)?;
+    opened
+}
+
 fn remember_once(switcher: &Path, record: &Path) -> Result<(), Failure> {
     if record.exists() {
         return Ok(());
@@ -93,7 +102,7 @@ impl SystemCallDefaults {
     pub fn route_to_the_call(&self) -> Result<(), Failure> {
         remember_once(&self.switcher, &self.record)?;
         select_the_call(&self.switcher)?;
-        open_default_devices_fully(&self.volume_setter)
+        open_only_the_call_devices(&self.switcher, &self.volume_setter)
     }
 
     pub fn restore(&self) -> Result<(), Failure> {

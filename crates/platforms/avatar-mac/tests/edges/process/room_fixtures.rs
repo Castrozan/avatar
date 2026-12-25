@@ -27,7 +27,7 @@ pub(crate) fn audio_switcher(directory: &Path) -> std::io::Result<std::path::Pat
 
 pub(crate) fn volume_setter(directory: &Path) -> std::io::Result<std::path::PathBuf> {
     let body = format!(
-        "cat {directory}/default-output > {directory}/opened-device\nprintf '%s' \"$2\" > {directory}/volume",
+        "cat {directory}/default-output > {directory}/opened-device\n(cat {directory}/default-system 2>/dev/null || printf headset-system) > {directory}/opened-system-device\nprintf '%s' \"$2\" > {directory}/volume",
         directory = directory.display()
     );
     executable(directory, "osascript", &body)
