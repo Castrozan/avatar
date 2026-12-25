@@ -1,18 +1,16 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
 use super::call_volume::open_default_devices_fully;
 use super::direction::{DIRECTIONS, Direction};
+use super::switcher::{current, select};
 use crate::edge::failure::os_failure;
-use crate::edge::stage::run_capturing;
 use crate::failure::Failure;
 
 pub(super) const CALL_DEFAULTS_RECORD: &str = "call-defaults.json";
-const SWITCH_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone)]
 pub struct SystemCallDefaults {
@@ -21,38 +19,12 @@ pub struct SystemCallDefaults {
     pub record: PathBuf,
 }
 
-fn unreadable_device(direction: Direction) -> Failure {
-    Failure::runtime(&format!(
-        "The current default {} device of this Mac has no unique identifier",
-        direction.name()
-    ))
-}
-
 fn missing_is_none<Found>(outcome: io::Result<Found>) -> Result<Option<Found>, Failure> {
     match outcome {
         Ok(found) => Ok(Some(found)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(os_failure(&error)),
     }
-}
-
-fn switch(switcher: &Path, arguments: &[&str]) -> Result<String, Failure> {
-    let owned: Vec<String> = arguments.iter().map(|word| (*word).to_owned()).collect();
-    run_capturing(switcher, &owned, SWITCH_TIMEOUT)
-}
-
-fn identifier_of(printed: &str) -> Option<String> {
-    let device: Value = serde_json::from_str(printed.trim()).ok()?;
-    device["uid"].as_str().map(str::to_owned)
-}
-
-fn current(switcher: &Path, direction: Direction) -> Result<String, Failure> {
-    let printed = switch(switcher, &["-c", "-t", direction.name(), "-f", "json"])?;
-    identifier_of(&printed).ok_or_else(|| unreadable_device(direction))
-}
-
-fn select(switcher: &Path, direction: Direction, device: &str) -> Result<(), Failure> {
-    switch(switcher, &["-t", direction.name(), "-u", device]).map(drop)
 }
 
 fn defaults_before_the_call(switcher: &Path) -> Result<Map<String, Value>, Failure> {

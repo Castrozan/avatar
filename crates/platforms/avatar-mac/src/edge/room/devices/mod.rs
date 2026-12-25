@@ -2,6 +2,7 @@ mod call_defaults;
 mod call_volume;
 mod camera;
 mod direction;
+mod switcher;
 
 use std::path::Path;
 
