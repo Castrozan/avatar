@@ -79,6 +79,10 @@ fn start_playback(
     players.shared.record(start_entry(target, &path));
     let (gate, finished) = playback_gate(players, &path);
     let stop = stopper(players.shared.clone(), target, path, gate);
+    let finished = Box::pin(async move {
+        finished.await;
+        None
+    });
     RunningPlayback { stop, finished }
 }
 

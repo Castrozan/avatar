@@ -25,6 +25,14 @@ pub(crate) fn audio_switcher(directory: &Path) -> std::io::Result<std::path::Pat
     executable(directory, "SwitchAudioSource", &body)
 }
 
+pub(crate) fn volume_setter(directory: &Path) -> std::io::Result<std::path::PathBuf> {
+    let body = format!(
+        "cat {directory}/default-output > {directory}/opened-device\nprintf '%s' \"$2\" > {directory}/volume",
+        directory = directory.display()
+    );
+    executable(directory, "osascript", &body)
+}
+
 pub(crate) fn config_of(directory: &Path) -> SeatConfig {
     SeatConfig {
         avatar_host: "chise".to_owned(),
@@ -44,15 +52,15 @@ pub(crate) fn camera_of(config: &SeatConfig) -> CameraConfig {
 }
 
 pub(crate) fn settings_of(directory: &Path) -> std::io::Result<MacRoomSettings> {
-    let config = config_of(directory);
     Ok(MacRoomSettings {
-        camera: camera_of(&config),
-        config,
+        camera: camera_of(&config_of(directory)),
+        config: config_of(directory),
         session_directory: directory.join("session"),
         user_identifier: 501,
         avatar: "avatar".into(),
         launchctl: launchctl(directory)?,
         audio_switcher: audio_switcher(directory)?,
+        volume_setter: volume_setter(directory)?,
     })
 }
 

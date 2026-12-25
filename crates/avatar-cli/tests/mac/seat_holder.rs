@@ -31,7 +31,7 @@ fn a_tunnel_that_ends_ends_the_seat_and_logs_its_exit_status() -> TestResult {
 #[test]
 fn a_termination_request_ends_the_seat_and_its_tunnel() -> TestResult {
     let seat = Seat::with_ssh("touch \"$HOME/tunnel-up\"\nexec sleep 60")?;
-    let mut child = seat.holder(&["?meeting"]).spawn()?;
+    let mut child = seat.holder(&[""]).spawn()?;
     wait_for(&seat.path("tunnel-up"));
     kill(Pid::from_raw(i32::try_from(child.id())?), Signal::SIGTERM)?;
     assert!(finished_within_patience(&mut child));

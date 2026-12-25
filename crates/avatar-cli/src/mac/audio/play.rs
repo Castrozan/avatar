@@ -57,6 +57,6 @@ pub(super) fn run(options: &PlayOptions) -> ExitCode {
     let Ok(runtime) = Builder::new_multi_thread().enable_all().build() else {
         return ExitCode::FAILURE;
     };
-    let playing = tokio::task::spawn_blocking(move || play(&recording));
+    let playing = runtime.spawn_blocking(move || play(&recording));
     finished(runtime.block_on(until_terminated(playing)))
 }

@@ -1,5 +1,5 @@
 use std::io::{self, Read};
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
@@ -13,7 +13,6 @@ pub struct ProcessCapture<Command> {
 
 pub struct RunningCapture {
     child: Child,
-    output: ChildStdout,
 }
 
 impl<CommandOf: Fn(&str) -> Vec<String>> ProcessCapture<CommandOf> {
@@ -28,12 +27,11 @@ impl<CommandOf: Fn(&str) -> Vec<String>> CaptureLauncher for ProcessCapture<Comm
     fn launch(&mut self, device: &str) -> io::Result<RunningCapture> {
         let words = (self.command_of)(device);
         let (program, arguments) = words.split_first().ok_or(io::ErrorKind::InvalidInput)?;
-        let mut child = Command::new(program)
+        let child = Command::new(program)
             .args(arguments)
             .stdout(Stdio::piped())
             .spawn()?;
-        let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        Ok(RunningCapture { child, output })
+        Ok(RunningCapture { child })
     }
 }
 
@@ -51,12 +49,13 @@ fn fill(output: &mut impl Read, frame: &mut [u8]) -> usize {
 impl CaptureStream for RunningCapture {
     fn read_frame(&mut self) -> Option<Vec<u8>> {
         let mut frame = vec![0; FRAME_BYTES];
-        let filled = fill(&mut self.output, &mut frame);
+        let filled = fill(self.child.stdout.as_mut()?, &mut frame);
         frame.truncate(filled);
         (filled > 0).then_some(frame)
     }
 
     fn end(&mut self) {
+        drop(self.child.stdout.take());
         let terminate = |pid| kill(Pid::from_raw(pid), Signal::SIGTERM);
         let _ = i32::try_from(self.child.id()).map(terminate);
         let _ = self.child.wait();

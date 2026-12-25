@@ -8,7 +8,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use crate::speaking::runtime::machine::input::ChunkPlayed;
 use crate::speaking::runtime::machine::turn::Turn;
 use crate::speaking::runtime::machine::{Input, Runtime};
-use crate::speaking::runtime::players::{PlaybackTarget, RunningPlayback};
+use crate::speaking::runtime::players::{PlaybackFailure, PlaybackTarget, RunningPlayback};
 use crate::speaking::speaking_started;
 use crate::speech::chunk_sequence::SequenceEvent;
 use crate::speech::floor::TurnId;
@@ -21,11 +21,11 @@ struct ChunkPlayback {
 }
 
 async fn report_played(
-    finished: impl Future<Output = Vec<()>>,
-    played: ChunkPlayed,
+    finished: impl Future<Output = Vec<PlaybackFailure>>,
+    mut played: ChunkPlayed,
     inputs: UnboundedSender<Input>,
 ) {
-    finished.await;
+    played.failure = finished.await.into_iter().flatten().next();
     drop(inputs.send(Input::ChunkPlayed(played)));
 }
 
@@ -51,7 +51,12 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
         self.emit_to_renderer(chunk.announcement);
         let playbacks = self.start_players(&chunk.targets, &chunk.speech.audio_path);
         self.record_playing(turn, &playbacks);
-        self.await_playbacks(ChunkPlayed { turn, index }, playbacks);
+        let played = ChunkPlayed {
+            turn,
+            index,
+            failure: None,
+        };
+        self.await_playbacks(played, playbacks);
     }
 
     fn start_players(&self, targets: &[PlaybackTarget], audio_path: &Path) -> Vec<RunningPlayback> {
@@ -85,6 +90,11 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
     }
 
     pub(crate) fn chunk_played(&mut self, played: &ChunkPlayed) {
+        self.state
+            .turns
+            .get_mut(&played.turn)
+            .into_iter()
+            .for_each(|record| record.override_failure(played.failure.clone()));
         self.sequence_event(played.turn, SequenceEvent::ChunkPlayed(played.index));
     }
 }
