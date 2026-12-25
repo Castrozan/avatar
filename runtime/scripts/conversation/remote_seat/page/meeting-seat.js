@@ -8,6 +8,7 @@ import {
 
 const CALL_MICROPHONE_OUTPUT = "BlackHole 2ch";
 const CALL_SPEAKER_INPUT = "BlackHole 16ch";
+const CALL_TAP_INPUT = "BlackHole Call Tap";
 const CALL_RATE = 16000;
 const SYSTEM_DEFAULT_DEVICES = ["default", "communications"];
 
@@ -27,17 +28,19 @@ export function requireCallDevices(devices) {
     CALL_MICROPHONE_OUTPUT,
   );
   const callSpeaker = findDevice(devices, "audioinput", CALL_SPEAKER_INPUT);
+  const callTap = findDevice(devices, "audioinput", CALL_TAP_INPUT);
   const missing = [
     [CALL_MICROPHONE_OUTPUT, callMicrophone],
     [CALL_SPEAKER_INPUT, callSpeaker],
+    [CALL_TAP_INPUT, callTap],
   ]
     .filter(([, device]) => !device)
     .map(([name]) => name);
   if (missing.length > 0)
     throw new Error(
-      `The meeting needs the virtual audio devices ${CALL_MICROPHONE_OUTPUT} and ${CALL_SPEAKER_INPUT}; missing: ${missing.join(", ")}`,
+      `The meeting needs the virtual audio devices ${CALL_MICROPHONE_OUTPUT}, ${CALL_SPEAKER_INPUT} and ${CALL_TAP_INPUT}; missing: ${missing.join(", ")}`,
     );
-  return { callMicrophone, callSpeaker };
+  return { callMicrophone, callSpeaker, callTap };
 }
 
 export function chooseSpeaker(devices) {
@@ -47,7 +50,7 @@ export function chooseSpeaker(devices) {
   return realDeviceId(outputs, current);
 }
 
-function openCallSpeaker(device) {
+function openCallInput(device) {
   return navigator.mediaDevices.getUserMedia({
     audio: {
       deviceId: { exact: device.deviceId },
@@ -113,18 +116,19 @@ export async function joinMeeting({
   openAudioGraph,
 }) {
   const devices = await navigator.mediaDevices.enumerateDevices();
-  const { callMicrophone, callSpeaker } = requireCallDevices(devices);
+  const { callMicrophone, callSpeaker, callTap } = requireCallDevices(devices);
   const speaker = chooseSpeaker(devices);
   if (!speaker)
     throw new Error(
       "The meeting found no speaker of the user's own to play the call on",
     );
   await playback.setSinkId(speaker);
-  const callAudio = await openCallSpeaker(callSpeaker);
+  const callAudio = await openCallInput(callSpeaker);
+  const tappedAudio = await openCallInput(callTap);
   const earpiece = await playCallToUser(callAudio, speaker);
   const capture = await openAudioGraph(CALL_RATE);
   const socket = await openMeetingSocket();
-  sendCallFrames(capture, callAudio, socket);
+  sendCallFrames(capture, tappedAudio, socket);
   const voiceForCall = playback.createMediaStreamDestination();
   voice.connect(voiceForCall);
   const { context: toCall, gains } = await openCallMicrophone(
@@ -139,7 +143,8 @@ export async function joinMeeting({
     setLevels: (levels) => applyLevels(gains, levels),
     outputsByDisplayCopy: { stage: toCall },
     leave() {
-      for (const track of callAudio.getTracks()) track.stop();
+      for (const audio of [callAudio, tappedAudio])
+        for (const track of audio.getTracks()) track.stop();
       earpiece.srcObject = null;
       socket.onclose = null;
       socket.close();

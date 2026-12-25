@@ -12,7 +12,10 @@ let
   callSpeaker = (pkgs.blackhole.override { channel = "16ch"; }).overrideAttrs (previous: {
     postPatch = (previous.postPatch or "") + ''
       substituteInPlace BlackHole/BlackHole.plist --replace-fail ${sharedPlugInFactory} ${callSpeakerPlugInFactory}
-      sed -i '1i #define kNumber_Of_Channels 16\n#define kPlugIn_BundleID "audio.existential.BlackHole16ch"' BlackHole/BlackHole.c
+      sed -i '1i #define kNumber_Of_Channels 16\n#define kPlugIn_BundleID "audio.existential.BlackHole16ch"\n#define kDevice2_Name "BlackHole Call Tap"\n#define kDevice2_IsHidden false\n#define kDevice2_HasOutput false' BlackHole/BlackHole.c
+      substituteInPlace BlackHole/BlackHole.c \
+        --replace-fail 'if (gMute_Master_Value ||' 'if ((gMute_Master_Value && inDeviceObjectID != kObjectID_Device2) ||' \
+        --replace-fail 'if(kEnableVolumeControl)' 'if(kEnableVolumeControl && inDeviceObjectID != kObjectID_Device2)'
     '';
   });
 in

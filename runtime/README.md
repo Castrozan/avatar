@@ -119,10 +119,11 @@ the call app the user selects once the camera `OBS Virtual Camera` and leaves th
 default. `avatar start` records the Mac's default input and output, then sets them to `BlackHole 2ch` and `BlackHole
 16ch` through `SwitchAudioSource` and opens both to full volume, because `BlackHole` scales the sound it carries by its
 own volume; `avatar stop` restores the recorded ones, and a second start keeps the first record. Until then the volume
-keys turn `BlackHole 16ch`, so turning them down quiets what the avatar hears of the call.
+keys turn `BlackHole 16ch`, which changes only what the user hears: the avatar hears the call through `BlackHole Call
+Tap`, an input of the same driver that ignores its volume and mute.
 The seat page pins the user's real microphone and speaker before that switch, and the wake page never follows the
 default onto a call device. The seat page, opened in headless Chrome on `127.0.0.1:8772` as `/?meeting`, carries the
-call audio from `BlackHole 16ch` to the listener as the `meeting` source and plays it to the user, and feeds the user's
+call audio from `BlackHole Call Tap` to the listener as the `meeting` source, plays `BlackHole 16ch` to the user, and feeds the user's
 microphone and the avatar's voice into `BlackHole 2ch`. The camera is a windowless Mac OBS instance named `Avatar` whose
 browser source shows `?stage&bare` from the local renderer. That page joins the control server as the stage, the one
 page that owns the camera, so the camera and composite modes open the Mac's webcam.
@@ -142,7 +143,7 @@ The controls window owns no camera. It asks the control server, which passes `li
 `disableCamera` to the stage inside OBS and returns its `cameraList` and `cameraResult`, so the cameras offered are the
 ones on the Mac showing the call picture.
 
-The seat page fails with the name of the missing device when `BlackHole 2ch` or `BlackHole 16ch` is not installed.
+The seat page fails with the name of the missing device when `BlackHole 2ch`, `BlackHole 16ch` or `BlackHole Call Tap` is not installed.
 
 ## Meeting mode
 
