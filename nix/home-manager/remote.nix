@@ -16,6 +16,7 @@ let
       executableName = "avatar";
       serviceConfig = {
         KeepAlive = false;
+        ProcessType = "Interactive";
         RunAtLoad = false;
         StandardOutPath = conversationLog;
         StandardErrorPath = conversationLog;
@@ -31,6 +32,7 @@ let
     restartWhenPackageChanges = true;
     serviceConfig = {
       KeepAlive = true;
+      ProcessType = "Interactive";
       RunAtLoad = true;
       StandardOutPath = wakeLog;
       StandardErrorPath = wakeLog;
