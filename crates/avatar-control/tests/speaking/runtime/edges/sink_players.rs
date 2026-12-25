@@ -82,18 +82,23 @@ async fn every_target_runs_its_own_program_with_its_own_arguments() -> TestResul
     Ok(())
 }
 
+fn crashing_avatar(directory: &Path) -> Result<PlayerPrograms, std::io::Error> {
+    let crashing = directory.join("crashing-avatar");
+    avatar_fake_program::install(&crashing, "echo 'no reactor' >&2; exit 101")?;
+    let avatar = crashing.to_string_lossy().into_owned();
+    Ok(PlayerPrograms {
+        avatar,
+        ..programs(directory)?
+    })
+}
+
 #[tokio::test]
 async fn a_seat_player_that_fails_says_why() -> TestResult {
     let directory = tempfile::tempdir()?;
-    let mut programs = programs(directory.path())?;
-    let crashing = directory.path().join("crashing-avatar");
-    avatar_fake_program::install(&crashing, "echo 'no reactor' >&2; exit 101")?;
-    programs.avatar = crashing.to_string_lossy().into_owned();
-    let players = SinkPlayers::new(&programs, RUNTIME_DIRECTORY);
+    let players = SinkPlayers::new(&crashing_avatar(directory.path())?, RUNTIME_DIRECTORY);
     let playback = players.start(PlaybackTarget::Seat, Path::new(CLIP));
-    assert_eq!(
-        playback.finished.await.as_deref(),
-        Some("the seat player exited with 101: no reactor")
-    );
+    let reason = playback.finished.await;
+    let expected = "the seat player exited with 101: no reactor";
+    assert_eq!(reason.as_deref(), Some(expected));
     Ok(())
 }
