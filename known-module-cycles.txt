@@ -1,0 +1,35 @@
+# Existing architectural debt suppressed by `deslop-please --allow`.
+# Fixing an entry here never fails CI; new issues not listed here fail.
+module-cycle avatar_adapters::archive::listing,avatar_adapters::archive::reading
+module-cycle avatar_assets::embedded,avatar_assets::platform,avatar_assets::prepare,avatar_assets::resolve
+module-cycle avatar_audio_graph::effects::loopback,avatar_audio_graph::effects::plan
+module-cycle avatar_cli::daemons,avatar_cli::doctor,avatar_cli::holder,avatar_cli::mac,avatar_cli::start,avatar_cli::support,avatar_cli::talk,avatar_cli::tools,avatar_cli::wake
+module-cycle avatar_cli::daemons::live::session::launch,avatar_cli::daemons::live::session::tasks
+module-cycle avatar_cli::daemons::live::voice::actor,avatar_cli::daemons::live::voice::commands
+module-cycle avatar_cli::mac::hosting,avatar_cli::mac::serving
+module-cycle avatar_control::server::command,avatar_control::server::speech
+module-cycle avatar_control::session::agent_commands,avatar_control::session::connection,avatar_control::session::hub
+module-cycle avatar_control::speaking::runtime::machine::floor_effects,avatar_control::speaking::runtime::machine::steps
+module-cycle avatar_control::speaking::runtime::machine::steps::playback,avatar_control::speaking::runtime::machine::steps::sequence,avatar_control::speaking::runtime::machine::steps::synthesis
+module-cycle avatar_conversation::talk::cli,avatar_conversation::talk::effects,avatar_conversation::talk::hearing,avatar_conversation::talk::speech,avatar_conversation::talk::state,avatar_conversation::talk::surfaces
+module-cycle avatar_conversation::talk::effects::close,avatar_conversation::talk::effects::leave
+module-cycle avatar_conversation::talk::failure,avatar_conversation::talk::ports
+module-cycle avatar_holder::floor_holder::holder,avatar_holder::floor_holder::steps
+module-cycle avatar_listening::listener,avatar_listening::user_units
+module-cycle avatar_listening::listener::daemon::recording,avatar_listening::listener::daemon::segments
+module-cycle avatar_live::agent,avatar_live::model
+module-cycle avatar_live::agent::brief,avatar_live::agent::report
+module-cycle avatar_live::agent::route::dispatch,avatar_live::agent::route::polling
+module-cycle avatar_mac::edge::server::bridge,avatar_mac::edge::server::state
+module-cycle avatar_mac::talk,avatar_mac::turns
+module-cycle avatar_routing::hearing::wake_listener,avatar_routing::hearing::wake_phrase
+module-cycle avatar_seat::bridge::carrying,avatar_seat::bridge::server
+module-cycle avatar_seat::bridge::server::http,avatar_seat::bridge::server::router
+module-cycle avatar_seat::holder::hold,avatar_seat::holder::meeting_seat
+module-cycle avatar_seat::local::browser,avatar_seat::local::seat,avatar_seat::local::waiting
+module-cycle avatar_seat::meetings::camera::configuration,avatar_seat::meetings::camera::obs,avatar_seat::meetings::camera::report
+module-cycle avatar_seat::talk::actions,avatar_seat::talk::carry,avatar_seat::talk::closing,avatar_seat::talk::forward
+module-cycle avatar_transcript::difflib::comparison,avatar_transcript::difflib::extension
+module-cycle avatar_wake::addressing::conversation,avatar_wake::addressing::decide,avatar_wake::addressing::voice,avatar_wake::addressing::wake
+module-cycle avatar_wake::listener::bridge,avatar_wake::listener::following,avatar_wake::listener::hearing,avatar_wake::listener::machine,avatar_wake::listener::records,avatar_wake::listener::steps
+module-cycle avatar_wake::mac::conversation,avatar_wake::mac::routing
