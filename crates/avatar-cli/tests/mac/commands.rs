@@ -62,3 +62,10 @@ fn installing_no_drivers_changes_nothing() -> TestResult {
     assert!(output.stdout.is_empty());
     Ok(())
 }
+
+#[test]
+fn playing_a_missing_recording_fails_without_crashing() -> TestResult {
+    let output = avatar(&["mac", "play", "/nonexistent/recording.wav"]).output()?;
+    assert_eq!(output.status.code(), Some(1), "{}", text(&output.stderr));
+    Ok(())
+}
