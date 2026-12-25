@@ -32,18 +32,27 @@ let
     LIBOPUS_NO_PKG = "1";
   };
   cargoArtifacts = craneLib.buildDepsOnly commonArguments;
-  withArtifacts = commonArguments // {
-    inherit cargoArtifacts;
+  checkArguments = commonArguments // {
+    CARGO_PROFILE = "dev";
+  };
+  checkWithArtifacts = checkArguments // {
+    cargoArtifacts = craneLib.buildDepsOnly checkArguments;
   };
 in
 {
-  package = craneLib.buildPackage (withArtifacts // { doCheck = false; });
+  package = craneLib.buildPackage (
+    commonArguments
+    // {
+      inherit cargoArtifacts;
+      doCheck = false;
+    }
+  );
   checks = {
     rust-format = craneLib.cargoFmt { inherit src; };
     rust-clippy = craneLib.cargoClippy (
-      withArtifacts // { cargoClippyExtraArgs = "--all-targets -- -D warnings"; }
+      checkWithArtifacts // { cargoClippyExtraArgs = "--all-targets -- -D warnings"; }
     );
-    rust-tests = craneLib.cargoNextest withArtifacts;
+    rust-tests = craneLib.cargoNextest checkWithArtifacts;
     rust-deny = craneLib.cargoDeny { inherit src; };
   };
 }
