@@ -15,6 +15,7 @@ pkgs.mkShell {
     pkgs.cargo-deny
     pkgs.cmake
     pkgs.ast-grep
+    (import ./packages/deslop-please.nix { inherit pkgs; })
     pkgs.biome
     pkgs.shellcheck
     pkgs.nixfmt
