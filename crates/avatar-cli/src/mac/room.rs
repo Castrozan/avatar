@@ -14,6 +14,7 @@ use crate::support::runtime::session_directory;
 pub(super) const LAUNCHCTL: &str = "/bin/launchctl";
 const AVATAR_PROGRAM: &str = "avatar";
 const AUDIO_SWITCHER: &str = "SwitchAudioSource";
+const VOLUME_SETTER: &str = "/usr/bin/osascript";
 const OBS_APPLICATION: &str = "/Applications/OBS.app";
 const CAMERA_START_SCRIPT: &str = ".local/share/avatar/start-virtual-camera.lua";
 
@@ -34,6 +35,7 @@ fn settings_of(config: SeatConfig) -> MacRoomSettings {
         avatar: PathBuf::from(AVATAR_PROGRAM),
         launchctl: PathBuf::from(LAUNCHCTL),
         audio_switcher: PathBuf::from(AUDIO_SWITCHER),
+        volume_setter: PathBuf::from(VOLUME_SETTER),
     }
 }
 

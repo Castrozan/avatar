@@ -44,6 +44,17 @@ fn the_call_takes_the_defaults_and_hands_back_the_ones_it_found() -> TestResult 
 }
 
 #[test]
+fn the_call_devices_are_opened_fully_once_they_are_the_defaults() -> TestResult {
+    let directory = tempfile::tempdir()?;
+    room(directory.path())?.route_defaults_to_the_call()?;
+    let opened = fs::read_to_string(directory.path().join("opened-device"))?;
+    let volume = fs::read_to_string(directory.path().join("volume"))?;
+    assert_eq!(opened, "BlackHole16ch_UID");
+    assert_eq!(volume, "set volume output volume 100 input volume 100");
+    Ok(())
+}
+
+#[test]
 fn a_second_start_keeps_the_defaults_found_before_the_first() -> TestResult {
     let directory = tempfile::tempdir()?;
     let mut room = room(directory.path())?;

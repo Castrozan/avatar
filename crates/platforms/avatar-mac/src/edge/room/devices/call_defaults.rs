@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
+use super::call_volume::open_default_devices_fully;
 use super::direction::{DIRECTIONS, Direction};
 use crate::edge::failure::os_failure;
 use crate::edge::stage::run_capturing;
@@ -16,6 +17,7 @@ const SWITCH_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone)]
 pub struct SystemCallDefaults {
     pub switcher: PathBuf,
+    pub volume_setter: PathBuf,
     pub record: PathBuf,
 }
 
@@ -111,7 +113,8 @@ fn restore_from(switcher: &Path, record: &Path) -> Result<(), Failure> {
 impl SystemCallDefaults {
     pub fn route_to_the_call(&self) -> Result<(), Failure> {
         remember_once(&self.switcher, &self.record)?;
-        select_the_call(&self.switcher)
+        select_the_call(&self.switcher)?;
+        open_default_devices_fully(&self.volume_setter)
     }
 
     pub fn restore(&self) -> Result<(), Failure> {

@@ -56,6 +56,7 @@ pub struct MacRoomSettings {
     pub avatar: PathBuf,
     pub launchctl: PathBuf,
     pub audio_switcher: PathBuf,
+    pub volume_setter: PathBuf,
 }
 
 fn launchctl_of(settings: &MacRoomSettings) -> ProcessLaunchctl {

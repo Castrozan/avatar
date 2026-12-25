@@ -40,15 +40,15 @@ fn camera_config(home: &str) -> CameraConfig {
 }
 
 fn settings_of(directory: &Path) -> MacRoomSettings {
-    let home = directory.display().to_string();
     MacRoomSettings {
-        config: seat_config(&home),
+        config: seat_config(&directory.display().to_string()),
         session_directory: directory.join("session"),
         user_identifier: 501,
-        camera: camera_config(&home),
+        camera: camera_config(&directory.display().to_string()),
         avatar: "avatar".into(),
         launchctl: directory.join("launchctl"),
         audio_switcher: directory.join("SwitchAudioSource"),
+        volume_setter: directory.join("osascript"),
     }
 }
 

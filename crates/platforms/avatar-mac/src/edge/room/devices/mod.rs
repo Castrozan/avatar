@@ -1,4 +1,5 @@
 mod call_defaults;
+mod call_volume;
 mod camera;
 mod direction;
 
@@ -17,6 +18,7 @@ pub(super) fn call_defaults_of(settings: &MacRoomSettings) -> SystemCallDefaults
     let session: &Path = &settings.session_directory;
     SystemCallDefaults {
         switcher: settings.audio_switcher.clone(),
+        volume_setter: settings.volume_setter.clone(),
         record: session.join(call_defaults::CALL_DEFAULTS_RECORD),
     }
 }
