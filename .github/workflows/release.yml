@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ${{ matrix.runner == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.runner }}
+    timeout-minutes: 60
     container: ${{ matrix.container }}
     strategy:
       fail-fast: true
@@ -80,6 +81,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
