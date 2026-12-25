@@ -6,7 +6,7 @@ use clap::Args;
 use tokio::runtime::Builder;
 
 use super::hosts::claim_floor::claim_floor_for_speaking;
-use crate::support::configuration::{Configuration, Role};
+use crate::support::configuration::Configuration;
 
 #[cfg(test)]
 mod tests;
@@ -36,7 +36,6 @@ pub(crate) fn run(
     let endpoints = configuration.command_endpoints();
     claim_then_dispatch(
         options,
-        configuration.machine.role,
         || claim_floor_for_speaking(configuration),
         |arguments| dispatch(arguments, &endpoints),
     )
@@ -44,11 +43,10 @@ pub(crate) fn run(
 
 fn claim_then_dispatch(
     options: &DispatchOptions,
-    role: Role,
     claim_floor: impl FnOnce() -> io::Result<bool>,
     dispatch: impl FnOnce(&[String]) -> io::Result<ExitCode>,
 ) -> io::Result<ExitCode> {
-    if role == Role::Host && options.speaks() && !claim_floor()? {
+    if options.speaks() && !claim_floor()? {
         return Ok(ExitCode::FAILURE);
     }
     dispatch(&options.arguments)
