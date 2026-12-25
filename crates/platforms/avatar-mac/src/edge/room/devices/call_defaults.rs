@@ -27,12 +27,19 @@ fn missing_is_none<Found>(outcome: io::Result<Found>) -> Result<Option<Found>, F
     }
 }
 
+fn device_to_return_to(switcher: &Path, direction: Direction) -> Result<String, Failure> {
+    let device = current(switcher, direction)?;
+    if device == direction.call_device() {
+        return Ok(direction.built_in_device().to_owned());
+    }
+    Ok(device)
+}
+
 fn defaults_before_the_call(switcher: &Path) -> Result<Map<String, Value>, Failure> {
     let mut before = Map::new();
     for direction in DIRECTIONS {
-        let device = current(switcher, direction)?;
-        let real = device != direction.call_device();
-        real.then(|| before.insert(direction.name().to_owned(), json!(device)));
+        let device = device_to_return_to(switcher, direction)?;
+        before.insert(direction.name().to_owned(), json!(device));
     }
     Ok(before)
 }

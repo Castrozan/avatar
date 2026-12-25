@@ -55,15 +55,15 @@ fn a_second_start_keeps_the_defaults_found_before_the_first() -> TestResult {
 }
 
 #[test]
-fn a_call_device_already_default_is_not_remembered() -> TestResult {
+fn a_call_device_already_default_gives_way_to_the_built_in_one() -> TestResult {
     let directory = tempfile::tempdir()?;
     fs::write(directory.path().join("default-output"), "BlackHole16ch_UID")?;
     let mut room = room(directory.path())?;
     room.route_defaults_to_the_call()?;
-    let record = fs::read_to_string(record_of(directory.path()))?;
+    room.restore_defaults()?;
     assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&record)?,
-        serde_json::json!({"input": "headset-input"})
+        default_of(directory.path(), "output"),
+        "BuiltInSpeakerDevice"
     );
     Ok(())
 }
