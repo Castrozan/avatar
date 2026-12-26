@@ -2,7 +2,7 @@ mod meeting;
 mod transcript;
 mod voices;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::arguments::ListenCommand;
 use super::failure::ListenFailure;
@@ -37,13 +37,23 @@ fn stop(ports: &mut ListenPorts) -> Result<(), ListenFailure> {
     Ok(())
 }
 
-fn status(directory: &SessionDirectory, ports: &mut ListenPorts) -> Result<(), ListenFailure> {
-    let report = json!({
+fn status_report(
+    directory: &SessionDirectory,
+    ports: &mut ListenPorts,
+) -> Result<Value, ListenFailure> {
+    Ok(json!({
         "listening": listening(&mut ports.units),
         "purpose": directory.configured_purpose()?,
         "sources": directory.configured_sources()?,
         "last_sequence": last_sequence(&directory.path().join(TRANSCRIPT_FILE))?,
-    });
+    }))
+}
+
+fn status(directory: &SessionDirectory, ports: &mut ListenPorts) -> Result<(), ListenFailure> {
+    let mut report = status_report(directory, ports)?;
+    if directory.listens_locally()? {
+        report["local_only"] = json!(true);
+    }
     ports.output.line(&python_json(&report));
     Ok(())
 }

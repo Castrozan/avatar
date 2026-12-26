@@ -43,16 +43,21 @@ pub(super) fn end_conversation(room: &mut impl MacTalkRoom) -> Result<(), Failur
     room.erase_session_records()
 }
 
-fn listen_for(room: &mut impl MacTalkRoom, request: &TalkRequest) -> Result<(), Failure> {
-    set_up(room)?;
-    show_character(room, request.character.as_deref())?;
-    room.begin_listening(&ListeningPlan {
+fn conversation_plan(request: &TalkRequest) -> ListeningPlan {
+    ListeningPlan {
         purpose: ListenerPurpose::Conversation,
         sources: vec![("human".to_owned(), MICROPHONE.to_owned())],
         language: request.language.clone(),
         identify_speakers: false,
         barge_in: true,
-    })?;
+        local_only: false,
+    }
+}
+
+fn listen_for(room: &mut impl MacTalkRoom, request: &TalkRequest) -> Result<(), Failure> {
+    set_up(room)?;
+    show_character(room, request.character.as_deref())?;
+    room.begin_listening(&conversation_plan(request))?;
     wait_until_the_seat_attaches(room)
 }
 

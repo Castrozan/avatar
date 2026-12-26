@@ -1,24 +1,26 @@
 mod answer;
+mod exchange;
 mod request;
+mod selection;
 
 use crate::error::{Outcome, malformed, transport_failure};
-use crate::http::{HttpMethod, HttpRequest, HttpSender};
+use crate::http::HttpSender;
 use crate::segment::wav_bytes;
 use answer::{accepted, transcript_of};
+use exchange::HexCall;
 use request::{HexDiscovery, discovery_of};
+use selection::{CONTROL_PATH, ModelPreference, STATUS_COMMAND};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 pub use request::{HexModel, hex_discovery_file, installed_model, transcription_path};
-
-const HEX_HOST: &str = "127.0.0.1";
-const REQUEST_TIMEOUT: Duration = Duration::from_mins(1);
+pub use selection::{SelectedModel, model_and_language, selected_model_of};
 
 #[derive(Debug, Clone)]
 pub struct HexClient<S> {
     sender: S,
     discovery_file: PathBuf,
+    preference: ModelPreference,
 }
 
 impl<S: HttpSender> HexClient<S> {
@@ -26,22 +28,40 @@ impl<S: HttpSender> HexClient<S> {
         Self {
             sender,
             discovery_file,
+            preference: ModelPreference::Fastest,
+        }
+    }
+
+    pub const fn with_the_selected_model(sender: S, discovery_file: PathBuf) -> Self {
+        Self {
+            sender,
+            discovery_file,
+            preference: ModelPreference::SelectedInHex,
         }
     }
 
     pub async fn transcribe(&self, pcm: &[u8], language: Option<&str>) -> Outcome<String> {
         let discovery = read_discovery(&self.discovery_file).await?;
         let models: Vec<HexModel> = self.list_models(&discovery).await?;
-        let path = transcription_path(installed_model(&models)?, language);
+        let selected = self.selected_model(&discovery).await;
+        let (model, language) = model_and_language(&models, selected.as_ref(), language)?;
+        let path = transcription_path(model, language);
         let answer = self.post_segment(&discovery, &path, pcm).await?;
         transcript_of(&answer)
     }
 
     async fn list_models(&self, discovery: &HexDiscovery) -> Outcome<Vec<HexModel>> {
         let (_, body) = self
-            .exchange(discovery, HttpMethod::Get, "/models", None)
+            .exchange(discovery, HexCall::reading("/models"))
             .await?;
         serde_json::from_slice(&body).map_err(|error| malformed(&error))
+    }
+
+    async fn selected_model(&self, discovery: &HexDiscovery) -> Option<SelectedModel> {
+        let call = (self.preference == ModelPreference::SelectedInHex)
+            .then(|| HexCall::sending_json(CONTROL_PATH, STATUS_COMMAND.into()))?;
+        let (_, body) = self.exchange(discovery, call).await.ok()?;
+        selected_model_of(&body)
     }
 
     async fn post_segment(
@@ -50,9 +70,8 @@ impl<S: HttpSender> HexClient<S> {
         path: &str,
         pcm: &[u8],
     ) -> Outcome<Value> {
-        let (status, body) = self
-            .exchange(discovery, HttpMethod::Post, path, Some(wav_bytes(pcm)))
-            .await?;
+        let call = HexCall::sending_audio(path, wav_bytes(pcm));
+        let (status, body) = self.exchange(discovery, call).await?;
         let answer: Value = serde_json::from_slice(&body).map_err(|error| malformed(&error))?;
         accepted(status, answer)
     }
@@ -60,14 +79,9 @@ impl<S: HttpSender> HexClient<S> {
     async fn exchange(
         &self,
         discovery: &HexDiscovery,
-        method: HttpMethod,
-        path: &str,
-        body: Option<Vec<u8>>,
+        call: HexCall<'_>,
     ) -> Outcome<(u16, Vec<u8>)> {
-        let response = self
-            .sender
-            .send(hex_request(discovery, method, path, body))
-            .await?;
+        let response = self.sender.send(call.request_to(discovery)).await?;
         Ok((response.status, response.body))
     }
 }
@@ -78,27 +92,4 @@ async fn read_discovery(file: &Path) -> Outcome<HexDiscovery> {
         .map_err(|error| transport_failure(&error))?;
     let value: Value = serde_json::from_str(&text).map_err(|error| malformed(&error))?;
     discovery_of(&value)
-}
-
-fn hex_request(
-    discovery: &HexDiscovery,
-    method: HttpMethod,
-    path: &str,
-    body: Option<Vec<u8>>,
-) -> HttpRequest {
-    let url = format!("http://{HEX_HOST}:{}{path}", discovery.port);
-    HttpRequest {
-        method,
-        url,
-        headers: hex_headers(&discovery.token),
-        body,
-        timeout: REQUEST_TIMEOUT,
-    }
-}
-
-fn hex_headers(token: &str) -> Vec<(String, String)> {
-    vec![
-        ("Authorization".to_owned(), format!("Bearer {token}")),
-        ("Content-Type".to_owned(), "audio/wav".to_owned()),
-    ]
 }

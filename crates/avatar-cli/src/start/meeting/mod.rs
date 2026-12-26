@@ -40,6 +40,11 @@ struct MeetingStart {
     language: Option<String>,
     #[arg(
         long,
+        help = "Keep the call off ElevenLabs: Hex transcribes it on this machine"
+    )]
+    local_only: bool,
+    #[arg(
+        long,
         default_value_t = 4.0,
         help = "Seconds between readings of the call page"
     )]

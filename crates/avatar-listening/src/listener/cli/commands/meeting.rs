@@ -46,6 +46,9 @@ fn settings_of(arguments: &StartArguments) -> Fields {
         settings.insert("seat".into(), "remote".into());
     }
     settings.insert("language".into(), json!(arguments.language));
+    if arguments.local_only {
+        settings.insert("local_only".into(), json!(true));
+    }
     settings.insert("identify_speakers".into(), json!(true));
     settings
 }

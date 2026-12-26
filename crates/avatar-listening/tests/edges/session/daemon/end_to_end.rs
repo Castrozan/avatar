@@ -59,6 +59,8 @@ fn configuration() -> ListenerConfiguration {
         barge_in: false,
         language: None,
         identify_speakers: false,
+        purpose: None,
+        local_only: false,
     }
 }
 

@@ -86,6 +86,11 @@ impl SessionDirectory {
             .map(str::to_owned))
     }
 
+    pub fn listens_locally(&self) -> io::Result<bool> {
+        let configuration = self.read_configuration()?;
+        Ok(configuration.get("local_only") == Some(&Value::Bool(true)))
+    }
+
     pub fn configured_sources(&self) -> io::Result<Value> {
         let configuration = self.read_configuration()?;
         Ok(configuration

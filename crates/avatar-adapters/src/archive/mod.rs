@@ -1,9 +1,10 @@
 mod connection;
-mod lines_sql;
+mod final_lines;
 mod listing;
 mod location;
 mod meetings;
 mod reading;
+pub mod recordings;
 mod searching;
 mod sql;
 

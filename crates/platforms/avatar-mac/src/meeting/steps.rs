@@ -21,19 +21,25 @@ pub(super) fn refuse_while_a_conversation_is_open(
     }
 }
 
+fn call_sources() -> Vec<(String, String)> {
+    vec![
+        ("meeting".to_owned(), CALL_DEVICE.to_owned()),
+        ("human".to_owned(), MEETING_MICROPHONE.to_owned()),
+    ]
+}
+
 pub(super) fn begin_listening(
     room: &mut impl MeetingRoom,
     language: Option<&str>,
+    local_only: bool,
 ) -> Result<(), Failure> {
     room.begin_listening(&ListeningPlan {
         purpose: ListenerPurpose::Meeting,
-        sources: vec![
-            ("meeting".to_owned(), CALL_DEVICE.to_owned()),
-            ("human".to_owned(), MEETING_MICROPHONE.to_owned()),
-        ],
+        sources: call_sources(),
         language: language.map(str::to_owned),
         identify_speakers: true,
         barge_in: false,
+        local_only,
     })
 }
 
@@ -42,7 +48,7 @@ pub fn listen_to_the_call(
     language: Option<&str>,
 ) -> Result<(), Failure> {
     refuse_while_a_conversation_is_open(room)?;
-    begin_listening(room, language)?;
+    begin_listening(room, language, false)?;
     room.print_line(&format!(
         "{{\"listening\": true, \"sources\": {{\"meeting\": \"{CALL_DEVICE}\", \"human\": \"{MEETING_MICROPHONE}\"}}}}"
     ));
@@ -63,7 +69,7 @@ fn bring_up(room: &mut impl MeetingRoom) -> Result<(), Failure> {
     room.restore_defaults()?;
     set_up(room)?;
     show_window(room)?;
-    begin_listening(room, None)?;
+    begin_listening(room, None, false)?;
     wait_for_the_seat(room)?;
     room.start_camera()?;
     room.route_defaults_to_the_call()

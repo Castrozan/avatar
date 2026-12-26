@@ -9,6 +9,7 @@ pub struct Settings {
     pub poll_seconds: f64,
     pub title: Option<String>,
     pub language: Option<String>,
+    pub local_only: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +44,11 @@ pub(super) struct Recorder {
     pub(super) heard_until: f64,
     pub(super) attached: bool,
     pub(super) captions_off: bool,
+}
+
+pub struct Recorded {
+    pub(super) recorder: Recorder,
+    pub ending: Result<Ending, String>,
 }
 
 impl Recorder {

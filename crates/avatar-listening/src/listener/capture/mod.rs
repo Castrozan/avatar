@@ -1,6 +1,7 @@
 mod commands;
 mod hearing;
 mod process;
+mod saving;
 mod source;
 mod speech;
 mod stop_flag;
@@ -8,6 +9,7 @@ mod stop_flag;
 pub use commands::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device};
 pub use hearing::{BargeInHearing, NoBargeIn};
 pub use process::ProcessCapture;
+pub use saving::{AudioShelf, SavingCapture, SavingStream};
 pub use source::{
     CAPTURE_RETRY_SECONDS, CaptureLauncher, CaptureStream, FrameSink, capture_source,
 };

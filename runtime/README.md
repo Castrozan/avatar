@@ -147,7 +147,7 @@ The seat page fails with the name of the missing device when `BlackHole 2ch`, `B
 
 ## Meeting mode
 
-`avatar meeting start [--title TEXT] [--language CODE] [--poll SECONDS]` makes the avatar a silent recorder of a call:
+`avatar meeting start [--title TEXT] [--language CODE] [--local-only] [--poll SECONDS]` makes the avatar a silent recorder of a call:
 it never speaks, runs in the foreground until the call ends, and refuses while a conversation is open. It runs together
 with `avatar start` and with `avatar listen start`: a meeting listener that already runs is adopted and left running at
 the end, and otherwise the command starts the listener itself and stops it at the end. The people in the call must be
@@ -175,6 +175,16 @@ printed before that wait, so the call is heard from the first second either way.
 `~/Library/Application Support/Google/Chrome` on macOS.
 Without the page the meeting is still recorded, and says so in a `page_unavailable` event. Each meeting application has
 one adapter under `crates/avatar-cli/src/start/meeting/pages`, which is the only place that knows its page.
+
+Every meeting listener saves the raw sound of each source under `$XDG_STATE_HOME/avatar/recordings`, before the
+transcription queue, so speech dropped from a full queue is still kept. Files are private to the user. Those older than
+7 days are removed when a new one starts and whenever the wake listener hears speech. Once the meeting has ended and
+released its lock, the recorder has Hex transcribe that sound with the model selected in Hex, names the lines from the
+captions, and keeps them in the `final_lines` table. It then prints `final_transcript` with the number of lines, or
+`final_transcript_failed` with the reason. `avatar transcript --meeting ID|latest --final` prints them.
+
+`--local-only` keeps the call off ElevenLabs: Hex transcribes the live lines as well. It refuses to adopt a running
+listener that uses the cloud.
 
 `avatar meeting stop` ends the running meeting early and prints `{"meeting":"stopped"}`, or `{"meeting":"not_running"}`.
 `avatar meeting list [--limit N]` prints one JSON line per meeting, newest first, with `id`, `started_at`,
@@ -441,7 +451,8 @@ Audio routing uses PipeWire's [loopback](https://docs.pipewire.org/page_pulse_mo
 Transcription posts each utterance to ElevenLabs [Scribe](https://elevenlabs.io/docs/capabilities/speech-to-text),
 about one second each, through the key `media-speech` uses, which needs the Speech to Text permission. On room audio it
 beat Hex's Parakeet and Whisper and invented nothing in silence; Parakeet ignores a pinned language and Whisper invents
-"Obrigado." A failed request falls back to the running [Hex](https://github.com/anomalyco/hex) service's Parakeet v3.
+"Obrigado." A failed request falls back to the model selected in the running
+[Hex](https://github.com/anomalyco/hex) service.
 `RECOGNIZED_TERMS` in `crates/avatar-transcription/src/scribe/keyterms.rs`, the first word of each roster Servant's name, the one the wake listens
 for, and its nicknames are sent as
 [keyterms](https://elevenlabs.io/docs/eleven-api/guides/how-to/speech-to-text/batch/keyterm-prompting), which add 20%

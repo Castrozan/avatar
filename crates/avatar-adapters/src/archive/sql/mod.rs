@@ -1,3 +1,6 @@
+pub(super) mod lines;
+pub(super) mod rows;
+
 pub(super) const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS utterances(
     id INTEGER PRIMARY KEY,
@@ -29,6 +32,15 @@ CREATE TABLE IF NOT EXISTS captures(
     taken_at REAL NOT NULL,
     file TEXT NOT NULL,
     presenter TEXT);
+CREATE TABLE IF NOT EXISTS final_lines(
+    id INTEGER PRIMARY KEY,
+    meeting INTEGER NOT NULL REFERENCES meetings(id),
+    started_at REAL NOT NULL,
+    ended_at REAL NOT NULL,
+    source TEXT NOT NULL,
+    text TEXT NOT NULL,
+    speaker TEXT,
+    audience TEXT);
 ";
 
 pub(super) const INSERT_UTTERANCE: &str = "

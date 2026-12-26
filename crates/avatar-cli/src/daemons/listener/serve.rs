@@ -33,6 +33,14 @@ type Recorder = TranscriptRecorder<
 >;
 type Daemon = DaemonRequest<ProductionKit, Pending, StandardErrorNotes>;
 
+fn transcriber_of(
+    configuration: &ListenerConfiguration,
+    runtime: &Handle,
+    avatar: &Configuration,
+) -> io::Result<CloudFirstTranscriber<ReqwestSender>> {
+    CloudFirstTranscriber::from_environment(runtime.clone(), avatar, configuration.local_only)
+}
+
 fn recorder_of(
     directory: &Path,
     configuration: &ListenerConfiguration,
@@ -43,7 +51,7 @@ fn recorder_of(
         transcript_path: directory.join(TRANSCRIPT_FILE),
         embeddings_path: directory.join(EMBEDDINGS_FILE),
         language: configuration.language.clone(),
-        transcriber: CloudFirstTranscriber::from_environment(runtime.clone(), avatar)?,
+        transcriber: transcriber_of(configuration, runtime, avatar)?,
         identifier: identifier_for(configuration.identify_speakers, &avatar.asset_locations()),
         timing: SystemTiming,
         archive: OnDemandArchive::at_default_path(),

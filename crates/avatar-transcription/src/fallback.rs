@@ -15,12 +15,12 @@ pub async fn transcribe_with_local_fallback<S: HttpSender>(
         Ok(text) => Ok(text),
         Err(error) => {
             diagnostics.push(format!("Cloud transcription failed, using Hex: {error}"));
-            local_text(local, pcm, language, diagnostics).await
+            transcribe_locally(local, pcm, language, diagnostics).await
         }
     }
 }
 
-async fn local_text<S: HttpSender>(
+pub async fn transcribe_locally<S: HttpSender>(
     local: &HexClient<S>,
     pcm: &[u8],
     language: Option<&str>,

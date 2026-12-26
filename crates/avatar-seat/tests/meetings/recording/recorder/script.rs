@@ -12,6 +12,7 @@ pub(super) struct Script {
     pub(super) hears_for: usize,
     pub(super) application: Option<&'static str>,
     pub(super) connecting: Option<f64>,
+    pub(super) final_transcript: Result<Vec<HeardUtterance>, String>,
 }
 
 pub(super) type Written = (i64, Option<String>, Option<String>);
@@ -44,16 +45,22 @@ pub(super) fn utterance(id: i64, span: (f64, f64), source: &str, text: &str) -> 
     KeptUtterance { id, heard }
 }
 
+const SILENT_CALL: Script = Script {
+    started: 0.0,
+    observations: Vec::new(),
+    utterances: Vec::new(),
+    waits: 1000,
+    listening: Listening::Started,
+    hears_for: usize::MAX,
+    application: Some("google_meet"),
+    connecting: None,
+    final_transcript: Ok(Vec::new()),
+};
+
 pub(super) fn script(started: f64) -> Script {
     Script {
         started,
-        observations: Vec::new(),
-        utterances: Vec::new(),
-        waits: 1000,
-        listening: Listening::Started,
-        hears_for: usize::MAX,
-        application: Some("google_meet"),
-        connecting: None,
+        ..SILENT_CALL
     }
 }
 

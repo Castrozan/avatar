@@ -29,6 +29,8 @@ pub enum MeetingSeat {
 #[derive(Debug, Args)]
 pub struct StartArguments {
     #[arg(long)]
+    pub local_only: bool,
+    #[arg(long)]
     pub microphone: Option<String>,
     #[arg(long)]
     pub language: Option<String>,

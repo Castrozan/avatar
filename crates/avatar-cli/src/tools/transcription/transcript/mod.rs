@@ -1,23 +1,21 @@
 #[cfg(test)]
 mod limit_tests;
 mod moment;
+mod printing;
 mod record;
 #[cfg(test)]
 mod rendering_tests;
 #[cfg(test)]
 mod tests;
 
-use std::io::{self, ErrorKind, Write};
-use std::process::ExitCode;
+use std::io;
 
-use avatar_adapters::archive::{SqliteArchive, default_path};
-use avatar_transcript::archive::line::Line;
-use avatar_transcript::archive::ports::ArchiveReader;
 use avatar_transcript::archive::query::{MeetingChoice, Query};
 use clap::Args;
 use jiff::Timestamp;
 
 use self::moment::Moment;
+pub(crate) use self::printing::run;
 
 #[derive(Args)]
 pub(crate) struct TranscriptOptions {
@@ -33,6 +31,13 @@ pub(crate) struct TranscriptOptions {
     until: Option<Moment>,
     #[arg(long, value_parser = parse_meeting, help = "Only lines of a meeting: its id or latest")]
     meeting: Option<MeetingChoice>,
+    #[arg(
+        long = "final",
+        requires = "meeting",
+        conflicts_with_all = ["since", "until", "speaker", "source", "search", "limit"],
+        help = "The transcript Hex wrote from the saved sound after the meeting ended"
+    )]
+    final_transcript: bool,
     #[arg(long, help = "Only lines of this speaker, ignoring case")]
     speaker: Option<String>,
     #[arg(long, help = "Only lines from this source, such as room or meeting")]
@@ -84,25 +89,4 @@ impl TranscriptOptions {
 fn seconds(moment: Moment, now: Timestamp) -> io::Result<f64> {
     let timestamp = moment.resolve(now)?;
     Ok(timestamp.as_duration().as_secs_f64())
-}
-
-pub(crate) fn run(options: &TranscriptOptions) -> io::Result<ExitCode> {
-    let path = default_path();
-    if !path.exists() {
-        return Ok(ExitCode::SUCCESS);
-    }
-    let query = options.query(Timestamp::now())?;
-    let lines = SqliteArchive::open(&path)?.lines(&query)?;
-    match write_lines(&lines) {
-        Err(error) if error.kind() == ErrorKind::BrokenPipe => Ok(ExitCode::SUCCESS),
-        outcome => outcome.map(|()| ExitCode::SUCCESS),
-    }
-}
-
-fn write_lines(lines: &[Line]) -> io::Result<()> {
-    let mut output = io::stdout().lock();
-    for line in lines {
-        writeln!(output, "{}", record::render(line)?)?;
-    }
-    Ok(())
 }

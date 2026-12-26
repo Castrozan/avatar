@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 
+use avatar_adapters::archive::recordings::{recordings_directory, remove_expired};
 use avatar_adapters::archive::{SqliteArchive, default_path};
 use avatar_transcript::archive::error::ArchiveResult;
 use avatar_transcript::archive::ports::UtteranceKeeper;
@@ -22,6 +23,7 @@ impl OnDemandArchive {
 
 impl UtteranceKeeper for OnDemandArchive {
     fn keep(&self, utterance: &HeardUtterance) -> ArchiveResult<i64> {
+        drop(remove_expired(&recordings_directory(), utterance.ended_at));
         let mut slot = self.opened.borrow_mut();
         let archive = match slot.take() {
             Some(open) => open,

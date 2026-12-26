@@ -12,8 +12,10 @@ impl Outcome {
             .collect()
     }
 
-    pub(super) fn last_event(&self) -> Value {
-        self.announcer.events.last().cloned().unwrap_or_default()
+    pub(super) fn ended_event(&self) -> Value {
+        let mut events = self.announcer.events.iter().rev();
+        let ended = events.find(|event| event["meeting"] == "ended");
+        ended.cloned().unwrap_or_default()
     }
 
     pub(super) fn written(&self) -> Vec<Written> {

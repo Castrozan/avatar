@@ -4,32 +4,19 @@ use std::sync::Arc;
 
 use avatar_listening::barge_in::decision::BargeIn;
 use avatar_listening::barge_in::reply_link::control_socket::ReplyLink;
-use avatar_listening::listener::capture::{
-    NoBargeIn, ProcessCapture, capture_command, command_by_device,
-};
+use avatar_listening::listener::capture::{NoBargeIn, ProcessCapture, SavingCapture};
 use avatar_listening::listener::daemon::{ListenerConfiguration, ListenerKit};
 use avatar_listening::listener::onnx::SileroVoiceActivity;
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use super::hearing::{Hearing, ReplyHandle};
+use super::meeting_audio::MeetingAudio;
 use super::models::{TurnJudge, load_turn_judge, load_voice_activity, voice_activity_path};
 use crate::support::configuration::Configuration;
-use crate::support::mac_capture::mac_capture_command;
+use crate::support::mac_capture::capture_words;
 
 type CaptureWords = fn(&str) -> Vec<String>;
-
-fn machine_words(device: &str) -> Vec<String> {
-    if cfg!(target_os = "macos") {
-        mac_capture_command(device)
-    } else {
-        capture_command(device)
-    }
-}
-
-fn capture_words(device: &str) -> Vec<String> {
-    command_by_device(machine_words)(device)
-}
 
 struct BargeInSetup {
     link: Arc<ReplyLink>,
@@ -72,6 +59,7 @@ impl BargeInSetup {
 pub(super) struct ProductionKit {
     judge: TurnJudge,
     barge_in: Option<BargeInSetup>,
+    meeting_audio: Option<MeetingAudio>,
 }
 
 impl ProductionKit {
@@ -87,17 +75,19 @@ impl ProductionKit {
         Ok(Self {
             judge,
             barge_in: barge_in.transpose()?,
+            meeting_audio: MeetingAudio::of(configuration),
         })
     }
 }
 
 impl ListenerKit for ProductionKit {
-    type Launcher = ProcessCapture<CaptureWords>;
+    type Launcher = SavingCapture<ProcessCapture<CaptureWords>, MeetingAudio>;
     type Judge = TurnJudge;
     type Hearing = Hearing;
 
     fn launcher(&self) -> Self::Launcher {
-        ProcessCapture::new(capture_words as CaptureWords)
+        let capture = ProcessCapture::new(capture_words as CaptureWords);
+        SavingCapture::new(capture, self.meeting_audio.clone())
     }
 
     fn judge(&self) -> TurnJudge {

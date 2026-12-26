@@ -40,6 +40,10 @@ impl RoomSession for World {
         phase_of(self.config["phase"].as_str().unwrap_or_default())
     }
 
+    fn listens_locally(&mut self) -> bool {
+        self.config["local_only"] == true
+    }
+
     fn begin_listening(&mut self, plan: &ListeningPlan) -> Result<(), Failure> {
         let purpose = purpose_name(plan.purpose);
         self.log.push(json!([

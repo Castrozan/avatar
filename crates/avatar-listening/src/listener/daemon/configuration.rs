@@ -15,6 +15,10 @@ pub struct ListenerConfiguration {
     pub language: Option<String>,
     #[serde(default)]
     pub identify_speakers: bool,
+    #[serde(default)]
+    pub purpose: Option<String>,
+    #[serde(default)]
+    pub local_only: bool,
 }
 
 pub fn read_configuration(directory: &Path) -> io::Result<ListenerConfiguration> {

@@ -61,9 +61,8 @@ fn attribute(recorder: &Recorder, ports: &mut Ports, kept: &KeptUtterance) {
 }
 
 fn attribution_of(recorder: &Recorder, kept: &KeptUtterance) -> Option<Attribution> {
-    let human = kept.heard.source == HUMAN_SOURCE;
-    let speaker = speaker_of(recorder, &kept.heard).filter(|_| !human);
-    let audience = audience_of(recorder, &kept.heard).filter(|_| human);
+    let speaker = speaker_of(recorder, &kept.heard);
+    let audience = audience_of(recorder, &kept.heard);
     (speaker.is_some() || audience.is_some()).then_some(Attribution {
         utterance_id: kept.id,
         speaker,
@@ -71,11 +70,17 @@ fn attribution_of(recorder: &Recorder, kept: &KeptUtterance) -> Option<Attributi
     })
 }
 
-fn speaker_of(recorder: &Recorder, heard: &HeardUtterance) -> Option<String> {
-    recorder.matcher.speaker_of(&heard.text, heard.ended_at)
+pub(super) fn speaker_of(recorder: &Recorder, heard: &HeardUtterance) -> Option<String> {
+    let other = heard.source != HUMAN_SOURCE;
+    other
+        .then(|| recorder.matcher.speaker_of(&heard.text, heard.ended_at))
+        .flatten()
 }
 
-fn audience_of(recorder: &Recorder, heard: &HeardUtterance) -> Option<String> {
-    let listener = recorder.audience.listener_at(heard.ended_at);
-    listener.map(|listener| listener.name().to_owned())
+pub(super) fn audience_of(recorder: &Recorder, heard: &HeardUtterance) -> Option<String> {
+    let human = heard.source == HUMAN_SOURCE;
+    let listener = human.then(|| recorder.audience.listener_at(heard.ended_at));
+    listener
+        .flatten()
+        .map(|listener| listener.name().to_owned())
 }
