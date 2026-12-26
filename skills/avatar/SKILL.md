@@ -54,8 +54,9 @@ confidential into cloud speech unless the user asked for it.
 Every agent on every host runs the same commands; the avatar runs on chise and, for its own conversation, on each
 Mac. A conversation takes three verbs: 1) `avatar open`, which opens the microphone with no avatar window; 2)
 `avatar ask "TEXT" EMOTION` for each turn, which speaks, waits up to 100 seconds and prints what the user said after a `[voice]` tag,
-printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go
-now". The conversation is a channel: `avatar open` while one is already open joins it, every joined session hears
+printing nothing on silence; 3) `avatar close` when the user says goodbye or dismisses you, as in "you can go now".
+
+The conversation is a channel: `avatar open` while one is already open joins it, every joined session hears
 every line the user says, and `avatar close` leaves it, which also ends that session's own `follow`. The conversation ends, and the room goes back to the wake,
 when the last session leaves or the user says goodbye. Each heard line says whom it was addressed to, as
 `[voice] [to: NAME] TEXT`, with `everyone` or `unknown` in place of a name: answer lines addressed to you or to
@@ -72,10 +73,12 @@ The user wants no avatar window by default. Run `avatar show` only when seeing t
 window and waits a few seconds for it to render. Run `avatar hide` once it no longer helps. Closing the window ends
 only the picture; the conversation stays open until `avatar close`.
 
+### Who may speak
+
 A spoken request in the room is the user's go-ahead: carry it out without asking to confirm it, since a confirmation
 question makes the user switch the avatar off. Every joined session hears the user, but only one speaks at a time:
 the floor passes to the Servant the room named last and stays with its holder through unnamed lines. A `say` or `ask`
-from another session while a live Servant holds the floor is `withheld` with reason `floor` and is never spoken; when
+from another session while a live Servant holds the floor is `withheld` with reason `floor` and is never spoken. When
 nobody holds it, the first session with a Servant name to speak takes it and any other session speaking at once is
 `withheld` the same way. Joining never takes the floor. Never leave a conversation open after it ends.
 
@@ -92,7 +95,7 @@ holds the floor (reason `floor`): answer the next `[voice]` line addressed to yo
 
 ### Where the conversation sits
 
-`avatar open` on a Mac runs the conversation on that Mac alone and needs no other machine: its default microphone
+`avatar open` on a Mac runs the conversation on that Mac alone and needs no other machine. Its default microphone
 and output carry both voices, with the built-in microphone in place of Bluetooth earbuds, and the printed `seat` is
 `room`, meaning that Mac. `avatar open --seat remote` instead seats chise's avatar at this Mac, and `avatar open --seat
 room` opens the conversation in chise's room, where the user hears you only beside chise. Every conversation opened on
@@ -182,9 +185,13 @@ runs is adopted and left running; otherwise the command starts one and stops it 
 in the call must be told their speech goes to cloud transcription: the first stdout line, `started`, carries that notice
 and the meeting `id`.
 
+### Reading a recorded meeting
+
 Read the meeting with `avatar transcript --meeting latest`, or `--meeting ID`; add `--since 10m` for what was just said
 and `--search WORD` or `--speaker NAME` to narrow it. A read bounded by `--meeting`, `--since` or `--until` prints every
-matching line; any other prints the latest 200, and `--limit N` overrides both. Lines carry `speaker` and `speaker_source`, `voice`, `captions`,
+matching line; any other prints the latest 200, and `--limit N` overrides both.
+
+Lines carry `speaker` and `speaker_source`, `voice`, `captions`,
 `captions_by_voice` or `voice_label`. The user's own lines carry `audience`: `avatar` is the user dictating to you while
 muted, `call` was said to the room. `avatar meeting list` lists the meetings, each with its `captures`: `taken_at`, `file` and
 `presenter` of every saved picture of a shared screen, kept under `$XDG_STATE_HOME/avatar/captures/<meeting id>/`.
