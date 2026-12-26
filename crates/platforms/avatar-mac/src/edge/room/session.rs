@@ -22,12 +22,13 @@ fn sources_of(plan: &ListeningPlan) -> Map<String, Value> {
 fn settings_of(plan: &ListeningPlan) -> Map<String, Value> {
     let mut settings = Map::new();
     settings.insert("language".to_owned(), json!(plan.language));
-    if plan.identify_speakers {
-        settings.insert("identify_speakers".to_owned(), json!(true));
-    }
-    if plan.barge_in {
-        settings.insert("barge_in".to_owned(), json!(true));
-    }
+    let flags = [
+        ("identify_speakers", plan.identify_speakers),
+        ("local_only", plan.local_only),
+        ("barge_in", plan.barge_in),
+    ];
+    let enabled = flags.into_iter().filter(|(_, enabled)| *enabled);
+    settings.extend(enabled.map(|(name, value)| (name.to_owned(), json!(value))));
     settings
 }
 
@@ -39,6 +40,10 @@ impl<Talk> RoomSession for MacRoom<Talk> {
     fn phase(&mut self) -> ConversationPhase {
         let active = self.session.units.is_active(CONVERSATION_TARGET);
         observe(active, live_purpose_of(self))
+    }
+
+    fn listens_locally(&mut self) -> bool {
+        self.session.directory.listens_locally().unwrap_or(false)
     }
 
     fn begin_listening(&mut self, plan: &ListeningPlan) -> Result<(), Failure> {

@@ -20,12 +20,12 @@ fn pragma(connection: &Connection, name: &str) -> rusqlite::Result<String> {
 }
 
 #[test]
-fn opening_creates_a_wal_store_at_schema_version_one() -> Outcome {
+fn opening_creates_a_wal_store_at_the_current_schema_version() -> Outcome {
     let (directory, _archive) = open_temp()?;
     let path = directory.path().join("state").join("transcript.sqlite");
     let connection = Connection::open(&path)?;
     assert_eq!(pragma(&connection, "journal_mode")?, "Text(\"wal\")");
-    assert_eq!(pragma(&connection, "user_version")?, "Integer(1)");
+    assert_eq!(pragma(&connection, "user_version")?, "Integer(2)");
     Ok(())
 }
 

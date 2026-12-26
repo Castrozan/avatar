@@ -1,34 +1,57 @@
+mod final_transcript;
 mod page;
 mod state;
 mod utterances;
 
 use super::ports::{Listening, Ports};
+pub use final_transcript::write_final_transcript;
 use page::{connect_page, watch_page};
 use serde_json::json;
 use state::Recorder;
-pub use state::{Ending, Settings};
+pub use state::{Ending, Recorded, Settings};
 use utterances::{attribute_pending, hear, move_heard_until, read};
 
-const NOTICE: &str = "ElevenLabs transcribes this call in the cloud: tell the people in it.";
+const CLOUD_NOTICE: &str = "ElevenLabs transcribes this call in the cloud and this machine saves its sound: tell the people in it.";
+const LOCAL_NOTICE: &str =
+    "This machine transcribes this call and saves its sound: tell the people in it.";
 
-pub fn record_meeting(ports: &mut Ports, settings: &Settings) -> Result<Ending, String> {
-    let listening = ports.room.begin(settings.language.as_deref())?;
-    let mut recorder = match open(ports, settings) {
-        Ok(recorder) => recorder,
-        Err(failure) => return release(ports, listening).and(Err(failure)),
-    };
+pub fn record_meeting(ports: &mut Ports, settings: &Settings) -> Result<Recorded, String> {
+    let (language, local_only) = (settings.language.as_deref(), settings.local_only);
+    let listening = ports.room.begin(language, local_only)?;
+    match open(ports, settings) {
+        Ok(recorder) => Ok(record_call(recorder, ports, settings, listening)),
+        Err(failure) => release(ports, listening).and(Err(failure)),
+    }
+}
+
+fn record_call(
+    mut recorder: Recorder,
+    ports: &mut Ports,
+    settings: &Settings,
+    listening: Listening,
+) -> Recorded {
     connect_page(&recorder, ports);
     let ending = follow(&mut recorder, ports, settings);
     let released = release(ports, listening);
     finish(&mut recorder, ports, ending);
-    released.map(|()| ending)
+    let ending = released.map(|()| ending);
+    Recorded { recorder, ending }
+}
+
+const fn notice_of(settings: &Settings) -> &'static str {
+    if settings.local_only {
+        LOCAL_NOTICE
+    } else {
+        CLOUD_NOTICE
+    }
 }
 
 fn open(ports: &mut Ports, settings: &Settings) -> Result<Recorder, String> {
     let now = ports.pace.now();
     let opened = ports.archive.open_meeting(now, settings.title.as_deref());
     let meeting = opened.map_err(|failure| failure.to_string())?;
-    let started = json!({"meeting": "started", "id": meeting, "notice": NOTICE});
+    let notice = notice_of(settings);
+    let started = json!({"meeting": "started", "id": meeting, "notice": notice});
     ports.announcer.announce(&started);
     Ok(Recorder::opened(meeting, now))
 }

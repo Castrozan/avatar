@@ -1,3 +1,6 @@
+mod final_lines;
+mod recordings;
+
 use avatar_transcript::archive::line::Line;
 use avatar_transcript::archive::ports::{ArchiveReader, MeetingRecorder, UtteranceKeeper};
 use avatar_transcript::archive::query::{MeetingChoice, Query};

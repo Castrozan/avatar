@@ -6,7 +6,7 @@ macro_rules! meeting_of_utterance {
     };
 }
 
-pub(super) const LINES: &str = concat!(
+pub(in crate::archive) const LINES: &str = concat!(
     "
 WITH
 chosen AS (

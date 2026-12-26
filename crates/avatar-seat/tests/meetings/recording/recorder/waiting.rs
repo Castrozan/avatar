@@ -45,7 +45,7 @@ fn a_line_heard_while_waiting_for_the_page_is_counted_in_the_meeting() {
         ..waiting_for_chrome()
     });
     let ended = json!({"meeting": "ended", "id": 7, "reason": "stopped", "lines": 1});
-    assert_eq!(outcome.last_event(), ended);
+    assert_eq!(outcome.ended_event(), ended);
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn a_stop_during_the_wait_ends_the_meeting_normally() {
         ..waiting_for_chrome()
     });
     assert_eq!(outcome.ending, Ok(Ending::Stopped));
-    assert_eq!(outcome.last_event()["reason"], json!("stopped"));
+    assert_eq!(outcome.ended_event()["reason"], json!("stopped"));
     assert_eq!(outcome.room.ended, 1);
 }
 

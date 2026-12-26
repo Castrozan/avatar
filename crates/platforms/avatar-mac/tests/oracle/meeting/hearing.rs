@@ -40,7 +40,7 @@ fn silent_start_steps() -> Value {
 #[test]
 fn hearing_the_call_starts_silently_in_the_exact_order() -> Result<(), Failure> {
     let mut world = world_in("closed");
-    begin_hearing_the_call(&mut world, Some("pt"))?;
+    begin_hearing_the_call(&mut world, Some("pt"), false)?;
     assert_eq!(Value::from(world.log.entries()), silent_start_steps());
     assert_eq!(world.stdout, "");
     Ok(())
@@ -49,7 +49,7 @@ fn hearing_the_call_starts_silently_in_the_exact_order() -> Result<(), Failure> 
 #[test]
 fn hearing_the_call_runs_no_stage_window_or_camera_step() -> Result<(), Failure> {
     let mut world = world_in("closed");
-    begin_hearing_the_call(&mut world, None)?;
+    begin_hearing_the_call(&mut world, None, false)?;
     let names = step_names(&world);
     assert!(
         names
@@ -63,7 +63,7 @@ fn hearing_the_call_runs_no_stage_window_or_camera_step() -> Result<(), Failure>
 fn a_failed_start_of_hearing_the_call_cleans_up() -> Result<(), Failure> {
     let mut world = World::new(&json!({"phase": "closed", "health": [{"attached": true}],
         "fail": {"route_defaults_to_the_call": "runtime"}}));
-    let result = begin_hearing_the_call(&mut world, None);
+    let result = begin_hearing_the_call(&mut world, None, false);
     assert_eq!(outcome(&result)[0], "fail");
     assert!(
         step_names(&world)
@@ -76,7 +76,7 @@ fn a_failed_start_of_hearing_the_call_cleans_up() -> Result<(), Failure> {
 #[test]
 fn hearing_the_call_refuses_while_a_conversation_is_open() {
     let mut world = world_in("open");
-    let result = begin_hearing_the_call(&mut world, None);
+    let result = begin_hearing_the_call(&mut world, None, false);
     assert_eq!(
         outcome(&result),
         json!(["fail", "runtime", CONVERSATION_OPEN])

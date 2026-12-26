@@ -1,6 +1,5 @@
 # Existing architectural debt suppressed by `deslop-please --allow`.
 # Fixing an entry here never fails CI; new issues not listed here fail.
-module-cycle avatar_adapters::archive::listing,avatar_adapters::archive::reading
 module-cycle avatar_assets::embedded,avatar_assets::platform,avatar_assets::prepare,avatar_assets::resolve
 module-cycle avatar_audio_graph::effects::loopback,avatar_audio_graph::effects::plan
 module-cycle avatar_cli::daemons,avatar_cli::doctor,avatar_cli::holder,avatar_cli::mac,avatar_cli::start,avatar_cli::support,avatar_cli::talk,avatar_cli::tools,avatar_cli::wake

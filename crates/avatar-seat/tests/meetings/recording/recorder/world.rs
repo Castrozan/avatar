@@ -1,9 +1,12 @@
 use super::super::fakes::{
-    MemoryAnnouncer, MemoryArchive, MemoryShelf, ScriptedPage, ScriptedRoom, SteppingPace, Trace,
+    MemoryAnnouncer, MemoryArchive, MemoryShelf, ScriptedFinal, ScriptedPage, ScriptedRoom,
+    SteppingPace, Trace,
 };
 use super::script::Script;
 use avatar_seat::meetings::recording::ports::Ports;
-use avatar_seat::meetings::recording::recorder::{Ending, Settings, record_meeting};
+use avatar_seat::meetings::recording::recorder::{
+    Ending, Settings, record_meeting, write_final_transcript,
+};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -23,6 +26,7 @@ struct World {
     pace: SteppingPace,
     shelf: MemoryShelf,
     announcer: MemoryAnnouncer,
+    final_transcriber: ScriptedFinal,
 }
 
 fn page_of(script: &mut Script, trace: &Trace) -> ScriptedPage {
@@ -42,6 +46,7 @@ fn world_of(mut script: Script, clock: &Rc<Cell<f64>>, trace: &Trace) -> World {
         pace: SteppingPace::new(clock, script.waits),
         shelf: MemoryShelf::default(),
         announcer: MemoryAnnouncer::tracing(trace),
+        final_transcriber: ScriptedFinal(script.final_transcript),
     }
 }
 
@@ -50,19 +55,27 @@ fn settings() -> Settings {
         poll_seconds: 1.0,
         title: Some("Planning".into()),
         language: None,
+        local_only: false,
     }
 }
 
-fn play(world: &mut World) -> Result<Ending, String> {
-    let mut ports = Ports {
+fn ports_of(world: &mut World) -> Ports<'_> {
+    Ports {
         page: &mut world.page,
         room: &mut world.room,
         archive: &world.archive,
         shelf: &mut world.shelf,
         announcer: &mut world.announcer,
         pace: &mut world.pace,
-    };
-    record_meeting(&mut ports, &settings())
+        final_transcriber: &mut world.final_transcriber,
+    }
+}
+
+fn play(world: &mut World) -> Result<Ending, String> {
+    let mut ports = ports_of(world);
+    let recorded = record_meeting(&mut ports, &settings())?;
+    write_final_transcript(&recorded, &mut ports);
+    recorded.ending
 }
 
 fn outcome_of(world: World, ending: Result<Ending, String>, finished_at: f64) -> Outcome {

@@ -1,68 +1,24 @@
-use std::collections::HashMap;
 use std::error::Error;
-use std::ffi::OsString;
-use std::fs;
 
-use avatar_assets::AssetLocations;
-use avatar_listening::listener::daemon::{TranscribeFailure, Transcriber};
-use avatar_transcription::{HexClient, ScribeClient};
-use tempfile::TempDir;
-use tokio::runtime::{Builder, Runtime};
+use avatar_listening::listener::daemon::TranscribeFailure;
 
-use super::CloudFirstTranscriber;
+use super::fixture::Fixture;
 use super::scripted_sender::{HEX_TEXT, SCRIBE_TEXT, ScriptedSender};
-use super::settings::scribe_client;
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-const SEGMENT: [u8; 4] = [0, 1, 2, 3];
 const SCRIBE_URL: &str = "https://api.elevenlabs.io/v1/speech-to-text";
 const HEX_MODELS_URL: &str = "http://127.0.0.1:7/models";
+const HEX_CONTROL_URL: &str = "http://127.0.0.1:7/control";
 const HEX_TRANSCRIPTION_URL: &str =
-    "http://127.0.0.1:7/transcriptions?model=parakeet_v3&language=en";
-const HEX_DISCOVERY: &str = r#"{"port":7,"token":"token"}"#;
+    "http://127.0.0.1:7/transcriptions?model=cohere_transcribe_2&language=en";
 
-struct Fixture {
-    runtime: Runtime,
-    directory: TempDir,
-}
-
-impl Fixture {
-    fn new() -> Result<Self, Box<dyn Error>> {
-        let directory = tempfile::tempdir()?;
-        fs::write(directory.path().join("roster.txt"), "Ozymandias | a king\n")?;
-        let runtime = Builder::new_multi_thread().enable_all().build()?;
-        Ok(Self { runtime, directory })
-    }
-
-    fn with_hex_running(self) -> Result<Self, Box<dyn Error>> {
-        fs::write(self.directory.path().join("local-api.json"), HEX_DISCOVERY)?;
-        Ok(self)
-    }
-
-    fn environment() -> HashMap<String, OsString> {
-        HashMap::from([("ELEVENLABS_API_KEY".to_owned(), "test-key".into())])
-    }
-
-    fn scribe(&self, sender: &ScriptedSender) -> ScribeClient<ScriptedSender> {
-        let roster = Some(self.directory.path().join("roster.txt"));
-        scribe_client(
-            sender.clone(),
-            &Self::environment(),
-            roster,
-            &AssetLocations::default(),
-        )
-    }
-
-    fn hear(&self, sender: &ScriptedSender) -> Result<String, TranscribeFailure> {
-        let cloud = self.scribe(sender);
-        let discovery = self.directory.path().join("local-api.json");
-        let local = HexClient::new(sender.clone(), discovery);
-        let mut transcriber =
-            CloudFirstTranscriber::new(self.runtime.handle().clone(), cloud, local);
-        transcriber.transcribe(&SEGMENT, Some("en"))
-    }
-}
+const CLOUD_THEN_HEX: [&str; 4] = [
+    SCRIBE_URL,
+    HEX_MODELS_URL,
+    HEX_CONTROL_URL,
+    HEX_TRANSCRIPTION_URL,
+];
 
 fn urls(sender: &ScriptedSender) -> Vec<String> {
     let requests = sender.requests();
@@ -83,8 +39,17 @@ fn hex_answers_only_after_scribe_fails() -> TestResult {
     let sender = ScriptedSender::answering_scribe_with(503);
     let heard = Fixture::new()?.with_hex_running()?.hear(&sender);
     assert_eq!(heard, Ok(HEX_TEXT.to_owned()));
-    let expected = [SCRIBE_URL, HEX_MODELS_URL, HEX_TRANSCRIPTION_URL];
-    assert_eq!(urls(&sender), expected);
+    assert_eq!(urls(&sender), CLOUD_THEN_HEX);
+    Ok(())
+}
+
+#[test]
+fn a_local_only_listener_sends_nothing_to_the_cloud() -> TestResult {
+    let sender = ScriptedSender::answering_scribe_with(200);
+    let heard = Fixture::new()?.with_hex_running()?.hear_with(&sender, None);
+    assert_eq!(heard, Ok(HEX_TEXT.to_owned()));
+    let asked = urls(&sender);
+    assert!(asked.iter().all(|url| url.starts_with("http://127.0.0.1")));
     Ok(())
 }
 

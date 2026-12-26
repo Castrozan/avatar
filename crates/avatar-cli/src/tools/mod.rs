@@ -14,7 +14,7 @@ mod dispatch;
 pub(crate) mod hosts;
 pub(crate) mod interruption;
 pub(crate) mod stop;
-mod transcription;
+pub(crate) mod transcription;
 
 use assets::serve::{self, ServeOptions};
 use assets::setup::{self, SetupOptions};

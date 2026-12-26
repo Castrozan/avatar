@@ -11,6 +11,8 @@ const AVATAR_PROGRAM: &str = "avatar";
 const LISTEN_COMMAND: &str = "listen";
 const LISTEN_NAME: &str = "avatar listen";
 const MEETING_PURPOSE: &str = "meeting";
+const CLOUD_LISTENER_RUNNING: &str =
+    "a listener that uses ElevenLabs is already running; stop it before a local-only meeting";
 
 pub(super) struct ListenProgramRoom;
 
@@ -32,28 +34,41 @@ fn listen(arguments: &[&str]) -> Result<Output, String> {
     }
 }
 
-fn hears_a_meeting(status: &Output) -> bool {
+fn running_meeting_listener() -> Option<Value> {
+    let status = listen(&["status"]).ok()?;
     let report: Value = serde_json::from_slice(&status.stdout).unwrap_or_default();
-    report["listening"] == true && report["purpose"] == MEETING_PURPOSE
+    (report["listening"] == true && report["purpose"] == MEETING_PURPOSE).then_some(report)
 }
 
-fn start_listening(language: Option<&str>) -> Result<(), String> {
-    let language = language.map(|code| ["--language", code]);
-    let chosen = language.iter().flatten().copied();
-    let arguments: Vec<&str> = std::iter::once("start").chain(chosen).collect();
-    listen(&arguments).map(|_| ())
+fn adopted(listens_locally: bool, local_only: bool) -> Result<Listening, String> {
+    if local_only && !listens_locally {
+        return Err(CLOUD_LISTENER_RUNNING.to_owned());
+    }
+    Ok(Listening::Adopted)
 }
 
-fn hears_the_call_through_the_program() -> bool {
-    listen(&["status"]).is_ok_and(|status| hears_a_meeting(&status))
+fn start_listening(language: Option<&str>, local_only: bool) -> Result<Listening, String> {
+    let mut arguments = vec!["start"];
+    arguments.extend(language.iter().flat_map(|code| ["--language", code]));
+    arguments.extend(local_only.then_some("--local-only"));
+    listen(&arguments).map(|_| Listening::Started)
+}
+
+fn start_hearing(
+    room: &mut impl MeetingRoom,
+    language: Option<&str>,
+    local_only: bool,
+) -> Result<Listening, String> {
+    begin_hearing_the_call(room, language, local_only)
+        .map(|()| Listening::Started)
+        .map_err(|failure| failure.message)
 }
 
 impl CallRoom for ListenProgramRoom {
-    fn begin(&mut self, language: Option<&str>) -> Result<Listening, String> {
-        let adopted = hears_the_call_through_the_program().then_some(Listening::Adopted);
-        adopted.map_or_else(
-            || start_listening(language).map(|()| Listening::Started),
-            Ok,
+    fn begin(&mut self, language: Option<&str>, local_only: bool) -> Result<Listening, String> {
+        running_meeting_listener().map_or_else(
+            || start_listening(language, local_only),
+            |report| adopted(report["local_only"] == true, local_only),
         )
     }
 
@@ -62,7 +77,7 @@ impl CallRoom for ListenProgramRoom {
     }
 
     fn hears_the_call(&mut self) -> bool {
-        hears_the_call_through_the_program()
+        running_meeting_listener().is_some()
     }
 }
 
@@ -76,19 +91,13 @@ impl<Room: MeetingRoom> MacCallRoom<Room> {
     }
 }
 
-impl<Room: MeetingRoom> MacCallRoom<Room> {
-    fn start_hearing(&mut self, language: Option<&str>) -> Result<Listening, String> {
-        let begun = begin_hearing_the_call(&mut self.room, language);
-        begun
-            .map(|()| Listening::Started)
-            .map_err(|failure| failure.message)
-    }
-}
-
 impl<Room: MeetingRoom> CallRoom for MacCallRoom<Room> {
-    fn begin(&mut self, language: Option<&str>) -> Result<Listening, String> {
-        let adopted = hears_the_call(&mut self.room).then_some(Listening::Adopted);
-        adopted.map_or_else(|| self.start_hearing(language), Ok)
+    fn begin(&mut self, language: Option<&str>, local_only: bool) -> Result<Listening, String> {
+        let joined = hears_the_call(&mut self.room).then(|| self.room.listens_locally());
+        joined.map_or_else(
+            || start_hearing(&mut self.room, language, local_only),
+            |listens_locally| adopted(listens_locally, local_only),
+        )
     }
 
     fn end(&mut self) -> Result<(), String> {

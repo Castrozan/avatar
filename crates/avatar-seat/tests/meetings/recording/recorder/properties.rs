@@ -80,7 +80,7 @@ proptest! {
     #[test]
     fn the_ended_event_counts_every_utterance_seen(utterances in heard()) {
         let outcome = recorded(utterances.clone());
-        let lines = outcome.announcer.events.last().map(|event| event["lines"].clone());
-        prop_assert_eq!(lines, Some(seen_by(&outcome, &utterances).len().into()));
+        let lines = outcome.ended_event()["lines"].clone();
+        prop_assert_eq!(lines, seen_by(&outcome, &utterances).len());
     }
 }

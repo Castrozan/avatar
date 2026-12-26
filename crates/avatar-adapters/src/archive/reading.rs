@@ -1,18 +1,19 @@
 use avatar_transcript::archive::error::ArchiveResult;
-use avatar_transcript::archive::line::{Line, Meeting, SpeakerSource};
+use avatar_transcript::archive::line::{Line, Meeting};
 use avatar_transcript::archive::ports::{ArchiveReader, Capture};
 use avatar_transcript::archive::query::{MeetingChoice, Query};
 use rusqlite::types::ToSql;
-use rusqlite::{Result, Row, Statement};
+use rusqlite::{Result, Statement};
 
 const UNLIMITED_ROWS: i64 = -1;
 
 use super::searching::match_expression;
-use super::{SqliteArchive, failure, lines_sql};
+use super::sql::rows::{explicit_meeting, row_limit, to_line};
+use super::{SqliteArchive, failure, sql};
 
 impl SqliteArchive {
     fn read_lines(&self, query: &Query) -> Result<Vec<Line>> {
-        let mut statement = self.connection.prepare_cached(lines_sql::LINES)?;
+        let mut statement = self.connection.prepare_cached(sql::lines::LINES)?;
         bind_all(&mut statement, query)?;
         let mut lines = statement
             .raw_query()
@@ -26,6 +27,10 @@ impl SqliteArchive {
 impl ArchiveReader for SqliteArchive {
     fn lines(&self, query: &Query) -> ArchiveResult<Vec<Line>> {
         self.read_lines(query).map_err(failure)
+    }
+
+    fn final_lines(&self, meeting: MeetingChoice) -> ArchiveResult<Vec<Line>> {
+        self.read_final_lines(meeting).map_err(failure)
     }
 
     fn meetings(&self, limit: usize) -> ArchiveResult<Vec<Meeting>> {
@@ -64,39 +69,6 @@ fn bind(statement: &mut Statement, name: &str, value: impl ToSql) -> Result<()> 
     statement.raw_bind_parameter(index, value)
 }
 
-fn explicit_meeting(choice: Option<MeetingChoice>) -> Option<i64> {
-    match choice {
-        Some(MeetingChoice::Id(id)) => Some(id),
-        _ => None,
-    }
-}
-
 fn line_limit(limit: Option<usize>) -> i64 {
     limit.map_or(UNLIMITED_ROWS, row_limit)
-}
-
-pub(super) fn row_limit(limit: usize) -> i64 {
-    i64::try_from(limit).unwrap_or(i64::MAX)
-}
-
-fn to_line(row: &Row) -> Result<Line> {
-    Ok(Line {
-        id: row.get("id")?,
-        started_at: row.get("started_at")?,
-        ended_at: row.get("ended_at")?,
-        source: row.get("source")?,
-        text: row.get("text")?,
-        ..named_line(row)?
-    })
-}
-
-fn named_line(row: &Row) -> Result<Line> {
-    let source: Option<String> = row.get("speaker_source")?;
-    Ok(Line {
-        speaker: row.get("speaker")?,
-        speaker_source: source.and_then(|name| SpeakerSource::from_name(&name)),
-        audience: row.get("audience")?,
-        meeting: row.get("meeting")?,
-        ..Line::default()
-    })
 }

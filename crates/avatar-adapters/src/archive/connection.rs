@@ -8,7 +8,7 @@ use super::sql::SCHEMA;
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const BUSY_RETRY_PAUSE: Duration = Duration::from_millis(10);
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const SYNCHRONOUS_AT_CHECKPOINT_ONLY: &str = "NORMAL";
 
 pub(super) fn configure(connection: &Connection) -> Result<()> {

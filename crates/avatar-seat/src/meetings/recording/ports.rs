@@ -1,5 +1,6 @@
 use super::observation::PageObservation;
 use avatar_transcript::archive::ports::MeetingRecorder;
+use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::Value;
 use std::io;
 
@@ -18,7 +19,7 @@ pub enum Listening {
 }
 
 pub trait CallRoom {
-    fn begin(&mut self, language: Option<&str>) -> Result<Listening, String>;
+    fn begin(&mut self, language: Option<&str>, local_only: bool) -> Result<Listening, String>;
     fn end(&mut self) -> Result<(), String>;
     fn hears_the_call(&mut self) -> bool;
 }
@@ -29,6 +30,10 @@ pub trait CaptureShelf {
 
 pub trait Announcer {
     fn announce(&mut self, event: &Value);
+}
+
+pub trait FinalTranscriber {
+    fn transcribe(&mut self, since: f64, until: f64) -> Result<Vec<HeardUtterance>, String>;
 }
 
 pub trait Pace {
@@ -43,4 +48,5 @@ pub struct Ports<'ports> {
     pub shelf: &'ports mut dyn CaptureShelf,
     pub announcer: &'ports mut dyn Announcer,
     pub pace: &'ports mut dyn Pace,
+    pub final_transcriber: &'ports mut dyn FinalTranscriber,
 }

@@ -1,5 +1,6 @@
 use super::Trace;
 use avatar_transcript::archive::error::ArchiveResult;
+use avatar_transcript::archive::line::Line;
 use avatar_transcript::archive::ports::{Attribution, Capture, MeetingRecorder};
 use avatar_transcript::archive::utterance::KeptUtterance;
 use std::cell::{Cell, RefCell};
@@ -19,6 +20,7 @@ pub(in crate::recording) struct MemoryArchive {
     pub(in crate::recording) attributions: RefCell<Vec<(Attribution, f64)>>,
     pub(in crate::recording) heard_until: RefCell<Vec<f64>>,
     pub(in crate::recording) captures: RefCell<Vec<Capture>>,
+    pub(in crate::recording) final_lines: RefCell<Vec<Line>>,
     pub(in crate::recording) trace: Trace,
 }
 
@@ -35,6 +37,7 @@ impl MemoryArchive {
             attributions: RefCell::default(),
             heard_until: RefCell::default(),
             captures: RefCell::default(),
+            final_lines: RefCell::default(),
             trace: Rc::clone(trace),
         }
     }
@@ -48,6 +51,11 @@ impl MeetingRecorder for MemoryArchive {
             .borrow_mut()
             .push(OpenedMeeting { started_at, title });
         Ok(MEETING)
+    }
+
+    fn keep_final_lines(&self, _meeting_id: i64, lines: &[Line]) -> ArchiveResult<()> {
+        self.final_lines.borrow_mut().extend_from_slice(lines);
+        Ok(())
     }
 
     fn record_application(&self, _meeting_id: i64, application: &str) -> ArchiveResult<()> {

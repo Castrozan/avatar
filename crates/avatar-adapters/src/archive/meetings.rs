@@ -1,4 +1,5 @@
 use avatar_transcript::archive::error::ArchiveResult;
+use avatar_transcript::archive::line::Line;
 use avatar_transcript::archive::ports::{Attribution, Capture, MeetingRecorder};
 use avatar_transcript::archive::utterance::{HeardUtterance, KeptUtterance, Voice, VoiceKind};
 use rusqlite::{Result, Row, params};
@@ -20,6 +21,10 @@ impl MeetingRecorder for SqliteArchive {
             .execute(sql::OPEN_MEETING, params)
             .map(|_| self.connection.last_insert_rowid())
             .map_err(failure)
+    }
+
+    fn keep_final_lines(&self, meeting_id: i64, lines: &[Line]) -> ArchiveResult<()> {
+        self.replace_final_lines(meeting_id, lines).map_err(failure)
     }
 
     fn record_application(&self, meeting_id: i64, application: &str) -> ArchiveResult<()> {

@@ -1,4 +1,5 @@
 mod endings;
+mod final_transcript;
 mod outcome;
 mod properties;
 mod script;
@@ -24,9 +25,12 @@ fn the_meeting_id_is_in_the_started_and_ended_events() {
     let outcome = run(call_for(3));
     let ended = json!({"meeting": "ended", "id": 7, "reason": "call_ended", "lines": 3});
     assert_eq!(outcome.ending, Ok(Ending::CallEnded));
-    assert_eq!(outcome.event_names(), ["started", "page_attached", "ended"]);
+    assert_eq!(
+        outcome.event_names(),
+        ["started", "page_attached", "ended", "final_transcript"]
+    );
     assert_eq!(outcome.announcer.events[0]["id"], 7);
-    assert_eq!(outcome.last_event(), ended);
+    assert_eq!(outcome.ended_event(), ended);
 }
 
 #[test]

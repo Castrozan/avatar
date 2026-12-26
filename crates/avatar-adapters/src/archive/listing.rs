@@ -2,7 +2,7 @@ use avatar_transcript::archive::line::Meeting;
 use avatar_transcript::archive::ports::Capture;
 use rusqlite::{Result, Row};
 
-use super::reading::row_limit;
+use super::sql::rows::row_limit;
 use super::{SqliteArchive, sql};
 
 impl SqliteArchive {

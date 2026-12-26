@@ -32,6 +32,7 @@ impl ScriptedSender {
         match url {
             _ if url.starts_with("https://") => response(self.scribe_status, &scribe_answer()),
             _ if url.ends_with("/models") => response(200, &hex_models()),
+            _ if url.ends_with("/control") => response(200, &hex_status()),
             _ => response(200, &hex_answer()),
         }
     }
@@ -42,7 +43,14 @@ fn scribe_answer() -> Value {
 }
 
 fn hex_models() -> Value {
-    json!([{"id": "parakeet_v3", "installed": true}])
+    json!([
+        {"id": "parakeet_v3", "installed": true},
+        {"id": "cohere_transcribe_2", "installed": true},
+    ])
+}
+
+fn hex_status() -> Value {
+    json!({"status": "status", "model": {"id": "cohere_transcribe_2", "language": "auto"}})
 }
 
 fn hex_answer() -> Value {

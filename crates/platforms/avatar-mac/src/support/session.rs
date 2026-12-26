@@ -9,10 +9,12 @@ pub struct ListeningPlan {
     pub language: Option<String>,
     pub identify_speakers: bool,
     pub barge_in: bool,
+    pub local_only: bool,
 }
 
 pub trait RoomSession {
     fn phase(&mut self) -> ConversationPhase;
+    fn listens_locally(&mut self) -> bool;
     fn begin_listening(&mut self, plan: &ListeningPlan) -> Result<(), Failure>;
     fn stop_listening(&mut self) -> Result<(), Failure>;
     fn erase_session_records(&mut self) -> Result<(), Failure>;

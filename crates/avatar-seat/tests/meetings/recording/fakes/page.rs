@@ -67,7 +67,7 @@ impl ScriptedRoom {
 }
 
 impl CallRoom for ScriptedRoom {
-    fn begin(&mut self, _language: Option<&str>) -> Result<Listening, String> {
+    fn begin(&mut self, _language: Option<&str>, _local_only: bool) -> Result<Listening, String> {
         Ok(self.listening)
     }
 

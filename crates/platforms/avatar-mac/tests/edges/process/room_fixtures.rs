@@ -77,5 +77,6 @@ pub(super) fn meeting_plan() -> ListeningPlan {
         language: Some("pt".to_owned()),
         identify_speakers: true,
         barge_in: false,
+        local_only: false,
     }
 }

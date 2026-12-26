@@ -29,7 +29,7 @@ fn a_stop_request_ends_with_the_reason_stopped() {
         ..call_for(5)
     });
     assert_eq!(outcome.ending, Ok(Ending::Stopped));
-    assert_eq!(outcome.last_event()["reason"], json!("stopped"));
+    assert_eq!(outcome.ended_event()["reason"], json!("stopped"));
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn a_listening_stop_ends_with_the_reason_listening_stopped() {
         ..call_for(5)
     });
     assert_eq!(outcome.ending, Ok(Ending::ListeningStopped));
-    assert_eq!(outcome.last_event()["reason"], json!("listening_stopped"));
+    assert_eq!(outcome.ended_event()["reason"], json!("listening_stopped"));
 }
 
 #[test]
