@@ -27,8 +27,6 @@ jobs:
             runner: ubuntu-24.04-arm
             container: rust:1-bookworm
             features: blood
-          - target: x86_64-apple-darwin
-            runner: macos-15-intel
           - target: aarch64-apple-darwin
             runner: macos-latest
             features: blood
