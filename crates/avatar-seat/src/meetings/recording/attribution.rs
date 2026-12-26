@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use super::turns::split_by_speaker;
+
 pub const HUMAN_SOURCE: &str = "human";
 pub const SECONDS_AFTER_SPEECH: f64 = 10.0;
 const SECONDS_BEFORE_SPEECH: f64 = 30.0;
@@ -28,14 +30,20 @@ impl CaptionMatcher {
 
     #[must_use]
     pub fn speaker_of(&self, text: &str, speech_time: f64) -> Option<String> {
-        let window = self.window(speech_time);
-        let words = normalized_words(text);
-        let by_words = best_by_words(&window, &words);
-        by_words.or_else(|| latest_before(&window, speech_time))
+        let window = self.window(speech_time, speech_time);
+        best_by_words(&window, &normalized_words(text))
     }
 
-    fn window(&self, speech_time: f64) -> Vec<&Sighting> {
-        let range = (speech_time - SECONDS_BEFORE_SPEECH)..=(speech_time + SECONDS_AFTER_SPEECH);
+    #[must_use]
+    pub fn turns_in(&self, text: &str, started_at: f64, ended_at: f64) -> Vec<String> {
+        let window = self.window(started_at, ended_at);
+        let speakers = speakers_in(&window).into_iter();
+        let words = speakers.map(|speaker| caption_words(&window, speaker));
+        split_by_speaker(text, &words.collect::<Vec<_>>())
+    }
+
+    fn window(&self, started_at: f64, ended_at: f64) -> Vec<&Sighting> {
+        let range = (started_at - SECONDS_BEFORE_SPEECH)..=(ended_at + SECONDS_AFTER_SPEECH);
         let sightings = self.sightings.iter();
         sightings
             .filter(|sighting| range.contains(&sighting.time))
@@ -64,27 +72,21 @@ fn scores_by_speaker<'window>(
     window: &[&'window Sighting],
     words: &BTreeSet<String>,
 ) -> Vec<(&'window str, usize)> {
-    let names = window.iter().map(|sighting| sighting.speaker.as_str());
-    let speakers: BTreeSet<&str> = names.collect();
-    let scored = speakers.into_iter();
-    scored
-        .map(|speaker| (speaker, matched_words(window, speaker, words)))
+    let matched = |speaker| words.intersection(&caption_words(window, speaker)).count();
+    let speakers = speakers_in(window).into_iter();
+    speakers
+        .map(|speaker| (speaker, matched(speaker)))
         .collect()
 }
 
-fn matched_words(window: &[&Sighting], speaker: &str, words: &BTreeSet<String>) -> usize {
-    let caption_words: BTreeSet<String> = window
-        .iter()
-        .filter(|sighting| sighting.speaker == speaker)
-        .flat_map(|sighting| normalized_words(&sighting.text))
-        .collect();
-    words.intersection(&caption_words).count()
+fn speakers_in<'window>(window: &[&'window Sighting]) -> BTreeSet<&'window str> {
+    let names = window.iter().map(|sighting| sighting.speaker.as_str());
+    names.collect()
 }
 
-fn latest_before(window: &[&Sighting], speech_time: f64) -> Option<String> {
-    window
-        .iter()
-        .filter(|sighting| sighting.time <= speech_time)
-        .max_by(|left, right| left.time.total_cmp(&right.time))
-        .map(|sighting| sighting.speaker.clone())
+fn caption_words(window: &[&Sighting], speaker: &str) -> BTreeSet<String> {
+    let captions = window.iter().filter(|sighting| sighting.speaker == speaker);
+    captions
+        .flat_map(|sighting| normalized_words(&sighting.text))
+        .collect()
 }

@@ -1,5 +1,6 @@
 use avatar_seat::meetings::recording::observation::{Caption, PageObservation};
 use avatar_seat::meetings::recording::ports::Listening;
+use avatar_transcript::archive::line::Line;
 use avatar_transcript::archive::ports::Attribution;
 use avatar_transcript::archive::utterance::{HeardUtterance, KeptUtterance};
 
@@ -7,6 +8,7 @@ pub(super) struct Script {
     pub(super) started: f64,
     pub(super) observations: Vec<Option<PageObservation>>,
     pub(super) utterances: Vec<KeptUtterance>,
+    pub(super) named: Vec<Line>,
     pub(super) waits: usize,
     pub(super) listening: Listening,
     pub(super) hears_for: usize,
@@ -49,6 +51,7 @@ const SILENT_CALL: Script = Script {
     started: 0.0,
     observations: Vec::new(),
     utterances: Vec::new(),
+    named: Vec::new(),
     waits: 1000,
     listening: Listening::Started,
     hears_for: usize::MAX,

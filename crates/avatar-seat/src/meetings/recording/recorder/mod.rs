@@ -1,4 +1,5 @@
 mod final_transcript;
+mod naming;
 mod page;
 mod state;
 mod utterances;

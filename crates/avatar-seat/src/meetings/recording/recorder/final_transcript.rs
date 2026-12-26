@@ -1,9 +1,12 @@
-use avatar_transcript::archive::line::{Line, SpeakerSource};
+use avatar_transcript::archive::error::ArchiveResult;
+use avatar_transcript::archive::line::Line;
+use avatar_transcript::archive::ports::MeetingRecorder;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::{Value, json};
 
 use super::super::ports::Ports;
-use super::utterances::{audience_of, speaker_of};
+use super::naming::{name_of, turns_of};
+use super::utterances::audience_of;
 use super::{Recorded, Recorder};
 
 pub fn write_final_transcript(meeting: &Recorded, ports: &mut Ports) {
@@ -22,13 +25,21 @@ fn failed(meeting: i64, reason: &str) -> Value {
 fn final_lines(recorder: &Recorder, ports: &mut Ports) -> Result<usize, String> {
     let window = (recorder.started_at, recorder.heard_until);
     let heard = ports.final_transcriber.transcribe(window.0, window.1)?;
-    let lines: Vec<Line> = heard
-        .into_iter()
-        .map(|utterance| named(recorder, utterance))
-        .collect();
-    let kept = ports.archive.keep_final_lines(recorder.meeting, &lines);
-    kept.map(|()| lines.len())
-        .map_err(|failure| failure.to_string())
+    let kept = keep_named(recorder, ports.archive, heard);
+    kept.map_err(|failure| failure.to_string())
+}
+
+fn keep_named(
+    recorder: &Recorder,
+    archive: &dyn MeetingRecorder,
+    heard: Vec<HeardUtterance>,
+) -> ArchiveResult<usize> {
+    let live = archive.named_lines(recorder.meeting)?;
+    let heard = heard.into_iter();
+    let turns = heard.flat_map(|heard| turns_of(recorder, heard));
+    let lines: Vec<Line> = turns.map(|turn| named(recorder, &live, turn)).collect();
+    archive.keep_final_lines(recorder.meeting, &lines)?;
+    Ok(lines.len())
 }
 
 fn unnamed(heard: HeardUtterance) -> Line {
@@ -41,11 +52,11 @@ fn unnamed(heard: HeardUtterance) -> Line {
     }
 }
 
-fn named(recorder: &Recorder, heard: HeardUtterance) -> Line {
-    let speaker = speaker_of(recorder, &heard);
+fn named(recorder: &Recorder, live: &[Line], heard: HeardUtterance) -> Line {
+    let (speaker, speaker_source) = name_of(recorder, live, &heard).unzip();
     Line {
-        speaker_source: speaker.as_ref().map(|_| SpeakerSource::Captions),
         speaker,
+        speaker_source,
         audience: audience_of(recorder, &heard),
         meeting: Some(recorder.meeting),
         ..unnamed(heard)

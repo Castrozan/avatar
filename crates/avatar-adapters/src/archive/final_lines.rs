@@ -1,6 +1,6 @@
-use avatar_transcript::archive::line::Line;
+use avatar_transcript::archive::line::{Line, SpeakerSource};
 use avatar_transcript::archive::query::MeetingChoice;
-use rusqlite::{Result, Transaction, params};
+use rusqlite::{Params, Result, Transaction};
 
 use super::SqliteArchive;
 use super::sql::rows::{explicit_meeting, to_line};
@@ -8,27 +8,31 @@ use super::sql::rows::{explicit_meeting, to_line};
 const CLEAR: &str = "DELETE FROM final_lines WHERE meeting = ?1";
 const INSERT: &str = "
 INSERT INTO final_lines(
-    meeting, started_at, ended_at, source, text, speaker, audience)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)";
+    meeting, started_at, ended_at, source, text, speaker, speaker_source, audience)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)";
 const SELECT: &str = "
-SELECT id, started_at, ended_at, source, text, speaker, audience, meeting,
-    CASE WHEN speaker IS NOT NULL THEN 'captions' END AS speaker_source
+SELECT id, started_at, ended_at, source, text, speaker, speaker_source, audience, meeting
 FROM final_lines
 WHERE meeting = COALESCE(
     ?1, (SELECT id FROM meetings ORDER BY started_at DESC, id DESC LIMIT 1))
 ORDER BY started_at, id";
 
-fn insert(transaction: &Transaction, meeting_id: i64, line: &Line) -> Result<()> {
-    let values = params![
+fn row_of(meeting_id: i64, line: &Line) -> impl Params {
+    (
         meeting_id,
         line.started_at,
         line.ended_at,
-        line.source,
-        line.text,
-        line.speaker,
-        line.audience,
-    ];
-    transaction.execute(INSERT, values).map(drop)
+        &line.source,
+        &line.text,
+        &line.speaker,
+        line.speaker_source.map(SpeakerSource::name),
+        &line.audience,
+    )
+}
+
+fn insert(transaction: &Transaction, meeting_id: i64, line: &Line) -> Result<()> {
+    let written = transaction.execute(INSERT, row_of(meeting_id, line));
+    written.map(drop)
 }
 
 impl SqliteArchive {

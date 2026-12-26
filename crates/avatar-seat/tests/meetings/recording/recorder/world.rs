@@ -38,11 +38,19 @@ fn page_of(script: &mut Script, trace: &Trace) -> ScriptedPage {
     }
 }
 
+fn archive_of(script: &mut Script, clock: &Rc<Cell<f64>>, trace: &Trace) -> MemoryArchive {
+    let utterances = std::mem::take(&mut script.utterances);
+    MemoryArchive {
+        named: std::mem::take(&mut script.named),
+        ..MemoryArchive::new(clock, utterances, trace)
+    }
+}
+
 fn world_of(mut script: Script, clock: &Rc<Cell<f64>>, trace: &Trace) -> World {
     World {
         page: page_of(&mut script, trace),
         room: ScriptedRoom::new(script.listening, script.hears_for),
-        archive: MemoryArchive::new(clock, script.utterances, trace),
+        archive: archive_of(&mut script, clock, trace),
         pace: SteppingPace::new(clock, script.waits),
         shelf: MemoryShelf::default(),
         announcer: MemoryAnnouncer::tracing(trace),

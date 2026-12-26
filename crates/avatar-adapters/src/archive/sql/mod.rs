@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS final_lines(
     source TEXT NOT NULL,
     text TEXT NOT NULL,
     speaker TEXT,
+    speaker_source TEXT,
     audience TEXT);
 ";
 

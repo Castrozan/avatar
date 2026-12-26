@@ -25,7 +25,7 @@ fn opening_creates_a_wal_store_at_the_current_schema_version() -> Outcome {
     let path = directory.path().join("state").join("transcript.sqlite");
     let connection = Connection::open(&path)?;
     assert_eq!(pragma(&connection, "journal_mode")?, "Text(\"wal\")");
-    assert_eq!(pragma(&connection, "user_version")?, "Integer(2)");
+    assert_eq!(pragma(&connection, "user_version")?, "Integer(3)");
     Ok(())
 }
 

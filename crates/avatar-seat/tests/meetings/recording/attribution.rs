@@ -49,8 +49,8 @@ proptest! {
     }
 
     #[test]
-    fn without_a_word_match_the_latest_sighting_before_speech_wins(earlier in -30.0f64..-1.0, later in -1.0f64..0.0) {
-        let matcher = history(&[(100.0 + earlier, 0, "aaa".to_owned()), (100.0 + later, 1, "bbb".to_owned())]);
-        prop_assert_eq!(matcher.speaker_of("zzz", 100.0), Some("Grace".to_owned()));
+    fn without_a_word_match_nobody_is_named(offset in -30.0f64..10.0, speaker in 0usize..3) {
+        let matcher = history(&[(100.0 + offset, speaker, "aaa".to_owned())]);
+        prop_assert_eq!(matcher.speaker_of("zzz", 100.0), None);
     }
 }

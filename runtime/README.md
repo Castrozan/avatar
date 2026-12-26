@@ -161,7 +161,7 @@ transcription notice, `page_attached` or `page_unavailable`, `captions_off`, and
 (`call_ended`, `stopped` or `listening_stopped`) and the number of `lines` heard.
 
 Once the captions of a line have had 10 seconds to show who spoke, the recorder writes the caption name that matches it
-by its words, or else the latest name shown before it. Lines from the user's microphone get `audience`, read from the
+by its words. A line no caption matches takes the name captions gave its voice, or else keeps its voice label. Lines from the user's microphone get `audience`, read from the
 call's mute state: `avatar` for dictation while muted, `call` for speech to the room. Each time the shared screen settles
 on new content the picture is saved under `$XDG_STATE_HOME/avatar/captures/<meeting id>/` with its presenter.
 
