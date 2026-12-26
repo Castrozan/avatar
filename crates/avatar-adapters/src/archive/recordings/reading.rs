@@ -1,6 +1,7 @@
 use std::fs;
-use std::io;
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use super::name::{source_of, start_of};
 
@@ -18,7 +19,7 @@ pub struct Recording {
 fn seconds_of(bytes: u64) -> f64 {
     let bytes_per_second = u64::from(SAMPLES_PER_SECOND * BYTES_PER_SAMPLE);
     let milliseconds = bytes.saturating_mul(1000) / bytes_per_second;
-    std::time::Duration::from_millis(milliseconds).as_secs_f64()
+    Duration::from_millis(milliseconds).as_secs_f64()
 }
 
 fn recording_at(path: &Path) -> io::Result<Option<Recording>> {
@@ -44,4 +45,22 @@ pub fn recordings_between(directory: &Path, since: f64, until: f64) -> io::Resul
     found.retain(|recording| recording.started_at <= until && recording.ended_at >= since);
     found.sort_by(|left, right| left.started_at.total_cmp(&right.started_at));
     Ok(found)
+}
+
+fn byte_at(seconds: f64) -> u64 {
+    let since_start = Duration::try_from_secs_f64(seconds).unwrap_or_default();
+    let samples = since_start.as_millis() * u128::from(SAMPLES_PER_SECOND) / 1000;
+    u64::try_from(samples * u128::from(BYTES_PER_SAMPLE)).unwrap_or(u64::MAX)
+}
+
+impl Recording {
+    pub fn sound_between(&self, since: f64, until: f64) -> io::Result<Vec<u8>> {
+        let first = byte_at(since - self.started_at);
+        let length = byte_at(until - self.started_at).saturating_sub(first);
+        let mut sound = Vec::new();
+        let mut file = fs::File::open(&self.path)?;
+        file.seek(SeekFrom::Start(first))?;
+        file.take(length).read_to_end(&mut sound)?;
+        Ok(sound)
+    }
 }

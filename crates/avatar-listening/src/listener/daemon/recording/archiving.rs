@@ -14,7 +14,8 @@ fn voice_named(label: Option<&String>, kind: VoiceKind) -> Option<Voice> {
     Some(Voice { label, kind })
 }
 
-pub(super) fn voice_of(heard: &Heard) -> Option<Voice> {
+#[must_use]
+pub fn voice_of(heard: &Heard) -> Option<Voice> {
     voice_named(heard.speaker.as_ref(), VoiceKind::Enrolled)
         .or_else(|| voice_named(heard.label.as_ref(), VoiceKind::Cluster))
 }

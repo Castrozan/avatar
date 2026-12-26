@@ -28,17 +28,4 @@ impl Query {
             limit: Some(limit),
         }
     }
-
-    #[must_use]
-    pub const fn of_meeting(meeting: i64) -> Self {
-        Self {
-            since: None,
-            until: None,
-            meeting: Some(MeetingChoice::Id(meeting)),
-            speaker: None,
-            source: None,
-            search: None,
-            limit: None,
-        }
-    }
 }

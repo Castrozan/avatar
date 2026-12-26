@@ -3,12 +3,13 @@ use std::io;
 
 use avatar_adapters::archive::recordings::{Recording, recordings_between, recordings_directory};
 use avatar_seat::meetings::recording::ports::FinalTranscriber;
-use avatar_transcript::archive::utterance::HeardUtterance;
+use avatar_transcript::archive::utterance::{HeardUtterance, Voice};
 use avatar_transcript::echo::EchoFilter;
 use avatar_transcription::{HexClient, ReqwestSender};
 use tokio::runtime::{Builder, Runtime};
 
 use super::spoken_spans::{SpokenSpan, spoken_spans};
+use super::turn_voices::TurnVoices;
 use crate::support::hex::discovery_file;
 
 const NO_RECORDING: &str = "no sound was saved for this meeting";
@@ -17,6 +18,7 @@ pub(crate) struct HexFinalTranscriber {
     language: Option<String>,
     runtime: Runtime,
     hex: HexClient<ReqwestSender>,
+    voices: TurnVoices,
 }
 
 fn utterance_of(source: &str, span: &SpokenSpan, text: String) -> HeardUtterance {
@@ -37,11 +39,12 @@ fn spans_of(recording: &Recording, window: (f64, f64)) -> io::Result<Vec<SpokenS
 }
 
 impl HexFinalTranscriber {
-    pub(crate) fn new(language: Option<String>) -> io::Result<Self> {
+    pub(crate) fn new(language: Option<String>, voices: TurnVoices) -> io::Result<Self> {
         Ok(Self {
             language,
             runtime: Builder::new_multi_thread().enable_all().build()?,
             hex: HexClient::with_the_selected_model(ReqwestSender::default(), discovery_file()?),
+            voices,
         })
     }
 
@@ -89,5 +92,9 @@ impl FinalTranscriber for HexFinalTranscriber {
             .map(|recording| self.heard_in(recording, (since, until)))
             .collect();
         Ok(without_echoes(heard?.into_iter().flatten().collect()))
+    }
+
+    fn voice_in(&mut self, turn: &HeardUtterance) -> Option<Voice> {
+        self.voices.voice_in(turn)
     }
 }

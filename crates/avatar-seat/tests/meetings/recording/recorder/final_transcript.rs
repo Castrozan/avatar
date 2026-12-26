@@ -1,6 +1,6 @@
 use avatar_seat::meetings::recording::recorder::Ending;
-use avatar_transcript::archive::line::{Line, SpeakerSource};
-use avatar_transcript::archive::utterance::HeardUtterance;
+use avatar_transcript::archive::line::SpeakerSource;
+use avatar_transcript::archive::utterance::{HeardUtterance, Voice, VoiceKind};
 
 use super::script::{Script, call_for, utterance};
 use super::world::run;
@@ -26,42 +26,54 @@ fn final_lines_carry_the_caption_name_and_who_the_user_spoke_to() {
     assert_eq!(outcome.announced("final_transcript"), 1);
 }
 
-fn live(span: (f64, f64), speaker: &str, speaker_source: SpeakerSource) -> Line {
-    Line {
-        started_at: span.0,
-        ended_at: span.1,
-        source: "meeting".to_owned(),
-        speaker: Some(speaker.to_owned()),
-        speaker_source: Some(speaker_source),
-        ..Line::default()
+fn voiced(text: &str, label: &str, kind: VoiceKind) -> HeardUtterance {
+    let voice = Voice {
+        label: label.to_owned(),
+        kind,
+    };
+    HeardUtterance {
+        voice: Some(voice),
+        ..utterance(0, (100.0, 104.0), "meeting", text).heard
     }
 }
 
-fn final_name(text: &str, source: SpeakerSource) -> (Option<String>, Option<SpeakerSource>) {
+fn name_of_last(heard: Vec<HeardUtterance>) -> (Option<String>, Option<SpeakerSource>) {
     let outcome = run(Script {
-        named: vec![
-            live((99.0, 100.2), "Ada", SpeakerSource::Captions),
-            live((100.2, 104.0), "Linus", source),
-        ],
-        final_transcript: Ok(vec![utterance(0, (100.0, 104.0), "meeting", text).heard]),
+        final_transcript: Ok(heard),
         ..call_for(3)
     });
     let lines = outcome.archive.final_lines.borrow();
-    (lines[0].speaker.clone(), lines[0].speaker_source)
+    let last = lines.last().cloned().unwrap_or_default();
+    (last.speaker, last.speaker_source)
 }
 
 #[test]
-fn a_final_line_without_caption_words_takes_the_name_of_the_voice_heard_then() {
+fn a_voice_named_once_by_captions_keeps_that_name_without_them() {
+    let named = name_of_last(vec![
+        voiced("zibble wobber", "Speaker 1", VoiceKind::Cluster),
+        voiced("nothing alike", "Speaker 1", VoiceKind::Cluster),
+    ]);
     let by_voice = SpeakerSource::CaptionsByVoice;
-    let named = final_name("nothing alike", by_voice);
-    assert_eq!(named, (Some("Linus".to_owned()), Some(by_voice)));
+    assert_eq!(named, (Some("Ada".to_owned()), Some(by_voice)));
+}
+
+#[test]
+fn a_voice_no_caption_ever_named_keeps_its_label() {
+    let named = name_of_last(vec![
+        voiced("zibble wobber", "Speaker 1", VoiceKind::Cluster),
+        voiced("nothing alike", "Speaker 2", VoiceKind::Cluster),
+    ]);
+    let label = SpeakerSource::VoiceLabel;
+    assert_eq!(named, (Some("Speaker 2".to_owned()), Some(label)));
 }
 
 #[test]
 fn an_enrolled_voice_outranks_the_caption_words_of_a_final_line() {
-    let enrolled = SpeakerSource::Voice;
-    let named = final_name("zibble wobber", enrolled);
-    assert_eq!(named, (Some("Linus".to_owned()), Some(enrolled)));
+    let named = name_of_last(vec![voiced("zibble wobber", "Linus", VoiceKind::Enrolled)]);
+    assert_eq!(
+        named,
+        (Some("Linus".to_owned()), Some(SpeakerSource::Voice))
+    );
 }
 
 #[test]

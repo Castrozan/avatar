@@ -13,7 +13,6 @@ pub(in crate::recording) struct OpenedMeeting {
     pub(in crate::recording) title: Option<String>,
 }
 
-#[derive(Default)]
 pub(in crate::recording) struct MemoryArchive {
     pub(in crate::recording) clock: Rc<Cell<f64>>,
     pub(in crate::recording) utterances: Vec<KeptUtterance>,
@@ -21,7 +20,6 @@ pub(in crate::recording) struct MemoryArchive {
     pub(in crate::recording) attributions: RefCell<Vec<(Attribution, f64)>>,
     pub(in crate::recording) heard_until: RefCell<Vec<f64>>,
     pub(in crate::recording) captures: RefCell<Vec<Capture>>,
-    pub(in crate::recording) named: Vec<Line>,
     pub(in crate::recording) final_lines: RefCell<Vec<Line>>,
     pub(in crate::recording) trace: Trace,
 }
@@ -35,8 +33,12 @@ impl MemoryArchive {
         Self {
             clock: Rc::clone(clock),
             utterances,
+            opened: RefCell::default(),
+            attributions: RefCell::default(),
+            heard_until: RefCell::default(),
+            captures: RefCell::default(),
+            final_lines: RefCell::default(),
             trace: Rc::clone(trace),
-            ..Self::default()
         }
     }
 }
@@ -49,10 +51,6 @@ impl MeetingRecorder for MemoryArchive {
             .borrow_mut()
             .push(OpenedMeeting { started_at, title });
         Ok(MEETING)
-    }
-
-    fn named_lines(&self, _meeting_id: i64) -> ArchiveResult<Vec<Line>> {
-        Ok(self.named.clone())
     }
 
     fn keep_final_lines(&self, _meeting_id: i64, lines: &[Line]) -> ArchiveResult<()> {

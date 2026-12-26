@@ -10,7 +10,7 @@ pub use configuration::{ListenerConfiguration, read_configuration};
 pub use kit::{ListenerKit, barge_in_hearing};
 pub use recording::{
     RecordError, RecorderParts, SegmentRecorder, TRANSCRIBER_ATTEMPTS, TRANSCRIBER_RETRY_SECONDS,
-    TranscribeFailure, Transcriber, TranscriptRecorder, transcribe_when_ready,
+    TranscribeFailure, Transcriber, TranscriptRecorder, transcribe_when_ready, voice_of,
 };
 pub use run::{DaemonRequest, run_daemon};
 pub use segments::{

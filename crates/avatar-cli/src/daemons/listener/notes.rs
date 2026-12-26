@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use avatar_listening::listener::diagnostics::Diagnostics;
 
 #[derive(Clone, Copy)]
-pub(super) struct StandardErrorNotes;
+pub(crate) struct StandardErrorNotes;
 
 impl Diagnostics for StandardErrorNotes {
     fn note(&mut self, line: &str) {

@@ -19,6 +19,7 @@ use super::{MeetingAction, MeetingStart};
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::tools::transcription::final_transcript::HexFinalTranscriber;
+use crate::tools::transcription::turn_voices::TurnVoices;
 
 pub(super) fn carry_out(
     action: &MeetingAction,
@@ -57,17 +58,22 @@ fn record(
     let archive = open_archive(&default_path())?;
     let signals = SystemPace::stopping_on_signals();
     let mut pace = signals.map_err(|failure| failure.to_string())?;
+    let mut call_page = call_page(configuration)?;
+    let transcriber = final_transcriber(start, configuration)?;
+    let page = (&mut call_page, &mut pace);
+    record_into(start, (room, &archive), page, (transcriber, claim))
+}
+
+fn call_page(configuration: &Configuration) -> Result<ChromeMeetingPage, String> {
     let directory = browser_directory(configuration.meeting.browser_directory.as_deref());
-    let unconnected = ChromeMeetingPage::unconnected(directory);
-    let mut call_page = unconnected.map_err(|failure| failure.to_string())?;
-    record_into(start, (room, &archive), (&mut call_page, &mut pace), claim)
+    ChromeMeetingPage::unconnected(directory).map_err(|failure| failure.to_string())
 }
 
 fn record_into(
     start: &MeetingStart,
     (room, archive): (&mut dyn CallRoom, &SqliteArchive),
     (call_page, pace): (&mut ChromeMeetingPage, &mut SystemPace),
-    claim: Claim,
+    (mut transcriber, claim): (HexFinalTranscriber, Claim),
 ) -> Result<(), String> {
     let mut ports = Ports {
         page: call_page,
@@ -76,13 +82,18 @@ fn record_into(
         shelf: &mut DirectoryShelf::in_the_state_directory(),
         announcer: &mut StandardEvents,
         pace,
-        final_transcriber: &mut final_transcriber(start)?,
+        final_transcriber: &mut transcriber,
     };
     record_then_transcribe(&mut ports, start, claim)
 }
 
-fn final_transcriber(start: &MeetingStart) -> Result<HexFinalTranscriber, String> {
-    HexFinalTranscriber::new(start.language.clone()).map_err(|failure| failure.to_string())
+fn final_transcriber(
+    start: &MeetingStart,
+    configuration: &Configuration,
+) -> Result<HexFinalTranscriber, String> {
+    let voices = TurnVoices::new(configuration);
+    let transcriber = HexFinalTranscriber::new(start.language.clone(), voices);
+    transcriber.map_err(|failure| failure.to_string())
 }
 
 fn record_then_transcribe(

@@ -1,6 +1,6 @@
 use super::observation::PageObservation;
 use avatar_transcript::archive::ports::MeetingRecorder;
-use avatar_transcript::archive::utterance::HeardUtterance;
+use avatar_transcript::archive::utterance::{HeardUtterance, Voice};
 use serde_json::Value;
 use std::io;
 
@@ -34,6 +34,7 @@ pub trait Announcer {
 
 pub trait FinalTranscriber {
     fn transcribe(&mut self, since: f64, until: f64) -> Result<Vec<HeardUtterance>, String>;
+    fn voice_in(&mut self, turn: &HeardUtterance) -> Option<Voice>;
 }
 
 pub trait Pace {

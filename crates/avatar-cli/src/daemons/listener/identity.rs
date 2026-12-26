@@ -12,7 +12,7 @@ fn voice_profiles() -> VoiceProfiles {
     VoiceProfiles::new(voices_directory(state_home.as_deref(), &home))
 }
 
-pub(super) fn identifier_for(
+pub(crate) fn identifier_for(
     enabled: bool,
     locations: &AssetLocations,
 ) -> Box<dyn SpeakerIdentification> {

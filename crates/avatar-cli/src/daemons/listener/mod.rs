@@ -7,4 +7,6 @@ mod notes;
 mod serve;
 mod transcriber;
 
+pub(crate) use identity::identifier_for;
+pub(crate) use notes::StandardErrorNotes;
 pub(crate) use serve::run;

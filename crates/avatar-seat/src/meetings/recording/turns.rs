@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use super::attribution::normalized_words;
+use super::words::normalized_words;
 
-const CHANGE_AFTER_SENTENCE: i32 = 2;
+const CHANGE_AFTER_SENTENCE: i32 = 0;
 const CHANGE_WITHIN_SENTENCE: i32 = 3;
 
 fn change_cost(previous: &str) -> i32 {
@@ -46,17 +46,23 @@ fn walked_back(arrivals: &[Vec<usize>], last: usize) -> Vec<usize> {
     path
 }
 
+fn step(
+    scores: &[i32],
+    (previous, token): (&str, &str),
+    speakers: &[BTreeSet<String>],
+) -> (Vec<i32>, Vec<usize>) {
+    let (kept, came_from) = best_arrivals(scores, change_cost(previous));
+    let heard = heard_from(token, speakers);
+    let scores = kept.iter().zip(heard).map(|(kept, now)| kept + now);
+    (scores.collect(), came_from)
+}
+
 fn speakers_along(tokens: &[&str], speakers: &[BTreeSet<String>]) -> Vec<usize> {
     let mut scores = heard_from(tokens[0], speakers);
     let mut arrivals = Vec::new();
     for pair in tokens.windows(2) {
-        let (kept, came_from) = best_arrivals(&scores, change_cost(pair[0]));
-        let heard = heard_from(pair[1], speakers);
-        scores = kept
-            .iter()
-            .zip(heard)
-            .map(|(kept, now)| kept + now)
-            .collect();
+        let (reached, came_from) = step(&scores, (pair[0], pair[1]), speakers);
+        scores = reached;
         arrivals.push(came_from);
     }
     walked_back(&arrivals, leader(&scores))

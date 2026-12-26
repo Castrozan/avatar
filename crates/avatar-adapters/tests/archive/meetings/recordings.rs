@@ -45,3 +45,15 @@ fn a_new_recording_removes_only_the_expired_ones() -> Outcome {
     assert!(unrelated.exists());
     Ok(())
 }
+
+#[test]
+fn a_recording_gives_back_the_sound_of_one_moment() -> Outcome {
+    let directory = tempfile::tempdir()?;
+    let mut file = create_recording(directory.path(), "meeting", STARTED)?;
+    file.write_all(&vec![1; BYTES_IN_ONE_SECOND])?;
+    file.write_all(&vec![2; BYTES_IN_ONE_SECOND])?;
+    let found = recordings_between(directory.path(), STARTED, STARTED + 2.0)?;
+    let second = found[0].sound_between(STARTED + 1.0, STARTED + 9.0)?;
+    assert_eq!(second, vec![2; BYTES_IN_ONE_SECOND]);
+    Ok(())
+}

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::turns::split_by_speaker;
+use super::words::normalized_words;
 
 pub const HUMAN_SOURCE: &str = "human";
 pub const SECONDS_AFTER_SPEECH: f64 = 10.0;
@@ -49,14 +50,6 @@ impl CaptionMatcher {
             .filter(|sighting| range.contains(&sighting.time))
             .collect()
     }
-}
-
-#[must_use]
-pub fn normalized_words(text: &str) -> BTreeSet<String> {
-    text.split(|character: char| !character.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
-        .collect()
 }
 
 fn best_by_words(window: &[&Sighting], words: &BTreeSet<String>) -> Option<String> {

@@ -28,7 +28,6 @@ pub trait MeetingRecorder {
     fn move_heard_until(&self, meeting_id: i64, heard_until: f64) -> ArchiveResult<()>;
     fn attribute(&self, attribution: &Attribution) -> ArchiveResult<()>;
     fn record_capture(&self, capture: &Capture) -> ArchiveResult<()>;
-    fn named_lines(&self, meeting_id: i64) -> ArchiveResult<Vec<Line>>;
     fn keep_final_lines(&self, meeting_id: i64, lines: &[Line]) -> ArchiveResult<()>;
     fn utterances_after(
         &self,

@@ -1,5 +1,6 @@
-use avatar_seat::meetings::recording::attribution::{CaptionMatcher, Sighting, normalized_words};
+use avatar_seat::meetings::recording::attribution::{CaptionMatcher, Sighting};
 use avatar_seat::meetings::recording::turns::split_by_speaker;
+use avatar_seat::meetings::recording::words::normalized_words;
 use proptest::prelude::*;
 
 const ANA: &str = "Bruno, você terminou o relatório de vendas?";

@@ -6,3 +6,4 @@ pub mod ports;
 pub mod recorder;
 pub mod screen;
 pub mod turns;
+pub mod words;

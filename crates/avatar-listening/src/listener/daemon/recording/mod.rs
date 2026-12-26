@@ -4,6 +4,7 @@ mod error;
 mod recorder;
 mod transcriber;
 
+pub use archiving::voice_of;
 pub use error::RecordError;
 pub use recorder::{RecorderParts, SegmentRecorder, TranscriptRecorder};
 pub use transcriber::{
