@@ -5,11 +5,6 @@ use super::attribution::normalized_words;
 const CHANGE_AFTER_SENTENCE: i32 = 2;
 const CHANGE_WITHIN_SENTENCE: i32 = 3;
 
-struct Step {
-    scores: Vec<i32>,
-    came_from: Vec<usize>,
-}
-
 fn change_cost(previous: &str) -> i32 {
     if previous.ends_with(['.', '?', '!', '…']) {
         CHANGE_AFTER_SENTENCE
@@ -32,42 +27,39 @@ fn leader(scores: &[i32]) -> usize {
     ranked.max_by_key(|speaker| scores[*speaker]).unwrap_or(0)
 }
 
-fn advance(scores: &[i32], cost: i32, heard: &[i32]) -> Step {
+fn best_arrivals(scores: &[i32], cost: i32) -> (Vec<i32>, Vec<usize>) {
     let leader = leader(scores);
-    let changed = scores[leader] - cost;
-    let from = |speaker: usize| {
-        if changed > scores[speaker] {
-            leader
-        } else {
-            speaker
-        }
-    };
-    let came_from: Vec<usize> = (0..scores.len()).map(from).collect();
-    let best = scores.iter().map(|stayed| changed.max(*stayed));
-    Step {
-        scores: best.zip(heard).map(|(best, heard)| best + heard).collect(),
-        came_from,
-    }
+    let changed = (scores[leader] - cost, leader);
+    let stayed = scores.iter().enumerate();
+    stayed
+        .map(|(speaker, score)| (*score, speaker))
+        .map(|stay| if changed.0 > stay.0 { changed } else { stay })
+        .unzip()
 }
 
-fn speakers_along(tokens: &[&str], speakers: &[BTreeSet<String>]) -> Vec<usize> {
-    let mut scores = heard_from(tokens[0], speakers);
-    let mut steps = Vec::new();
-    for pair in tokens.windows(2) {
-        let step = advance(
-            &scores,
-            change_cost(pair[0]),
-            &heard_from(pair[1], speakers),
-        );
-        scores = step.scores;
-        steps.push(step.came_from);
-    }
-    let mut path = vec![leader(&scores)];
-    for came_from in steps.iter().rev() {
+fn walked_back(arrivals: &[Vec<usize>], last: usize) -> Vec<usize> {
+    let mut path = vec![last];
+    for came_from in arrivals.iter().rev() {
         path.push(came_from[path[path.len() - 1]]);
     }
     path.reverse();
     path
+}
+
+fn speakers_along(tokens: &[&str], speakers: &[BTreeSet<String>]) -> Vec<usize> {
+    let mut scores = heard_from(tokens[0], speakers);
+    let mut arrivals = Vec::new();
+    for pair in tokens.windows(2) {
+        let (kept, came_from) = best_arrivals(&scores, change_cost(pair[0]));
+        let heard = heard_from(pair[1], speakers);
+        scores = kept
+            .iter()
+            .zip(heard)
+            .map(|(kept, now)| kept + now)
+            .collect();
+        arrivals.push(came_from);
+    }
+    walked_back(&arrivals, leader(&scores))
 }
 
 #[must_use]
