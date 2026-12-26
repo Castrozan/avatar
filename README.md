@@ -29,8 +29,8 @@ directory. `AVATAR_VERSION=v0.1.0` picks a release instead of the latest.
 
 Each release at [Castrozan/avatar releases](https://github.com/Castrozan/avatar/releases) carries one archive per
 platform, `avatar-<target>.tar.gz`, with a matching `.sha256` file. Each holds the `avatar` binary, `LICENSE`, this
-README and the `avatars/` portraits. Targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
-`x86_64-apple-darwin` and `aarch64-apple-darwin`. Pushing a tag `v*` builds and publishes them
+README and the `avatars/` portraits. Targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` and
+`aarch64-apple-darwin`. Pushing a tag `v*` builds and publishes them
 ([`release.yml`](.github/workflows/release.yml)). Every commit on `main` also publishes the same archives as the
 prerelease `build-<commit>`, each carrying a `revision` file naming that commit. The Linux archives are built in a
 Debian bookworm container, so they need glibc 2.36 or newer.
