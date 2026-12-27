@@ -35,6 +35,11 @@ impl<Loaded: Embedder> ListenedVoices<Loaded> {
     pub fn new(embedder: Loaded, voices: Vec<Vec<f64>>) -> Self {
         Self(Arc::new(Mutex::new(Listened { embedder, voices })))
     }
+
+    pub fn match_only(&self, voices: Vec<Vec<f64>>) {
+        let mut listened = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        listened.voices = voices;
+    }
 }
 
 impl<Loaded: Embedder> VoiceMatch for ListenedVoices<Loaded> {

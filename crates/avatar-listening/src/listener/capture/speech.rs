@@ -62,6 +62,9 @@ where
 
     pub fn feed(&mut self, frame: &[u8]) {
         let was_active = self.segmenter.active();
+        if !was_active {
+            self.segmenter.hear_from(self.attention.quietest_level());
+        }
         let segment = self.segmenter.feed(frame.to_vec());
         (self.segmenter.active() && !was_active).then(|| self.begin_segment());
         let notice = self.attention.hear(&self.segmenter);

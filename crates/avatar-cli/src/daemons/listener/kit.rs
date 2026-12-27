@@ -10,7 +10,7 @@ use avatar_listening::listener::onnx::SileroVoiceActivity;
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
-use super::attention::{RoomVoices, attention_to};
+use super::attention::{RoomEars, attention_to};
 use super::hearing::{Hearing, ReplyHandle};
 use super::meeting_audio::MeetingAudio;
 use super::models::{TurnJudge, load_turn_judge, load_voice_activity, voice_activity_path};
@@ -61,13 +61,13 @@ pub(super) struct ProductionKit {
     judge: TurnJudge,
     barge_in: Option<BargeInSetup>,
     meeting_audio: Option<MeetingAudio>,
-    voices: Option<RoomVoices>,
+    voices: Option<RoomEars>,
 }
 
 impl ProductionKit {
     pub(super) fn load(
         configuration: &ListenerConfiguration,
-        voices: Option<RoomVoices>,
+        voices: Option<RoomEars>,
         runtime: &Handle,
         avatar: &Configuration,
     ) -> io::Result<Self> {

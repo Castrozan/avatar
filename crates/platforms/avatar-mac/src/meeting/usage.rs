@@ -6,6 +6,7 @@ use crate::failure::Failure;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ListenCommand {
     Delegate,
+    AtHost,
     Start { language: Option<String> },
     Exit(i32),
 }
@@ -65,6 +66,7 @@ fn parse_options(arguments: &[String], language: Option<String>) -> ListenComman
 #[must_use]
 pub fn listen_command(argv: &[String]) -> ListenCommand {
     match argv.first().map(String::as_str) {
+        Some("to") => ListenCommand::AtHost,
         Some("start") => parse_options(&argv[1..], None),
         _ => ListenCommand::Delegate,
     }

@@ -85,6 +85,12 @@ An empty list hears everyone, and `follow` prints a voice it does not know as `[
 voices cannot be loaded, the listener hears everyone and logs why. The voices are the ones enrolled on the machine
 where the listener runs: the host, for a conversation at a `remote` seat.
 
+`avatar listen to` changes what the room conversation hears within a second, without reopening it, and a Mac passes
+it to its host. `avatar listen to Lucas` hears only that enrolled voice and `avatar listen to everyone` hears all.
+`--strictness 0.5` asks for a closer match than the usual 0.4. `--louder-than -35` takes quieter sound, in decibels
+below full scale, as silence; the usual gate is near -41. The choice ends with the conversation or with
+`avatar listen to --configured`, and `avatar listen to` alone prints it.
+
 A pause alone does not end the speaker's turn. After each pause, [Smart Turn](https://github.com/pipecat-ai/smart-turn)
 v3.2 judges the turn's last 8 seconds of audio locally, and an unfinished turn holds the reply 2.5 seconds for the rest
 of the sentence instead of 0.5. Each transcript entry records that verdict as `turn_finished`. Its Whisper log-mel input
@@ -341,7 +347,7 @@ session it addresses gets it as a prompt, the others once they are idle, and a s
 a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac wake
 records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
 `avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the
-default holder or is freed, and the conversation ends when the last session leaves. A close from outside any herdr pane
+default holder or is freed, and the conversation ends when the last session leaves. Silence never ends it. A close from outside any herdr pane
 or Rex block ends the conversation outright, on a Mac as on chise. The wake opens the conversation as the session it
 woke, under that session's pane and machine, so the woken session is its first member and its `avatar close` ends a
 conversation nobody else joined. A member counts as alive while its `follow` holds its

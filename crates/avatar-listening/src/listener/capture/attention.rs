@@ -1,8 +1,8 @@
-use crate::speech_segmenter::SpeechSegmenter;
+use crate::speech_segmenter::{SPEECH_LEVEL, SpeechSegmenter};
 
 pub const FRAME_BYTES: usize = 1024;
 pub const KNOWN_SIMILARITY: f64 = 0.4;
-pub const STRANGER_SIMILARITY: f64 = 0.25;
+const STRANGER_SHARE: f64 = 0.625;
 const WINDOW_FRAMES: usize = 47;
 const FIRST_LOOK_FRAMES: usize = 31;
 const LOOK_EVERY_FRAMES: usize = 8;
@@ -31,9 +31,14 @@ pub struct Kept {
 pub struct Ignored {
     pub frames: usize,
     pub closest: Option<f64>,
+    pub needed: f64,
 }
 
 pub trait Attention {
+    fn quietest_level(&mut self) -> f64 {
+        SPEECH_LEVEL
+    }
+
     fn begin_segment(&mut self);
     fn hear(&mut self, segment: &SpeechSegmenter) -> Notice;
     fn trusts_the_voice(&self) -> bool;
@@ -41,6 +46,10 @@ pub trait Attention {
 }
 
 impl Attention for Box<dyn Attention> {
+    fn quietest_level(&mut self) -> f64 {
+        (**self).quietest_level()
+    }
+
     fn begin_segment(&mut self) {
         (**self).begin_segment();
     }
@@ -91,15 +100,17 @@ struct Looks {
 
 pub struct KnownVoices<Voice> {
     voice: Voice,
+    needed: f64,
     looks: Looks,
     frames_since_stranger: Option<usize>,
 }
 
 impl<Voice: VoiceMatch> KnownVoices<Voice> {
     #[must_use]
-    pub fn new(voice: Voice) -> Self {
+    pub fn new(voice: Voice, needed: f64) -> Self {
         Self {
             voice,
+            needed,
             looks: Looks::default(),
             frames_since_stranger: None,
         }
@@ -153,8 +164,7 @@ impl<Voice: VoiceMatch> KnownVoices<Voice> {
             return false;
         }
         let similarity = self.similarity(segment);
-        similarity.is_none_or(|similarity| similarity >= KNOWN_SIMILARITY)
-            || !self.stranger_is_around()
+        similarity.is_none_or(|similarity| similarity >= self.needed) || !self.stranger_is_around()
     }
 
     fn similarity(&mut self, audio: &[u8]) -> Option<f64> {
@@ -162,6 +172,12 @@ impl<Voice: VoiceMatch> KnownVoices<Voice> {
         let closest = self.looks.closest.unwrap_or(similarity);
         self.looks.closest = Some(closest.max(similarity));
         Some(similarity)
+    }
+}
+
+impl<Voice> KnownVoices<Voice> {
+    pub fn need(&mut self, similarity: f64) {
+        self.needed = similarity;
     }
 }
 
@@ -181,8 +197,8 @@ impl<Voice: VoiceMatch> Attention for KnownVoices<Voice> {
         }
         self.looks.next = frames + LOOK_EVERY_FRAMES;
         match self.similarity(&segment.latest(WINDOW_FRAMES)) {
-            Some(similarity) if similarity >= KNOWN_SIMILARITY => self.note_known(frames),
-            Some(similarity) if similarity < STRANGER_SIMILARITY => self.note_stranger(),
+            Some(similarity) if similarity >= self.needed => self.note_known(frames),
+            Some(similarity) if similarity < self.needed * STRANGER_SHARE => self.note_stranger(),
             _ => Notice::Nothing,
         }
     }
@@ -205,6 +221,7 @@ impl<Voice: VoiceMatch> Attention for KnownVoices<Voice> {
         Err(Ignored {
             frames: segment.len().div_ceil(FRAME_BYTES),
             closest: self.looks.closest,
+            needed: self.needed,
         })
     }
 }

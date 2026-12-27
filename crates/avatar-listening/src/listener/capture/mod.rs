@@ -9,7 +9,7 @@ mod stop_flag;
 
 pub use attention::{
     Attention, EveryVoice, FRAME_BYTES, Ignored, KNOWN_SIMILARITY, Kept, KnownVoices, Notice,
-    STRANGER_SIMILARITY, VoiceMatch,
+    VoiceMatch,
 };
 pub use commands::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device};
 pub use hearing::{BargeInHearing, NoBargeIn};

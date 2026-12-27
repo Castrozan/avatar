@@ -1,3 +1,4 @@
+mod hearing;
 mod meeting;
 mod transcript;
 mod voices;
@@ -25,6 +26,7 @@ pub fn run(
         ListenCommand::Addressee => addressee(directory, ports),
         ListenCommand::Read(arguments) => transcript::read(arguments, directory, ports),
         ListenCommand::Follow(arguments) => transcript::follow(arguments, directory, ports),
+        ListenCommand::To(arguments) => hearing::choose(arguments, directory, ports),
         other => voices::run(other, directory, ports),
     }
 }

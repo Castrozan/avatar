@@ -25,7 +25,7 @@ fn boundaries(configuration: &Configuration) -> MacBoundaries {
     TalkBoundaries::with_parts(directory, units, listener, configuration)
 }
 
-fn host(configuration: &Configuration) -> io::Result<MacHostTalk<MacBoundaries>> {
+pub(super) fn host(configuration: &Configuration) -> io::Result<MacHostTalk<MacBoundaries>> {
     Ok(MacHostTalk {
         boundary: boundaries(configuration),
         config: seat_config(configuration)?,

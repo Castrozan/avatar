@@ -1,6 +1,7 @@
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use avatar_listening::listener::capture::StopFlag;
 use avatar_listening::listener::daemon::{
@@ -16,7 +17,7 @@ use avatar_transcript::pending::speech_marker_file::FileSpeechMarker;
 use avatar_transcription::ReqwestSender;
 use tokio::runtime::{Builder, Handle};
 
-use super::attention::{RoomVoices, listened_voices};
+use super::attention::{RoomEars, room_ears};
 use super::identity::{identifier_for, voice_profiles};
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
@@ -45,7 +46,7 @@ fn transcriber_of(
 fn recorder_of(
     directory: &Path,
     configuration: &ListenerConfiguration,
-    marks_strangers: bool,
+    marks_strangers: Arc<AtomicBool>,
     runtime: &Handle,
     avatar: &Configuration,
 ) -> io::Result<Recorder> {
@@ -65,7 +66,7 @@ fn recorder_of(
 fn daemon_of(
     directory: &Path,
     configuration: ListenerConfiguration,
-    voices: Option<RoomVoices>,
+    voices: Option<RoomEars>,
     runtime: &Handle,
     avatar: &Configuration,
 ) -> io::Result<Daemon> {
@@ -99,8 +100,12 @@ pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
     let configuration = read_configuration(&directory).map_err(|failure| unreadable(&failure))?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
     let handle = runtime.handle();
-    let voices = listened_voices(&configuration, avatar);
-    let marks_strangers = voices.is_none() && tells_voices_apart(&configuration);
+    let voices = tells_voices_apart(&configuration)
+        .then(|| room_ears(avatar, &directory))
+        .flatten();
+    let marks_strangers = voices
+        .as_ref()
+        .map_or_else(Arc::default, |ears| ears.marks_strangers.clone());
     let mut recorder = recorder_of(&directory, &configuration, marks_strangers, handle, avatar)?;
     let mut daemon = daemon_of(&directory, configuration, voices, handle, avatar)?;
     run_daemon(&mut daemon, &mut recorder);

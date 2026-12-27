@@ -1,4 +1,6 @@
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::echo::EchoFilter;
@@ -28,7 +30,7 @@ pub struct TranscriptRecorder<Engine, Identity, Clock, Archive> {
     transcript: Transcript<FileTranscriptStore>,
     embeddings_path: PathBuf,
     language: Option<String>,
-    marks_strangers: bool,
+    marks_strangers: Arc<AtomicBool>,
     echoes: EchoFilter,
     transcriber: Engine,
     identifier: Identity,
@@ -40,7 +42,7 @@ pub struct RecorderParts<Engine, Identity, Clock, Archive> {
     pub transcript_path: PathBuf,
     pub embeddings_path: PathBuf,
     pub language: Option<String>,
-    pub marks_strangers: bool,
+    pub marks_strangers: Arc<AtomicBool>,
     pub transcriber: Engine,
     pub identifier: Identity,
     pub timing: Clock,
@@ -83,7 +85,7 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archiv
         notes: &mut dyn Diagnostics,
     ) -> Result<(), RecordError> {
         let heard = self.identifier.identify(&segment.audio, notes);
-        let is_stranger = self.marks_strangers && heard.label.is_some();
+        let is_stranger = self.marks_strangers.load(Ordering::Relaxed) && heard.label.is_some();
         keep_in_archive(&self.archive, (segment, &text, &heard), notes);
         let utterance = utterance_of(segment, text, heard.speaker);
         let now = self.timing.wall_seconds();

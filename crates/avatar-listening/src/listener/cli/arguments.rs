@@ -18,6 +18,8 @@ pub enum ListenCommand {
     Enroll(EnrollArguments),
     Voices,
     Forget(ForgetArguments),
+    #[command(about = "Choose whose voice the room conversation hears, at once")]
+    To(HearingArguments),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -61,6 +63,23 @@ pub struct EnrollArguments {
     pub first: i64,
     #[arg(long, allow_hyphen_values = true)]
     pub last: i64,
+}
+
+#[derive(Debug, Args)]
+pub struct HearingArguments {
+    #[arg(value_name = "NAME", help = "Enrolled voices, or everyone")]
+    pub voices: Vec<String>,
+    #[arg(long, help = "Least similarity to an enrolled voice, 0 to 1")]
+    pub strictness: Option<f64>,
+    #[arg(
+        long,
+        value_name = "DECIBELS",
+        allow_negative_numbers = true,
+        help = "Quietest sound taken as speech, such as -40"
+    )]
+    pub louder_than: Option<f64>,
+    #[arg(long, conflicts_with_all = ["voices", "strictness", "louder_than"], help = "Return to the configuration")]
+    pub configured: bool,
 }
 
 #[derive(Debug, Args)]

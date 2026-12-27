@@ -10,8 +10,9 @@ pub const TRAILING_SILENCE_FRAMES: usize = 21;
 pub const MINIMUM_SPEECH_FRAMES: usize = 9;
 pub const MAXIMUM_SEGMENT_FRAMES: usize = 375;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct SpeechSegmenter {
+    quietest: f64,
     lead_in: VecDeque<Vec<u8>>,
     segment: Vec<Vec<u8>>,
     speech_frames: usize,
@@ -20,7 +21,25 @@ pub struct SpeechSegmenter {
     loud: bool,
 }
 
+impl Default for SpeechSegmenter {
+    fn default() -> Self {
+        Self {
+            quietest: SPEECH_LEVEL,
+            lead_in: VecDeque::new(),
+            segment: Vec::new(),
+            speech_frames: 0,
+            silent_frames: 0,
+            closing_silence_seconds: 0.0,
+            loud: false,
+        }
+    }
+}
+
 impl SpeechSegmenter {
+    pub fn hear_from(&mut self, quietest: f64) {
+        self.quietest = quietest;
+    }
+
     #[must_use]
     pub fn active(&self) -> bool {
         !self.segment.is_empty()
@@ -56,7 +75,7 @@ impl SpeechSegmenter {
 }
 
 fn feed_frame(segmenter: &mut SpeechSegmenter, frame: Vec<u8>) -> Option<Vec<u8>> {
-    let speaking = frame_level(&frame) >= SPEECH_LEVEL;
+    let speaking = frame_level(&frame) >= segmenter.quietest;
     segmenter.loud = speaking;
     if segmenter.segment.is_empty() {
         wait_for_speech(segmenter, frame, speaking);
