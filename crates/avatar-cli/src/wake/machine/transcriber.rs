@@ -15,8 +15,15 @@ fn discovery_file() -> PathBuf {
     hex_discovery_file(&home, platform)
 }
 
-pub(crate) fn transcribed(runtime: &Runtime, segment: &[u8]) -> Result<String, String> {
-    let client = HexClient::new(ReqwestSender::default(), discovery_file());
+pub(super) fn hex_client() -> HexClient<ReqwestSender> {
+    HexClient::new(ReqwestSender::default(), discovery_file())
+}
+
+pub(super) fn transcribed(
+    runtime: &Runtime,
+    client: &HexClient<ReqwestSender>,
+    segment: &[u8],
+) -> Result<String, String> {
     let spoken = runtime.block_on(client.transcribe(segment, None));
     spoken.map_err(|error| error.to_string())
 }

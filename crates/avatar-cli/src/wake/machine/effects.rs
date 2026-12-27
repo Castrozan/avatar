@@ -45,7 +45,7 @@ impl WakeEffects for Machine {
     }
 
     fn transcribe(&self, segment: &[u8]) -> Boundary<String> {
-        transcribed(&self.runtime, segment).map_err(BoundaryFailure::Unavailable)
+        transcribed(&self.runtime, &self.transcriber, segment).map_err(BoundaryFailure::Unavailable)
     }
 
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
