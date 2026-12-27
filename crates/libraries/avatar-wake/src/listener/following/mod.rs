@@ -10,14 +10,17 @@ use super::failure::Boundary;
 use super::machine::{Phase, WakeListener};
 use super::records::report_conversation;
 use crate::arbitration::holder_presence::HolderAbsence;
+use crate::arbitration::pane_moves::SessionTrail;
 
 mod closing;
 mod delivery;
 mod label;
+mod moving;
 mod telling;
 
 use delivery::{conversation_entry, hand_and_deliver};
 use label::note_the_addressee;
+use moving::follow_moved_sessions;
 pub(super) use telling::Untold;
 use telling::tell_the_joined;
 
@@ -29,6 +32,7 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
     listener.holder_absence = HolderAbsence::default();
+    listener.session_trail = SessionTrail::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
     }
@@ -46,7 +50,12 @@ fn check(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
     if !boundaries.seat.conversation_listening() {
         return Phase::Choosing;
     }
-    let holder_gone_seconds = holder_gone_seconds(&mut listener.holder_absence, boundaries);
+    let panes = boundaries.effects.agent_panes();
+    if let Some(panes) = &panes {
+        follow_moved_sessions(listener, boundaries, panes);
+    }
+    let holder_gone_seconds =
+        holder_gone_seconds(&mut listener.holder_absence, boundaries, panes.as_deref());
     let quiet = QuietView {
         boundaries,
         holder_gone_seconds,

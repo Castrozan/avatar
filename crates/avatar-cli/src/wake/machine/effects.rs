@@ -10,6 +10,7 @@ use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use avatar_wake::addressing::{DecisionUnavailable, answers};
 use avatar_wake::arbitration::conversation_hearing::room_that_heard;
+use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
 use serde_json::Value;
 
@@ -101,7 +102,7 @@ impl WakeEffects for Machine {
         agent_command(host, &words).map(|_| ())
     }
 
-    fn agent_panes(&self) -> Option<Vec<String>> {
+    fn agent_panes(&self) -> Option<Vec<AgentPane>> {
         agent_panes()
     }
 

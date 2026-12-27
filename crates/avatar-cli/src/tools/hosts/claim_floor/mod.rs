@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use avatar_floor::floor::{RemoteAgent, show_the_holder};
+use avatar_floor::floor::{RemoteAgent, follow_session, show_the_holder};
 use avatar_wake::floor_cli::ClaimOutcome;
 use clap::Args;
 
@@ -33,6 +33,14 @@ pub(crate) struct ClaimFloorOptions {
         help = "With --agent, the transcript position the agent has heard through"
     )]
     heard_through: i64,
+
+    #[arg(
+        long,
+        value_name = "PANE",
+        requires = "agent",
+        help = "With --agent, the pane that session left, whose place in the conversation it keeps"
+    )]
+    moved_from: Option<String>,
 }
 
 pub(super) fn fail(message: &str) -> io::Result<ExitCode> {
@@ -87,6 +95,10 @@ pub(crate) fn run(
     let characters = ListedCharacter::new(configuration.asset_locations());
     let agent = agent_of(options.agent.as_ref(), configuration);
     let speaker = agent_of(options.speaker.as_ref(), configuration);
+    if let (Some(agent), Some(from)) = (&agent, &options.moved_from) {
+        follow_session(&directory, from, agent)?;
+        return Ok(ExitCode::SUCCESS);
+    }
     match (&agent, &speaker) {
         (Some(agent), _) => agent::hand_to(&directory, agent, options.heard_through, &characters),
         (None, _) if options.heard_through != 0 => misuse("--heard-through needs --agent"),

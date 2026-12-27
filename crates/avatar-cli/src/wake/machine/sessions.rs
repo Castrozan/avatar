@@ -1,5 +1,6 @@
 use avatar_adapters::commands::{AgentDirectory, FocusProvider, ListedAgent, Programs};
 use avatar_routing::names::session::Session;
+use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::panes::{LivePane, live_sessions};
 
 fn listed_agents() -> Option<Vec<ListedAgent>> {
@@ -24,7 +25,11 @@ pub(crate) fn local_sessions(provider: FocusProvider) -> Vec<Session> {
     live_sessions(&panes)
 }
 
-pub(crate) fn agent_panes() -> Option<Vec<String>> {
+pub(crate) fn agent_panes() -> Option<Vec<AgentPane>> {
     let agents = listed_agents()?.into_iter();
-    Some(agents.map(|agent| agent.pane_id).collect())
+    let panes = agents.map(|agent| AgentPane {
+        pane_id: agent.pane_id,
+        harness_session: agent.harness_session,
+    });
+    Some(panes.collect())
 }

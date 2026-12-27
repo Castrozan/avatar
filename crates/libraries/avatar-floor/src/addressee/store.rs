@@ -45,3 +45,13 @@ pub fn addresses(directory: &Path, pane: Option<&str>) -> io::Result<bool> {
     let holder = current(directory)?;
     Ok(holder.is_none_or(|held| pane.is_none_or(|asked| held.pane == asked)))
 }
+
+pub fn move_holder(directory: &Path, from: &str, to: &str, host: Option<&str>) -> io::Result<()> {
+    let _lock = exclusive(directory)?;
+    let held = current(directory)?;
+    let Some(held) = held.filter(|held| held.pane == from && held.host.as_deref() == host) else {
+        return Ok(());
+    };
+    let pane = to.to_owned();
+    write(directory, &Addressee { pane, ..held })
+}

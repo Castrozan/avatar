@@ -6,6 +6,7 @@ use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::Addressee as StoredAddressee;
 use avatar_floor::addressee::{Addressee, current};
 use avatar_floor::channel::{AddressedTo, Joined, advance, joined_before, note};
+use avatar_floor::floor::{RemoteAgent, follow_session};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
 use avatar_wake::listener::{Boundary, BoundaryFailure, ConversationSeat, opening_as};
@@ -77,6 +78,14 @@ impl ConversationSeat for Machine {
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {
         let handed = self.talk().give_the_room_to(&stored_of(addressee));
         handed.map_err(|failure| BoundaryFailure::Unavailable(failure.to_string()))
+    }
+
+    fn session_moved(&self, from: &str, to: &str) -> Boundary<()> {
+        let agent = RemoteAgent {
+            pane: to.to_owned(),
+            host: None,
+        };
+        follow_session(&self.directory, from, &agent).map_err(|error| unavailable(&error))
     }
 
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()> {

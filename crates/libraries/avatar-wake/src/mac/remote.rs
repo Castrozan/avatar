@@ -92,3 +92,19 @@ pub(super) fn hand_to_the_avatar_host(edges: &dyn MacEdges, addressee: &Addresse
         .at_the_avatar_host(&command, FLOOR_TIMEOUT_SECONDS)
         .map(|_| ())
 }
+
+pub(super) fn move_at_the_avatar_host(edges: &dyn MacEdges, from: &str, to: &str) -> Boundary<()> {
+    let host = edges.room_name().ok_or_else(missing_room)?;
+    let agent = format!("{host}:{to}");
+    let command = words(&[
+        "avatar",
+        "claim-floor",
+        "--agent",
+        &agent,
+        "--moved-from",
+        from,
+    ]);
+    edges
+        .at_the_avatar_host(&command, FLOOR_TIMEOUT_SECONDS)
+        .map(|_| ())
+}

@@ -103,3 +103,15 @@ pub fn prune(directory: &Path, is_live: impl Fn(&str, Option<&str>) -> bool) -> 
         cursors.len()
     })
 }
+
+pub fn move_member(directory: &Path, from: &str, to: &str, host: Option<&str>) -> io::Result<()> {
+    let is_here = |member: &Member| member.host.as_deref() == host;
+    if !read(directory)?.get(from).is_some_and(is_here) {
+        return Ok(());
+    }
+    update(directory, |cursors| {
+        if let Some(member) = cursors.remove(from) {
+            cursors.entry(to.to_owned()).or_insert(member);
+        }
+    })
+}

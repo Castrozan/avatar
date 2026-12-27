@@ -3,6 +3,7 @@ use avatar_floor::quiet::{ListenerPurpose, QuietBoundaries, Seat};
 use super::super::boundaries::Boundaries;
 use super::super::records::report_closing;
 use crate::arbitration::holder_presence::{HolderAbsence, holder_presence};
+use crate::arbitration::pane_moves::AgentPane;
 
 pub(super) struct QuietView<'a> {
     pub(super) boundaries: Boundaries<'a>,
@@ -12,9 +13,10 @@ pub(super) struct QuietView<'a> {
 pub(super) fn holder_gone_seconds(
     absence: &mut HolderAbsence,
     boundaries: Boundaries,
+    panes: Option<&[AgentPane]>,
 ) -> Option<f64> {
     let holder = boundaries.seat.addressee().ok().flatten();
-    let presence = holder_presence(holder.as_ref(), || boundaries.effects.agent_panes());
+    let presence = holder_presence(holder.as_ref(), panes);
     absence.observe(presence, boundaries.effects.monotonic())
 }
 

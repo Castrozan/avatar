@@ -1,5 +1,7 @@
 use avatar_floor::addressee::{Addressee, holds_without_a_pane};
 
+use super::pane_moves::AgentPane;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HolderPresence {
     Present,
@@ -10,7 +12,7 @@ pub enum HolderPresence {
 #[must_use]
 pub fn holder_presence(
     holder: Option<&Addressee>,
-    agent_panes: impl FnOnce() -> Option<Vec<String>>,
+    agent_panes: Option<&[AgentPane]>,
 ) -> HolderPresence {
     match holder {
         Some(holder) if holder.host.is_none() => presence_here(holder, agent_panes),
@@ -18,16 +20,15 @@ pub fn holder_presence(
     }
 }
 
-fn presence_here(
-    holder: &Addressee,
-    agent_panes: impl FnOnce() -> Option<Vec<String>>,
-) -> HolderPresence {
+fn presence_here(holder: &Addressee, agent_panes: Option<&[AgentPane]>) -> HolderPresence {
     if holds_without_a_pane(holder) {
         return HolderPresence::Present;
     }
-    match agent_panes() {
+    match agent_panes {
         None => HolderPresence::Unknown,
-        Some(panes) if panes.contains(&holder.pane) => HolderPresence::Present,
+        Some(panes) if panes.iter().any(|listed| listed.pane_id == holder.pane) => {
+            HolderPresence::Present
+        }
         Some(_) => HolderPresence::Gone,
     }
 }

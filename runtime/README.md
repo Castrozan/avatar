@@ -357,7 +357,9 @@ session whose harness died never keeps the microphone open, and every member cou
 session on another machine is a member like any other: every command it forwards carries its pane and its machine as
 `HERDR_PANE_ID` and `AVATAR_CALLER_HOST`, `members.json` keeps that machine beside its cursor, and its pane is looked up
 in that machine's `a2a list` over ssh, counting as alive while that machine cannot be reached. A Mac holding the seat
-keeps it when one of its sessions closes and the conversation stays open for the others. A session outside any herdr
+keeps it when one of its sessions closes and the conversation stays open for the others. A session resumed in another
+pane keeps its place: within five seconds its machine's wake finds the same harness session in `a2a list` and moves its
+membership and the floor with `avatar claim-floor --agent HOST:PANE --moved-from PANE`. A session outside any herdr
 pane or Rex block cannot be told from another, so all of them share one member. `NAME` in the
 lock file name keeps letters, digits and `-` and writes every other byte as `_` and two hex digits, so no two members
 share a lock. Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without

@@ -3,7 +3,10 @@ use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_holder::floor_holder::passes;
 
 use super::conversation::{CONVERSATION_READ_REUSE_SECONDS, MacConversation, RemoteRead};
-use super::remote::{hand_to_the_avatar_host, read_entries, remote_addressee, remote_purpose};
+use super::remote::{
+    hand_to_the_avatar_host, move_at_the_avatar_host, read_entries, remote_addressee,
+    remote_purpose,
+};
 use crate::listener::Boundary;
 
 fn lately_listening_here(seat: &MacConversation) -> bool {
@@ -73,4 +76,11 @@ pub(super) fn hand_to(seat: &MacConversation, addressee: &Addressee) -> Boundary
         return seat.here.hand_to(addressee);
     }
     hand_to_the_avatar_host(seat.edges, addressee)
+}
+
+pub(super) fn session_moved(seat: &MacConversation, from: &str, to: &str) -> Boundary<()> {
+    if seat.edges.listening_here() {
+        return seat.here.session_moved(from, to);
+    }
+    move_at_the_avatar_host(seat.edges, from, to)
 }

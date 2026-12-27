@@ -66,6 +66,10 @@ impl ConversationSeat for MacConversation<'_> {
         routing::hand_to(self, addressee)
     }
 
+    fn session_moved(&self, from: &str, to: &str) -> Boundary<()> {
+        routing::session_moved(self, from, to)
+    }
+
     fn note_addressee(&self, _sequence: u64, _to: &AddressedTo) -> Boundary<()> {
         Ok(())
     }

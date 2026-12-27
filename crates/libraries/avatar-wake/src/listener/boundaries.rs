@@ -1,3 +1,4 @@
+use crate::arbitration::pane_moves::AgentPane;
 use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
@@ -19,7 +20,7 @@ pub trait WakeEffects {
     fn claim_wake(&self, session: &Session) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
-    fn agent_panes(&self) -> Option<Vec<String>>;
+    fn agent_panes(&self) -> Option<Vec<AgentPane>>;
     fn begin_opening(&self) -> Boundary<()>;
     fn end_opening(&self);
     fn close_conversation(&self);
@@ -43,6 +44,7 @@ pub trait ConversationSeat {
     fn listening_purpose(&self) -> Boundary<Option<ListenerPurpose>>;
     fn addressee(&self) -> Boundary<Option<Addressee>>;
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()>;
+    fn session_moved(&self, from: &str, to: &str) -> Boundary<()>;
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
     fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>>;
     fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()>;
