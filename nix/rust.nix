@@ -7,7 +7,7 @@ let
   bloodSource = path: _type: builtins.match ".*/crates/.*\\.blood$" path != null;
   embeddedAsset =
     path: _type:
-    builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/[^/]+|skills/avatar/avatars/jarvis\\.jpeg)$" path
+    builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/.+|skills/avatar/avatars/jarvis\\.jpeg)$" path
     != null;
   src = lib.cleanSourceWith {
     src = ../.;

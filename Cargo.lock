@@ -336,6 +336,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "avatar-fourier"
+version = "0.1.0"
+dependencies = [
+ "realfft",
+ "rubato",
+]
+
+[[package]]
 name = "avatar-holder"
 version = "0.1.0"
 dependencies = [
@@ -353,12 +361,12 @@ name = "avatar-listening"
 version = "0.1.0"
 dependencies = [
  "avatar-floor",
+ "avatar-fourier",
  "avatar-transcript",
  "clap",
  "futures-util",
  "nix",
  "num-traits",
- "realfft",
  "regex",
  "serde",
  "serde_json",
@@ -409,8 +417,8 @@ dependencies = [
 name = "avatar-room-audio"
 version = "0.1.0"
 dependencies = [
+ "avatar-fourier",
  "num-traits",
- "rubato",
  "serde_json",
 ]
 

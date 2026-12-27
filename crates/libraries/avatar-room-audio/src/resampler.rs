@@ -2,14 +2,12 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::num::NonZeroUsize;
 
+use avatar_fourier::BlockResampler;
 use num_traits::AsPrimitive;
-use rubato::{FftFixedIn, Resampler};
 
 use crate::pcm::{decode_whole_samples, encode_samples};
 
 const SHORTEST_BLOCK_FRAMES: usize = 160;
-const BLOCK_PARTS: usize = 1;
-const CHANNELS: usize = 1;
 
 #[derive(Debug)]
 pub struct ResamplingFailure(String);
@@ -27,7 +25,7 @@ fn failure(cause: impl Display) -> ResamplingFailure {
 }
 
 pub struct BandLimitedResampler {
-    engine: FftFixedIn<f32>,
+    engine: BlockResampler,
     pending: Vec<f32>,
 }
 
@@ -38,7 +36,7 @@ impl BandLimitedResampler {
     ) -> Result<Self, ResamplingFailure> {
         let (source, target) = (source_rate.get(), target_rate.get());
         let block = SHORTEST_BLOCK_FRAMES * source.div_ceil(target);
-        let engine = FftFixedIn::new(source, target, block, BLOCK_PARTS, CHANNELS);
+        let engine = BlockResampler::new(source, target, block);
         Ok(Self {
             engine: engine.map_err(failure)?,
             pending: Vec::new(),
@@ -53,16 +51,15 @@ impl BandLimitedResampler {
     pub fn resample(&mut self, incoming: &[i16]) -> Result<Vec<i16>, ResamplingFailure> {
         let levels = incoming.iter().map(|sample| f32::from(*sample));
         self.pending.extend(levels);
-        let whole_blocks = self.pending.len() / self.engine.input_frames_next();
+        let whole_blocks = self.pending.len() / self.engine.block_frames();
         let blocks = (0..whole_blocks).map(|_| self.next_block_resampled());
         Ok(blocks.collect::<Result<Vec<_>, _>>()?.concat())
     }
 
     fn next_block_resampled(&mut self) -> Result<Vec<i16>, ResamplingFailure> {
-        let frames = self.engine.input_frames_next();
+        let frames = self.engine.block_frames();
         let block: Vec<f32> = self.pending.drain(..frames).collect();
-        let channels = self.engine.process(&[block], None).map_err(failure)?;
-        let levels = channels.into_iter().flatten();
-        Ok(levels.map(|level| level.round().as_()).collect())
+        let levels = self.engine.resample(&block).map_err(failure)?;
+        Ok(levels.iter().map(|level| level.round().as_()).collect())
     }
 }
