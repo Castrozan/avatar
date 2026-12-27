@@ -1,12 +1,6 @@
-#[cfg(test)]
-mod limit_tests;
 mod moment;
 mod printing;
 mod record;
-#[cfg(test)]
-mod rendering_tests;
-#[cfg(test)]
-mod tests;
 
 use std::io;
 

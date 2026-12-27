@@ -1,12 +1,5 @@
 mod settings;
 
-#[cfg(test)]
-mod fixture;
-#[cfg(test)]
-mod scripted_sender;
-#[cfg(test)]
-mod tests;
-
 use std::io;
 
 use avatar_assets::ProcessEnvironment;

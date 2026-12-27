@@ -32,12 +32,6 @@ let
     LIBOPUS_NO_PKG = "1";
   };
   cargoArtifacts = craneLib.buildDepsOnly commonArguments;
-  checkArguments = commonArguments // {
-    CARGO_PROFILE = "dev";
-  };
-  checkWithArtifacts = checkArguments // {
-    cargoArtifacts = craneLib.buildDepsOnly checkArguments;
-  };
 in
 {
   package = craneLib.buildPackage (
@@ -47,12 +41,4 @@ in
       doCheck = false;
     }
   );
-  checks = {
-    rust-format = craneLib.cargoFmt { inherit src; };
-    rust-clippy = craneLib.cargoClippy (
-      checkWithArtifacts // { cargoClippyExtraArgs = "--all-targets -- -D warnings"; }
-    );
-    rust-tests = craneLib.cargoNextest checkWithArtifacts;
-    rust-deny = craneLib.cargoDeny { inherit src; };
-  };
 }

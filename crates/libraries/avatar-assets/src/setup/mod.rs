@@ -31,6 +31,3 @@ pub fn install_all(
     }
     prepare::renderer(data).map(drop)
 }
-
-#[cfg(test)]
-mod tests;

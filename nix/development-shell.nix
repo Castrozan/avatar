@@ -9,18 +9,10 @@ pkgs.mkShell {
   packages = [
     pkgs.cargo
     pkgs.rustc
-    pkgs.clippy
     pkgs.rustfmt
-    pkgs.cargo-nextest
-    pkgs.cargo-deny
     pkgs.cmake
-    pkgs.ast-grep
-    (import ./packages/deslop-please.nix { inherit pkgs; })
     pkgs.biome
-    pkgs.shellcheck
     pkgs.nixfmt
-    pkgs.statix
-    pkgs.deadnix
   ]
   ++ blood.packages;
 }

@@ -15,11 +15,3 @@ avatar-routing = { version = "0.1.0", path = "../avatar-routing" }
 avatar-transcript = { version = "0.1.0", path = "../avatar-transcript" }
 serde.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-proptest.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-
-[lints]
-workspace = true

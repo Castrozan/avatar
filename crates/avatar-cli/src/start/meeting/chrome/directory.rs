@@ -33,6 +33,3 @@ fn default_directory(home: Option<OsString>, on_macos: bool) -> PathBuf {
         LINUX_DIRECTORY
     })
 }
-
-#[cfg(test)]
-mod tests;

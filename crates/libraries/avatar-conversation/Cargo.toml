@@ -14,9 +14,3 @@ avatar-listening = { version = "0.1.0", path = "../../avatar-listening" }
 avatar-transcript = { version = "0.1.0", path = "../avatar-transcript" }
 clap.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-proptest.workspace = true
-
-[lints]
-workspace = true

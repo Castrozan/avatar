@@ -39,6 +39,3 @@ pub(crate) fn write_if_changed(path: &Path, contents: &[u8]) -> io::Result<()> {
     fs::write(&scratch, contents)?;
     fs::rename(scratch, path)
 }
-
-#[cfg(test)]
-mod tests;

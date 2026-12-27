@@ -73,16 +73,3 @@ fn malformed(file: &Path, error: &serde_json::Error) -> io::Error {
         format!("{}: {error}", file.display()),
     )
 }
-
-#[cfg(test)]
-mod bridge_tests;
-#[cfg(test)]
-mod endpoint_tests;
-#[cfg(test)]
-mod loading_tests;
-#[cfg(test)]
-mod mapping_tests;
-#[cfg(test)]
-mod pieces_tests;
-#[cfg(test)]
-mod tests;

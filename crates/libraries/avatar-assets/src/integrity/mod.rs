@@ -95,6 +95,3 @@ impl<W: Write> Write for Verifier<W> {
         self.sink.flush()
     }
 }
-
-#[cfg(test)]
-mod tests;

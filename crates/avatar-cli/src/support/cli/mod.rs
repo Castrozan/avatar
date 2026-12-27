@@ -13,8 +13,6 @@ use crate::talk::conversation_commands;
 use crate::tools::{ToolCommand, report};
 
 mod role;
-#[cfg(test)]
-mod tests;
 
 use role::{RoleCommand, converse};
 

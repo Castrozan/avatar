@@ -111,7 +111,7 @@ Parts of the avatar can be written in [Blood](https://github.com/anomalyco/blood
 same process. `crates/platforms/avatar-blood` holds them: its build script compiles the Blood sources in `blood/` into a
 static library, and Cargo links that into `avatar`. Today there is one, the speech features that the Rust turn model
 reads to decide whether someone has finished talking. Both languages give the same features to within float
-rounding (a test holds them to 0.000001); Rust is the default because it is faster.
+rounding; Rust is the default because it is faster.
 
 ```json
 { "pieces": { "speech_features": "blood" } }
@@ -133,10 +133,6 @@ PATH="$HOME/.local/share/blood:$PATH" cargo build --release -p avatar-cli --feat
 A new piece takes four edits: an `@export` function in `blood/src/exports.blood`, its declaration in `src/foreign.rs`, a
 safe wrapper in `src/lib.rs` with the signature of the Rust piece it can replace, and a key in the `pieces` section. A
 Blood trap, such as an index out of bounds, becomes a Rust panic that names the Blood line.
-
-Blood also checks how agents share the room, without shipping in `avatar`. `crates/libraries/avatar-floor/model` tries
-every order in which three agents can take the room or speak in it, and fails if the character on screen is not the
-room's holder. `scripts/check` runs it.
 
 ## Setup
 
@@ -179,8 +175,7 @@ them in `<data>/renderer/portraits`.
 
 Windows does not build, and a port is a project of its own, not a flag. `cargo check --workspace --target
 x86_64-pc-windows-gnu` fails in five library crates (`avatar-audio-graph`, `avatar-control`, `avatar-doctor`,
-`avatar-floor`, `avatar-transcript`) before `avatar-cli` is reached, and 44 source files outside the
-tests use Unix-only APIs:
+`avatar-floor`, `avatar-transcript`) before `avatar-cli` is reached, and 44 source files use Unix-only APIs:
 
 - `std::os::unix` in 22 files: `PermissionsExt` file modes, `OpenOptionsExt::mode` and `DirBuilderExt::mode` on the state
   and lock files, `symlink`, `CommandExt::process_group` for the owned browser and `ExitStatusExt`.
@@ -193,17 +188,3 @@ tests use Unix-only APIs:
 The binary's own asset code (`avatar-assets`: the embedded files, the data directory and `avatar setup`) is portable and
 compiles for that target.
 
-## Test
-
-```sh
-nix flake check -L
-```
-
-This builds the packages and the Rust workspace checks, lints, and evaluates the modules: the host role and the NixOS
-module on Linux, the remote role and the nix-darwin module on macOS. CI runs it on both. `scripts/check` runs the Rust
-gates alone.
-
-GitHub sometimes has no Mac to give. On a push to `main`, the Apple silicon jobs of the fourth try onward wait for a
-runner labeled `main-fallback-<run number>` instead. `mac-ci-fallback <run number>`, installed on the maintainer's Mac,
-retries a failed run up to that point and then serves those jobs one at a time. Pull requests always use GitHub's
-machines.

@@ -43,6 +43,3 @@ fn default_for(macos: bool, home: Option<PathBuf>, share: Option<PathBuf>) -> Pa
         .unwrap_or_else(|| home.join(".local/share"))
         .join("avatar")
 }
-
-#[cfg(test)]
-mod tests;

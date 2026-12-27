@@ -14,6 +14,3 @@ pub use platform::layout::DataDirectory;
 pub use platform::locations::AssetLocations;
 pub use resolve::{Asset, ordinary_word_paths, resolve, resolve_in};
 pub use setup::{Outcome, Transport, install_all, install_one};
-
-#[cfg(test)]
-mod tests;

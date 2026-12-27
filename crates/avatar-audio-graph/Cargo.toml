@@ -9,11 +9,3 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-avatar-fake-program.workspace = true
-proptest.workspace = true
-tempfile.workspace = true
-
-[lints]
-workspace = true

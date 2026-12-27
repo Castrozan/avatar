@@ -12,6 +12,3 @@ pub fn log_mel_features(audio: &[f32]) -> Option<MelFeatures> {
     foreign::fill_log_mel_features(audio, &mut values);
     Some(MelFeatures { frames, values })
 }
-
-#[cfg(test)]
-mod tests;

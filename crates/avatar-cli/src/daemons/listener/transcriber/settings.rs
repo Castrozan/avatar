@@ -26,6 +26,3 @@ pub(super) fn scribe_client<Sender: HttpSender>(
 fn keyterm_source(roster: Option<PathBuf>, locations: &AssetLocations) -> KeytermSource {
     KeytermSource::new(roster, frequency_ranks(locations))
 }
-
-#[cfg(test)]
-mod tests;

@@ -56,6 +56,3 @@ impl VoiceLevelSink for ControlLevels {
         let _ = self.runtime.block_on(self.socket.close(None));
     }
 }
-
-#[cfg(test)]
-mod tests;

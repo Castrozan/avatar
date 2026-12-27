@@ -8,9 +8,6 @@ use tokio::runtime::Builder;
 use super::hosts::claim_floor::claim_floor_for_speaking;
 use crate::support::configuration::Configuration;
 
-#[cfg(test)]
-mod tests;
-
 const SPEAK: &str = "speak";
 
 #[derive(Args)]

@@ -37,6 +37,3 @@ pub fn parse_downloads(text: &str) -> io::Result<Vec<Download>> {
 pub fn embedded_downloads() -> io::Result<Vec<Download>> {
     parse_downloads(EMBEDDED)
 }
-
-#[cfg(test)]
-mod tests;

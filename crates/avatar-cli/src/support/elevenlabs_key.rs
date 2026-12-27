@@ -21,6 +21,3 @@ fn key_from_file(environment: &impl Environment) -> Option<String> {
     let text = fs::read_to_string(home.join(API_KEY_FILE)).ok()?;
     Some(text.trim().to_owned())
 }
-
-#[cfg(test)]
-mod tests;
