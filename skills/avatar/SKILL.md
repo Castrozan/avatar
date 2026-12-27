@@ -31,8 +31,8 @@ Run `avatar open`, then `avatar ask "TEXT" EMOTION` per turn (it waits up to 100
 `[voice]` tag, nothing on silence), then `avatar close` when the user says goodbye or dismisses you. A second `open`
 joins the conversation and `close` only leaves it. Each heard line reads `[voice] [to: NAME] TEXT`: answer lines to you,
 `everyone` or `unknown`, and stay silent on lines for another Servant. `avatar hear` waits without speaking,
-`avatar say` speaks without waiting. A background watcher runs `avatar follow` instead; use `say` meanwhile, since `ask` and `hear`
-refuse. Leave the language unpinned. Show the window (`avatar show`, then `avatar hide`) only when seeing it helps.
+`avatar say` speaks without waiting. A background watcher runs `avatar follow` instead; use `say` meanwhile, since
+`ask` and `hear` refuse. Leave the language unpinned. Show the window (`avatar show`, then `avatar hide`) only when seeing it helps.
 
 The user hears you and does not read your terminal: one short sentence in the language spoken, without markup, in a
 single `ask` or `say`, never chained for one reply, and a word first before long work. `interrupted` means the user
