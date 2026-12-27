@@ -42,7 +42,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: binary
-          key: avatar-${{ matrix.target }}-${{ hashFiles('Cargo.*', 'crates/**', 'runtime/**', 'skills/avatar/avatars/jarvis.jpeg', 'nix/blood/releases.sha256', 'scripts/install-blood', '.github/workflows/release.yml') }}
+          key: avatar-${{ matrix.target }}-${{ hashFiles('Cargo.*', '.cargo/config.toml', 'crates/**', 'runtime/**', 'skills/avatar/avatars/jarvis.jpeg', 'nix/blood/releases.sha256', 'scripts/install-blood', '.github/workflows/release.yml') }}
       - name: Install CMake for the bundled Opus codec and Clang for Blood
         if: matrix.container && steps.binary.outputs.cache-hit != 'true'
         run: apt-get update && apt-get install --yes --no-install-recommends cmake clang-19
