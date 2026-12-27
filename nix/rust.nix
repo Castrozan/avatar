@@ -24,10 +24,13 @@ let
   commonArguments = blood.environment // {
     inherit src;
     strictDeps = true;
-    nativeBuildInputs = [ pkgs.cmake ] ++ blood.packages;
+    nativeBuildInputs = [ pkgs.pkg-config ] ++ blood.packages;
+    buildInputs = [
+      pkgs.libopus
+      pkgs.sqlite
+    ];
     cargoExtraArgs = "--locked ${blood.cargoArguments}";
-    dontUseCmakeConfigure = true;
-    LIBOPUS_NO_PKG = "1";
+    LIBSQLITE3_SYS_USE_PKG_CONFIG = "1";
   };
   cargoArtifacts = craneLib.buildDepsOnly (
     commonArguments

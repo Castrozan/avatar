@@ -4,13 +4,15 @@ let
 in
 pkgs.mkShell {
   env = blood.environment // {
-    AVATAR_CARGO_ARGUMENTS = blood.cargoArguments;
+    LIBSQLITE3_SYS_USE_PKG_CONFIG = "1";
   };
   packages = [
     pkgs.cargo
     pkgs.rustc
     pkgs.rustfmt
-    pkgs.cmake
+    pkgs.pkg-config
+    pkgs.libopus
+    pkgs.sqlite
     pkgs.biome
     pkgs.nixfmt
   ]
