@@ -29,9 +29,11 @@ impl<'a> WakeListener<'a> {
     #[must_use]
     pub fn sessions_heard_anywhere(&self, text: &str) -> Vec<Session> {
         let texts = folded_texts(&word_matches(text));
+        let called = self.addressed(text).map(|wake| wake.session);
         (0..texts.len())
             .filter_map(|start| self.hear(&leading_windows(&texts, start)))
             .map(|(session, _)| session)
+            .chain(called)
             .fold(Vec::new(), push_distinct)
     }
 
