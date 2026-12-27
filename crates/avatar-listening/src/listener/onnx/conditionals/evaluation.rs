@@ -2,7 +2,8 @@ use std::collections::HashSet;
 
 use tract_onnx::pb::{GraphProto, ModelProto, NodeProto, ValueInfoProto};
 use tract_onnx::prelude::{
-    Framework, InferenceFact, InferenceModelExt, IntoTensor, TValue, TVec, TractResult, onnx,
+    Framework, InferenceFact, InferenceModelExt, IntoRunnable, IntoTensor, TValue, TVec,
+    TractResult, onnx,
 };
 use tract_onnx::tract_core::internal::bail;
 
@@ -14,7 +15,7 @@ pub(super) fn condition_holds(
     let mut isolated = proto.clone();
     isolate_condition(&mut isolated, position);
     let outputs = run_probe(&isolated, probe)?;
-    let Some(flag) = outputs[0].as_slice::<bool>()?.first() else {
+    let Some(flag) = outputs[0].try_as_plain_ram()?.as_slice::<bool>()?.first() else {
         bail!("empty condition");
     };
     Ok(*flag)

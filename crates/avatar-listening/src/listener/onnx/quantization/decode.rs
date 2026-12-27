@@ -16,7 +16,7 @@ pub(super) fn integers(tensor: &TensorProto) -> Vec<i32> {
     if tensor.raw_data.is_empty() {
         return tensor.int32_data.clone();
     }
-    raw_integers(DataType::from_i32(tensor.data_type), &tensor.raw_data)
+    raw_integers(DataType::try_from(tensor.data_type).ok(), &tensor.raw_data)
 }
 
 fn raw_integers(data_type: Option<DataType>, raw: &[u8]) -> Vec<i32> {

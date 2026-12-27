@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use tract_onnx::prelude::{
-    Datum, Framework, InferenceFact, InferenceModelExt, IntoTValue, RunnableModel, Tensor,
-    TractResult, TypedFact, TypedModel, TypedOp, onnx, tvec,
+    Datum, Framework, InferenceFact, InferenceModelExt, IntoRunnable, IntoTValue, RunnableModel,
+    Tensor, TractResult, TypedFact, TypedOp, onnx, tvec,
 };
 
 use super::input::embedding_features;
@@ -10,7 +10,7 @@ use super::windows::{LONG_WINDOW_FRAMES, SHORT_WINDOW_FRAMES, window_starts, win
 use crate::fbank::{FilterbankFeatures, MEL_BINS};
 use crate::listener::speaker_identity::{Embedder, EmbedderLoader, mean_vector, unit_vector};
 
-type Runnable = RunnableModel<TypedFact, Box<dyn TypedOp>, TypedModel>;
+type Runnable = std::sync::Arc<RunnableModel<TypedFact, Box<dyn TypedOp>>>;
 
 struct WindowNetwork {
     length: usize,
@@ -41,7 +41,7 @@ impl WindowNetwork {
     fn infer(&self, values: &[f32]) -> TractResult<Vec<f64>> {
         let input = Tensor::from_shape(&[1, self.length, MEL_BINS], values)?;
         let outputs = self.runnable.run(tvec!(input.into_tvalue()))?;
-        let embedding = outputs[0].as_slice::<f32>()?;
+        let embedding = outputs[0].try_as_plain_ram()?.as_slice::<f32>()?;
         Ok(embedding.iter().map(|value| f64::from(*value)).collect())
     }
 

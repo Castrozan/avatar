@@ -45,7 +45,13 @@ impl SileroModel {
             sample_rate().into()
         );
         let outputs = self.network.run(inputs)?;
-        let probability = outputs[0].to_scalar::<f32>().ok().copied()?;
+        let probability = outputs[0]
+            .try_as_plain_ram()
+            .ok()?
+            .as_slice::<f32>()
+            .ok()?
+            .first()
+            .copied()?;
         Some((probability, outputs[1].clone().into_tensor()))
     }
 }

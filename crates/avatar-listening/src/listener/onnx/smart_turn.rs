@@ -26,7 +26,13 @@ impl SmartTurnModel {
 }
 
 fn first_probability(outputs: &TVec<TValue>) -> Option<f32> {
-    outputs[0].as_slice::<f32>().ok()?.first().copied()
+    outputs[0]
+        .try_as_plain_ram()
+        .ok()?
+        .as_slice::<f32>()
+        .ok()?
+        .first()
+        .copied()
 }
 
 impl TurnProbabilityModel for SmartTurnModel {

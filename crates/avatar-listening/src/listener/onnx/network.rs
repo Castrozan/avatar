@@ -2,11 +2,11 @@ use std::path::Path;
 
 use tract_onnx::pb::ModelProto;
 use tract_onnx::prelude::{
-    Framework, InferenceFact, InferenceModelExt, RunnableModel, Symbol, SymbolValues, TDim, TValue,
+    Framework, InferenceFact, InferenceModelExt, IntoRunnable, RunnableModel, Symbol, TDim, TValue,
     TVec, TractResult, TypedFact, TypedModel, TypedOp, onnx,
 };
 
-type Runnable = RunnableModel<TypedFact, Box<dyn TypedOp>, TypedModel>;
+type Runnable = std::sync::Arc<RunnableModel<TypedFact, Box<dyn TypedOp>>>;
 pub(super) type Rewrite = fn(&mut ModelProto) -> TractResult<()>;
 
 #[derive(Debug)]
@@ -48,10 +48,8 @@ fn build(path: &Path, input_facts: Vec<InferenceFact>, rewrite: Rewrite) -> Trac
 fn pin_batch_to_one(model: &TypedModel) -> TractResult<TypedModel> {
     let shape = &model.input_fact(0)?.shape;
     let pinned = shape.iter().filter_map(symbol_of);
-    let values = pinned.fold(SymbolValues::default(), |values, symbol| {
-        values.with(&symbol, 1)
-    });
-    model.concretize_dims(&values)
+    let values = pinned.map(|symbol| (symbol, TDim::from(1))).collect();
+    model.set_symbols(&values)
 }
 
 fn symbol_of(dimension: &TDim) -> Option<Symbol> {
