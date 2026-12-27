@@ -3,3 +3,6 @@ debug = "line-tables-only"
 
 [profile.release]
 strip = true
+
+[profile.release.package.avatar-cli]
+opt-level = 1
