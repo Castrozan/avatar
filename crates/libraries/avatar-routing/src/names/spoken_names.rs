@@ -7,6 +7,7 @@ const NICKNAMES: &[(&str, &[&str])] = &[
     ),
     ("Katsushika", &["Hokusai"]),
     ("Kingprotea", &["Protea"]),
+    ("Nikola", &["Tesla"]),
     ("Ozymandias", &["Ozzy", "Ozzie"]),
     ("Quetzalcoatl", &["Quetzal"]),
     ("Scheherazade", &["Shera", "Shira"]),
