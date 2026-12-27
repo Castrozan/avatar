@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
+const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 
 pub trait SeatProbe {
     fn health(&self) -> Option<Value>;

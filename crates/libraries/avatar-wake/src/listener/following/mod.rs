@@ -10,7 +10,6 @@ use super::failure::Boundary;
 use super::machine::{Phase, WakeListener};
 use super::records::report_conversation;
 use crate::arbitration::holder_presence::HolderAbsence;
-use crate::arbitration::pane_moves::SessionTrail;
 
 mod closing;
 mod delivery;
@@ -32,7 +31,6 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
     listener.holder_absence = HolderAbsence::default();
-    listener.session_trail = SessionTrail::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
     }
