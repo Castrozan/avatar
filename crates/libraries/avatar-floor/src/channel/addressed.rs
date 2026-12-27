@@ -14,6 +14,17 @@ pub enum AddressedTo {
     Unknown,
 }
 
+impl AddressedTo {
+    #[must_use]
+    pub fn tag(&self) -> String {
+        match self {
+            Self::Servant(servant) => format!("[to: {servant}]"),
+            Self::Everyone => "[to: everyone]".to_owned(),
+            Self::Unknown => "[to: unknown]".to_owned(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Note {
     sequence: u64,

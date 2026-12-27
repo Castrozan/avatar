@@ -3,7 +3,8 @@ use serde_json::{Value, json};
 
 use crate::addressing::request::{NOBODY, QUESTION};
 
-pub const CONFIDENCE_FLOOR: f64 = 0.8;
+pub const WAKE_CONFIDENCE_FLOOR: f64 = 0.8;
+pub const CONVERSATION_CONFIDENCE_FLOOR: f64 = 0.6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -21,11 +22,12 @@ pub struct Verdict {
 }
 
 #[must_use]
-pub fn verdict(answers: &Value, candidates: &[String]) -> Verdict {
+pub fn verdict(answers: &Value, candidates: &[String], confidence_floor: f64) -> Verdict {
     let answer = addressee_answer(answers);
     let choice = answer.and_then(chosen_value);
     let confidence = answer.and_then(confidence_of);
-    let route = route_of(choice.as_deref(), confidence, candidates);
+    let is_sure = confidence.is_some_and(|value| value >= confidence_floor);
+    let route = route_of(choice.as_deref(), is_sure, candidates);
     Verdict {
         route,
         choice,
@@ -54,15 +56,12 @@ fn confidence_of(answer: &Value) -> Option<f64> {
         .filter(|confidence| (0.0..=1.0).contains(confidence))
 }
 
-fn route_of(choice: Option<&str>, confidence: Option<f64>, candidates: &[String]) -> Route {
+fn route_of(choice: Option<&str>, is_sure: bool, candidates: &[String]) -> Route {
     match choice {
         Some(NOBODY) => Route::Nobody,
-        Some(name) if is_candidate(name, confidence, candidates) => Route::Candidate,
+        Some(name) if is_sure && candidates.iter().any(|candidate| candidate == name) => {
+            Route::Candidate
+        }
         _ => Route::Keep,
     }
-}
-
-fn is_candidate(name: &str, confidence: Option<f64>, candidates: &[String]) -> bool {
-    confidence.is_some_and(|value| value >= CONFIDENCE_FLOOR)
-        && candidates.iter().any(|candidate| candidate == name)
 }

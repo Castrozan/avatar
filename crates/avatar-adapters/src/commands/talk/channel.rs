@@ -5,7 +5,7 @@ use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::Channel;
 use avatar_floor::channel::{self, AddressedTo};
 
-use super::lock::is_held;
+use super::lock::is_listening;
 use crate::commands::panes::{AgentDirectory, Listings};
 
 pub struct RoomChannel {
@@ -50,7 +50,7 @@ struct Liveness<'room> {
 impl Liveness<'_> {
     fn of(&self, member: &str, host: Option<&str>) -> bool {
         let kept = self.keeping == Some(member) || member.is_empty();
-        kept || is_held(self.directory, member) || self.listings.may_list(host, member)
+        kept || is_listening(self.directory, member) || self.listings.may_list(host, member)
     }
 }
 

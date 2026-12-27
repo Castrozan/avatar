@@ -1,7 +1,7 @@
 use crate::talk::effects::report_lines::withheld_line;
 use crate::talk::failure::TalkFailure;
 use crate::talk::hearing::{POLL_SECONDS, read_since};
-use crate::talk::ports::{Boundaries, Clock, Environment, Files, RoomClaim, RoomClaims};
+use crate::talk::ports::{Boundaries, Channel, Clock, Environment, Files, RoomClaim, RoomClaims};
 use crate::talk::state::channel::last_heard;
 use crate::talk::state::this_pane;
 use crate::turn_taking::{WithheldReason, queued_behind_a_stopped_reply};
@@ -38,18 +38,20 @@ fn unheard_words(boundary: &mut impl Boundaries) -> Result<bool, TalkFailure> {
     Ok(!read_since(boundary, heard)?.is_empty())
 }
 
-fn held_by_another(boundary: &mut (impl RoomClaims + Environment)) -> Result<bool, TalkFailure> {
+fn left_out_of_the_room(
+    boundary: &mut (impl RoomClaims + Channel + Environment),
+) -> Result<bool, TalkFailure> {
     let Some(pane) = this_pane(boundary).filter(|pane| !pane.is_empty()) else {
         return Ok(false);
     };
     let claim = boundary.claim_the_room(&pane)?;
-    Ok(matches!(claim, RoomClaim::HeldBy(_)))
+    Ok(matches!(claim, RoomClaim::HeldBy(_)) && boundary.cursor(&pane)?.is_none())
 }
 
 pub(super) fn withheld_reason(
     boundary: &mut impl Boundaries,
 ) -> Result<Option<WithheldReason>, TalkFailure> {
-    if held_by_another(boundary)? {
+    if left_out_of_the_room(boundary)? {
         return Ok(Some(WithheldReason::Floor));
     }
     if queued(boundary) {

@@ -1,11 +1,12 @@
 use std::fs;
 
 use avatar_adapters::clock::wall_seconds;
+use avatar_adapters::commands::is_listening;
 use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::Addressee as StoredAddressee;
 use avatar_floor::addressee::{Addressee, current};
-use avatar_floor::channel::{AddressedTo, note};
+use avatar_floor::channel::{AddressedTo, Joined, advance, joined_before, note};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
 use avatar_listening::listener::session::{SessionDirectory, quiet_seconds_since};
@@ -86,5 +87,18 @@ impl ConversationSeat for Machine {
 
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()> {
         note(&self.directory, sequence, to).map_err(|error| unavailable(&error))
+    }
+
+    fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>> {
+        let mut joined =
+            joined_before(&self.directory, sequence).map_err(|error| unavailable(&error))?;
+        for member in &mut joined {
+            member.listening = is_listening(&self.directory, &member.pane);
+        }
+        Ok(joined)
+    }
+
+    fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()> {
+        advance(&self.directory, pane, sequence).map_err(|error| unavailable(&error))
     }
 }

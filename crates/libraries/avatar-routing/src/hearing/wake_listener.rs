@@ -31,7 +31,7 @@ impl<'a> WakeListener<'a> {
         let texts = folded_texts(&word_matches(text));
         let called = self.addressed(text).map(|wake| wake.session);
         (0..texts.len())
-            .filter_map(|start| self.hear(&leading_windows(&texts, start)))
+            .filter_map(|start| self.hear_from(&texts, start))
             .map(|(session, _)| session)
             .chain(called)
             .fold(Vec::new(), push_distinct)
@@ -60,6 +60,12 @@ impl<'a> WakeListener<'a> {
     #[must_use]
     pub fn named_in_turn(&self, text: &str) -> Option<WakeMatch> {
         self.addressed(text).or_else(|| self.vocative(text))
+    }
+
+    fn hear_from(&self, texts: &[String], start: usize) -> Option<(Session, usize)> {
+        let windows = leading_windows(texts, start);
+        let after_a_call = || self.hear_by_sound(texts.get(start.checked_sub(1)?)?, &windows);
+        self.hear(&windows).or_else(after_a_call)
     }
 
     fn hear(&self, windows: &[Vec<String>]) -> Option<(Session, usize)> {

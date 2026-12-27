@@ -6,17 +6,24 @@ use super::super::failure::Boundary;
 use super::super::records::{Delivery, report_delivery};
 use super::setting::{Setting, spoken_prompt};
 
+pub(in crate::listener) fn handed_the_prompt_at(
+    effects: &dyn WakeEffects,
+    (pane, host): (&str, Option<&str>),
+    text: &str,
+) -> Boundary<&'static str> {
+    if effects.prompt_now(pane, text, host)? {
+        return Ok("prompt");
+    }
+    effects.notify_at_idle(pane, text, host)?;
+    Ok("notify")
+}
+
 fn handed_the_prompt(
     effects: &dyn WakeEffects,
     session: &Session,
     text: &str,
 ) -> Boundary<&'static str> {
-    let host = session.host.as_deref();
-    if effects.prompt_now(&session.pane, text, host)? {
-        return Ok("prompt");
-    }
-    effects.notify_at_idle(&session.pane, text, host)?;
-    Ok("notify")
+    handed_the_prompt_at(effects, (&session.pane, session.host.as_deref()), text)
 }
 
 pub(in crate::listener) struct Dispatch<'a> {

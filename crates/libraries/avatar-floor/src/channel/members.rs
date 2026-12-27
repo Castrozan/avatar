@@ -16,6 +16,13 @@ struct Member {
     host: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Joined {
+    pub pane: String,
+    pub host: Option<String>,
+    pub listening: bool,
+}
+
 type Cursors = BTreeMap<String, Member>;
 
 fn read(directory: &Path) -> io::Result<Cursors> {
@@ -59,6 +66,19 @@ pub fn join(directory: &Path, pane: &str, cursor: u64, host: Option<&str>) -> io
 
 pub fn cursor(directory: &Path, pane: &str) -> io::Result<Option<u64>> {
     Ok(read(directory)?.get(pane).map(|member| member.cursor))
+}
+
+pub fn joined_before(directory: &Path, sequence: u64) -> io::Result<Vec<Joined>> {
+    let unread = read(directory)?
+        .into_iter()
+        .filter(|(_, member)| member.cursor < sequence);
+    Ok(unread
+        .map(|(pane, member)| Joined {
+            pane,
+            host: member.host,
+            listening: false,
+        })
+        .collect())
 }
 
 pub fn advance(directory: &Path, pane: &str, sequence: u64) -> io::Result<()> {

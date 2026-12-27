@@ -21,5 +21,6 @@ pub use ssh::SshHost;
 pub use systemctl::Systemctl;
 pub use talk::{
     A2aLookup, Endpoints, FlockConsumerLock, HealthProbe, ReadinessTiming, RoomChannel, RoomFloor,
-    SystemdUnits, TalkListener, TalkProcess, hide_avatar_window, present_avatar_window,
+    SystemdUnits, TalkListener, TalkProcess, hide_avatar_window, is_listening,
+    present_avatar_window,
 };

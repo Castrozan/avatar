@@ -1,5 +1,5 @@
 use avatar_floor::addressee::Addressee;
-use avatar_floor::channel::AddressedTo;
+use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_routing::names::session::Session;
 use avatar_transcript::archive::utterance::HeardUtterance;
@@ -45,6 +45,8 @@ pub trait ConversationSeat {
     fn quiet_seconds(&self) -> f64;
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()>;
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
+    fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>>;
+    fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()>;
 }
 
 pub trait Microphone {

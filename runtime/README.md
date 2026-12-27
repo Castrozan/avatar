@@ -334,7 +334,9 @@ During a conversation the wake reads that conversation's transcript instead of t
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the
 avatar runtime directory names the session now addressed and gives it the floor. The conversation is a channel:
 `members.json` there holds one cursor per joined session, `avatar open` from a session joins it at the latest line, and
-every joined session's `avatar follow` prints every later line at the same time, as `[voice] [to: NAME] TEXT`.
+every later line is typed into every joined session by the avatar host's wake, as `[voice] [to: NAME] TEXT`. The
+session it addresses gets it as a prompt, the others once they are idle, and a session that is running `follow`, `hear` or
+`ask` reads it there instead. Any joined session can speak, one at a time; one that never joined is refused.
 `addressed.jsonl` records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`;
 a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac wake
 records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and

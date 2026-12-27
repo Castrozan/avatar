@@ -20,11 +20,12 @@ pub(super) fn note_the_addressee(
     boundaries: Boundaries,
     turn: &Entry,
     matched: Option<&WakeMatch>,
-) -> Boundary<()> {
+) -> Boundary<AddressedTo> {
     let to = matched.map_or_else(
         || without_a_name(boundaries, turn),
         |found| AddressedTo::Servant(found.session.servant.clone()),
     );
     let sequence = u64::try_from(turn.sequence).unwrap_or_default();
-    boundaries.seat.note_addressee(sequence, &to)
+    boundaries.seat.note_addressee(sequence, &to)?;
+    Ok(to)
 }

@@ -1,9 +1,11 @@
-use avatar_routing::addressing::decision::{Verdict, verdict};
+use avatar_routing::addressing::decision::{
+    CONVERSATION_CONFIDENCE_FLOOR, Verdict, WAKE_CONFIDENCE_FLOOR, verdict,
+};
 use serde_json::{Value, json};
 
 use super::boundaries::AddressingBoundaries;
 use super::decisions::DecisionUnavailable;
-use super::utterance::Utterance;
+use super::utterance::{Phase, Utterance};
 
 pub(super) struct DecisionReport<'a> {
     boundaries: &'a dyn AddressingBoundaries,
@@ -28,7 +30,11 @@ impl<'a> DecisionReport<'a> {
     }
 
     pub(super) fn answered(&self, answers: &Value) -> Verdict {
-        let decided = verdict(answers, self.names);
+        let confidence_floor = match self.utterance.phase {
+            Phase::Wake => WAKE_CONFIDENCE_FLOOR,
+            Phase::Conversation => CONVERSATION_CONFIDENCE_FLOOR,
+        };
+        let decided = verdict(answers, self.names, confidence_floor);
         let outcome = json!({"verdict": decided.route, "choice": decided.choice, "confidence": decided.confidence});
         self.record(&outcome);
         decided

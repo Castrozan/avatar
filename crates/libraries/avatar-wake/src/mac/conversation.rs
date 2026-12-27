@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use avatar_floor::addressee::Addressee;
-use avatar_floor::channel::AddressedTo;
+use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_holder::floor_holder::ThrottledCheck;
 
@@ -71,6 +71,14 @@ impl ConversationSeat for MacConversation<'_> {
     }
 
     fn note_addressee(&self, _sequence: u64, _to: &AddressedTo) -> Boundary<()> {
+        Ok(())
+    }
+
+    fn sessions_to_tell(&self, _sequence: u64) -> Boundary<Vec<Joined>> {
+        Ok(Vec::new())
+    }
+
+    fn note_told(&self, _pane: &str, _sequence: u64) -> Boundary<()> {
         Ok(())
     }
 }

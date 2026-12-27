@@ -26,12 +26,3 @@ pub(super) fn addressee_of_line(
     }
     Ok(judged.unwrap_or(AddressedTo::Unknown))
 }
-
-#[must_use]
-pub(super) fn tag_of(addressee: &AddressedTo) -> String {
-    match addressee {
-        AddressedTo::Servant(servant) => format!("[to: {servant}]"),
-        AddressedTo::Everyone => "[to: everyone]".to_owned(),
-        AddressedTo::Unknown => "[to: unknown]".to_owned(),
-    }
-}

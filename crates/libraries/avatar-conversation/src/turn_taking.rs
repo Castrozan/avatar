@@ -36,7 +36,9 @@ impl WithheldReason {
             Self::Unheard => {
                 "Nothing was said: the person said more first. Read it, then answer that."
             }
-            Self::Floor => "Nothing was said: another Servant holds the room.",
+            Self::Floor => {
+                "Nothing was said: another Servant holds the room. Run avatar open to join it."
+            }
         }
     }
 }

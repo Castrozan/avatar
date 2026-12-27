@@ -1,0 +1,94 @@
+use avatar_floor::channel::{AddressedTo, Joined};
+use avatar_floor::quiet::{Entry, ListenerPurpose};
+use avatar_routing::hearing::wake_phrase::WakeMatch;
+use serde_json::Value;
+
+use super::MEETING_SOURCE;
+use crate::listener::boundaries::Boundaries;
+use crate::listener::failure::Boundary;
+use crate::listener::hearing::prompts::handed_the_prompt_at;
+use crate::listener::machine::WakeListener;
+
+const STRANGER_DETAIL: &str = "stranger";
+const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
+
+#[derive(Debug)]
+pub(in crate::listener) struct Untold {
+    sequence: u64,
+    line: String,
+    to: AddressedTo,
+    woken_pane: Option<String>,
+    in_a_meeting: bool,
+}
+
+impl Untold {
+    pub(super) fn new(turn: &Entry, to: AddressedTo, woken: Option<&WakeMatch>) -> Self {
+        let stranger = turn.details.get(STRANGER_DETAIL) == Some(&Value::Bool(true));
+        let speaker = if stranger { UNKNOWN_SPEAKER_TAG } else { "" };
+        Self {
+            sequence: u64::try_from(turn.sequence).unwrap_or_default(),
+            line: format!("[voice]{speaker} {} {}", to.tag(), turn.text),
+            to,
+            woken_pane: woken.map(|found| found.session.pane.clone()),
+            in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),
+        }
+    }
+
+    fn asks_for_an_answer(&self, boundaries: Boundaries, pane: &str) -> bool {
+        let holder = || boundaries.seat.addressee().ok().flatten();
+        match self.to {
+            AddressedTo::Servant(_) => holder().is_some_and(|held| held.pane == pane),
+            AddressedTo::Everyone | AddressedTo::Unknown => true,
+        }
+    }
+}
+
+fn host_of<'a>(boundaries: Boundaries, joined: &'a Joined) -> Option<&'a str> {
+    let here = boundaries.effects.room_name();
+    joined
+        .host
+        .as_deref()
+        .filter(|host| here.as_deref() != Some(host))
+}
+
+fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()> {
+    let host = host_of(boundaries, joined);
+    if untold.woken_pane.as_deref() != Some(&joined.pane) {
+        if untold.asks_for_an_answer(boundaries, &joined.pane) {
+            handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
+        } else {
+            boundaries
+                .effects
+                .notify_at_idle(&joined.pane, &untold.line, host)?;
+        }
+    }
+    boundaries.seat.note_told(&joined.pane, untold.sequence)
+}
+
+fn still_untold(boundaries: Boundaries, untold: &Untold) -> bool {
+    let joined = match boundaries.seat.sessions_to_tell(untold.sequence) {
+        Ok(joined) => joined,
+        Err(failure) => {
+            let line = format!("Could not read who joined: {}", failure.message());
+            boundaries.effects.report(&line);
+            return false;
+        }
+    };
+    for session in joined.iter().filter(|session| !session.listening) {
+        if let Err(failure) = tell(boundaries, untold, session) {
+            let line = format!("Could not tell {}: {}", session.pane, failure.message());
+            boundaries.effects.report(&line);
+        }
+    }
+    joined.iter().any(|session| session.listening)
+}
+
+pub(super) fn tell_the_joined(listener: &mut WakeListener, boundaries: Boundaries) {
+    let purpose = boundaries.seat.listening_purpose().ok().flatten();
+    if listener.dry_run || purpose != Some(ListenerPurpose::Conversation) {
+        listener.untold.clear();
+    }
+    listener
+        .untold
+        .retain(|untold| !untold.in_a_meeting && still_untold(boundaries, untold));
+}

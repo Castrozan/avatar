@@ -6,6 +6,7 @@ use avatar_listening::barge_in::decision::VoiceActivity;
 use super::boundaries::{Boundaries, Microphone};
 use super::bridge::SessionCache;
 use super::capture::Capture;
+use super::following::Untold;
 use super::{following, hearing, steps};
 use crate::addressing::AddressingState;
 use crate::arbitration::holder_presence::HolderAbsence;
@@ -26,6 +27,7 @@ pub struct WakeListener {
     pub(super) transcriber_is_silent: bool,
     pub(super) voice_activity: Box<dyn VoiceActivity>,
     pub(super) phase: Phase,
+    pub(super) untold: Vec<Untold>,
 }
 
 impl WakeListener {
@@ -44,6 +46,7 @@ impl WakeListener {
             transcriber_is_silent: false,
             voice_activity,
             phase: Phase::Choosing,
+            untold: Vec::new(),
         }
     }
 

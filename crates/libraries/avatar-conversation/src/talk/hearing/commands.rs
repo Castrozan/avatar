@@ -1,5 +1,4 @@
 use super::VOICE_TAG;
-use super::label::tag_of;
 use super::utterance::{HeardLine, next_utterance};
 use super::watch::ListeningWatch;
 use crate::talk::cli::arguments::{AskArguments, WaitArguments};
@@ -37,7 +36,7 @@ fn voice_line(line: &HeardLine) -> String {
     };
     format!(
         "{VOICE_TAG}{speaker} {} {}\n",
-        tag_of(&line.addressee),
+        line.addressee.tag(),
         line.text
     )
 }

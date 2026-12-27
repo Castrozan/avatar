@@ -39,7 +39,7 @@ fn lock_file_name(member: &str) -> String {
     format!("{LOCK_PREFIX}{name}{LOCK_SUFFIX}")
 }
 
-pub(super) fn is_held(directory: &Path, member: &str) -> bool {
+pub fn is_listening(directory: &Path, member: &str) -> bool {
     let Ok(file) = File::open(directory.join(lock_file_name(member))) else {
         return false;
     };

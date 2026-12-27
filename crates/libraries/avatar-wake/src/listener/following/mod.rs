@@ -14,15 +14,19 @@ use crate::arbitration::holder_presence::HolderAbsence;
 mod closing;
 mod delivery;
 mod label;
+mod telling;
 
 use delivery::{conversation_entry, hand_and_deliver};
 use label::note_the_addressee;
+pub(super) use telling::Untold;
+use telling::tell_the_joined;
 
 pub(super) const MEETING_SOURCE: &str = "meeting";
 
 pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
     let entries = boundaries.seat.transcript_entries().unwrap_or_default();
     listener.conversation.start(&entries);
+    listener.untold.clear();
     listener.addressing.recent_turns.clear();
     listener.holder_absence = HolderAbsence::default();
     Phase::Following {
@@ -59,6 +63,7 @@ fn next_check(boundaries: Boundaries) -> Phase {
 
 fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
     read_conversation(listener, boundaries);
+    tell_the_joined(listener, boundaries);
     boundaries.effects.sleep(TRANSCRIPT_POLL_SECONDS);
 }
 
@@ -104,7 +109,10 @@ fn decide_whom_it_addresses(
     let found = with_addressing(listener, boundaries, |addressing, _| {
         addressing.conversation_match(&entry)
     });
-    note_the_addressee(boundaries, &turn, found.as_ref())?;
-    let Some(matched) = found else { return Ok(()) };
-    hand_and_deliver(listener.dry_run, boundaries, (&matched, &turn))
+    let to = note_the_addressee(boundaries, &turn, found.as_ref())?;
+    listener.untold.push(Untold::new(&turn, to, found.as_ref()));
+    match found {
+        Some(matched) => hand_and_deliver(listener.dry_run, boundaries, (&matched, &turn)),
+        None => Ok(()),
+    }
 }
