@@ -248,6 +248,10 @@ opens it in the room; while such a conversation is seated, every `avatar` verb o
 returns once the seat page reports the host listening, waiting up to 10 seconds, so a verb chained after it reaches the
 host. `avatar status` reports the seat.
 
+Every command between the machines shares one ssh connection, kept open at `~/.ssh/avatar-*` and dropped 15 seconds after
+the other machine stops answering. Through a relay a new connection costs three seconds, and opening a seat takes several
+commands. The seat's audio tunnel keeps a connection of its own.
+
 | Piece | Runs on | Does |
 | --- | --- | --- |
 | `avatar-remote-seat.service` | chise | Serves the seat page and relays audio on `127.0.0.1:8769`; part of `avatar-conversation.target` |

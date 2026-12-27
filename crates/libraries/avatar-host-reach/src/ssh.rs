@@ -1,3 +1,11 @@
+const SHARED_CONNECTION: [&str; 5] = [
+    "ControlMaster=auto",
+    "ControlPath=~/.ssh/avatar-%C",
+    "ControlPersist=yes",
+    "ServerAliveInterval=5",
+    "ServerAliveCountMax=3",
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConnectPatience {
     Probe,
@@ -20,8 +28,13 @@ pub fn ssh_argv<Word: Into<String>>(
     remote: impl IntoIterator<Item = Word>,
 ) -> Vec<String> {
     let timeout = format!("ConnectTimeout={}", patience.connect_timeout_seconds());
-    ["ssh", "-o", "BatchMode=yes", "-o", &timeout, host]
+    let shared = SHARED_CONNECTION
         .into_iter()
+        .flat_map(|option| ["-o", option]);
+    ["ssh", "-o", "BatchMode=yes", "-o", &timeout]
+        .into_iter()
+        .chain(shared)
+        .chain([host])
         .map(str::to_owned)
         .chain(remote.into_iter().map(Into::into))
         .collect()
