@@ -7,12 +7,14 @@ use super::machine::WakeListener;
 use keeping::recorded_nonempty;
 use prompts::{Dispatch, deliver};
 use setting::Setting;
+use speaking::holds_speech;
 use transcribing::transcribed;
 
 mod keeping;
 pub(super) mod opening;
 pub(super) mod prompts;
 pub(super) mod setting;
+mod speaking;
 mod texts;
 mod transcribing;
 use crate::arbitration::room_holding::{HeardSegment, holds_the_room};
@@ -50,11 +52,15 @@ fn received(effects: &dyn WakeEffects, segment: &[u8]) -> (HeardSegment, f64) {
 
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
     let (audio, received_at) = received(boundaries.effects, segment);
-    let heard = transcribed(
-        &mut listener.transcriber_is_silent,
-        boundaries.effects,
-        segment,
-    )?;
+    let heard = if holds_speech(&mut *listener.voice_activity, segment) {
+        transcribed(
+            &mut listener.transcriber_is_silent,
+            boundaries.effects,
+            segment,
+        )?
+    } else {
+        String::new()
+    };
     let dry_run = listener.dry_run;
     if !recorded_nonempty(dry_run, boundaries.effects, (&heard, &audio, received_at)) {
         return Ok(());

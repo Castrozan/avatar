@@ -1,3 +1,4 @@
+use std::io;
 use std::process::ExitCode;
 
 use avatar_adapters::microphone::ParecMicrophone;
@@ -7,12 +8,24 @@ use avatar_wake::addressing::AddressingState;
 use avatar_wake::listener::{Boundaries, ConversationSeat, Microphone, WakeListener};
 
 use super::machine::Machine;
+use crate::daemons::listener::models::{load_voice_activity, voice_activity_path};
+use crate::tools::report;
 
 fn addressing(locations: &AssetLocations) -> AddressingState {
     AddressingState {
         vocabulary: frequency_ranks(locations),
         ..AddressingState::default()
     }
+}
+
+fn listener_of(machine: &Machine, dry_run: bool) -> io::Result<WakeListener> {
+    let locations = machine.configuration().asset_locations();
+    let voice_activity = load_voice_activity(&voice_activity_path(&locations)?)?;
+    Ok(WakeListener::new(
+        dry_run,
+        addressing(&locations),
+        Box::new(voice_activity),
+    ))
 }
 
 pub(super) fn run(machine: &Machine, dry_run: bool) -> ExitCode {
@@ -26,8 +39,10 @@ pub(crate) fn listen(
     microphone: &mut dyn Microphone,
     dry_run: bool,
 ) -> ExitCode {
-    let locations = machine.configuration().asset_locations();
-    let mut listener = WakeListener::new(dry_run, addressing(&locations));
+    let mut listener = match listener_of(machine, dry_run) {
+        Ok(listener) => listener,
+        Err(error) => return report(&error),
+    };
     let boundaries = Boundaries {
         effects: machine,
         seat,

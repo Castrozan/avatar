@@ -2,7 +2,7 @@ mod hearing;
 mod identity;
 mod kit;
 mod meeting_audio;
-mod models;
+pub(crate) mod models;
 mod notes;
 mod serve;
 mod transcriber;

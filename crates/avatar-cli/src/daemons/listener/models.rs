@@ -13,11 +13,11 @@ fn unloadable(error: ModelLoadError) -> io::Error {
     io::Error::other(error.0)
 }
 
-pub(super) fn voice_activity_path(locations: &AssetLocations) -> io::Result<PathBuf> {
+pub(crate) fn voice_activity_path(locations: &AssetLocations) -> io::Result<PathBuf> {
     avatar_assets::resolve(Asset::VoiceActivityModel, locations)
 }
 
-pub(super) fn load_voice_activity(path: &Path) -> io::Result<SileroVoiceActivity> {
+pub(crate) fn load_voice_activity(path: &Path) -> io::Result<SileroVoiceActivity> {
     SileroVoiceActivity::load(path).map_err(unloadable)
 }
 

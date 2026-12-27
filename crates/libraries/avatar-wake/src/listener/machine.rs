@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 
 use avatar_floor::quiet::ConversationTranscript;
+use avatar_listening::barge_in::decision::VoiceActivity;
 
 use super::boundaries::{Boundaries, Microphone};
 use super::bridge::SessionCache;
@@ -16,7 +17,6 @@ pub enum Phase {
     Capturing(Capture),
 }
 
-#[derive(Debug)]
 pub struct WakeListener {
     pub(super) dry_run: bool,
     pub(super) cache: RefCell<SessionCache>,
@@ -24,12 +24,17 @@ pub struct WakeListener {
     pub(super) addressing: AddressingState,
     pub(super) holder_absence: HolderAbsence,
     pub(super) transcriber_is_silent: bool,
+    pub(super) voice_activity: Box<dyn VoiceActivity>,
     pub(super) phase: Phase,
 }
 
 impl WakeListener {
     #[must_use]
-    pub fn new(dry_run: bool, addressing: AddressingState) -> Self {
+    pub fn new(
+        dry_run: bool,
+        addressing: AddressingState,
+        voice_activity: Box<dyn VoiceActivity>,
+    ) -> Self {
         Self {
             dry_run,
             cache: RefCell::new(SessionCache::default()),
@@ -37,6 +42,7 @@ impl WakeListener {
             addressing,
             holder_absence: HolderAbsence::default(),
             transcriber_is_silent: false,
+            voice_activity,
             phase: Phase::Choosing,
         }
     }
