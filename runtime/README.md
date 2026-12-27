@@ -111,6 +111,7 @@ Every `avatar` verb on a Mac runs on that Mac and needs no other machine. `open`
 same listener the host runs. `show` adds `com.dotfiles.avatar-renderer`, which serves the avatar page on
 `127.0.0.1:3000`, and `close` stops all three. The listener captures through a headless Chrome page served on
 `127.0.0.1:8772`, which also plays the voice, so Chrome cancels the avatar's own speech from the microphone.
+Chrome's automatic volume stays off, for the wake too: it lifts a quiet television over the level that counts as speech.
 
 `say` goes through the control server like on the host, so voices, emotions, the speaking queue and interruption behave
 the same. Only the player differs: on a Mac the control server plays through the conversation page and moves the mouth

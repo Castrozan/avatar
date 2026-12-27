@@ -6,7 +6,7 @@ function requestMicrophone(mediaDevices, deviceId) {
       channelCount: 1,
       echoCancellation: true,
       noiseSuppression: true,
-      autoGainControl: true,
+      autoGainControl: false,
       ...(deviceId && { deviceId: { exact: deviceId } }),
     },
   });
