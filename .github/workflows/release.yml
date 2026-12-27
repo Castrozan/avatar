@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ matrix.runner == 'macos-latest' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt > 3 && format('main-fallback-{0}', github.run_id) || matrix.runner }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     container: ${{ matrix.container }}
     strategy:
@@ -62,12 +62,13 @@ jobs:
         with:
           shared-key: ${{ matrix.target }}
           cache-on-failure: true
+          save-if: ${{ runner.environment == 'github-hosted' }}
       - name: Build
         if: steps.binary.outputs.cache-hit != 'true'
         run: |
           cargo build --release --locked -p avatar-cli --features "${{ matrix.features }}"
           mkdir -p binary
-          cp target/release/avatar binary/avatar
+          cp "${CARGO_TARGET_DIR:-target}/release/avatar" binary/avatar
       - name: Smoke test the binary
         run: |
           binary/avatar --help
