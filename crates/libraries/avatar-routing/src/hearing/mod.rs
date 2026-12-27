@@ -2,6 +2,7 @@ pub mod everyone;
 pub mod japanese_similarity;
 pub mod name_hearing;
 pub mod name_similarity;
+pub mod sounded_name;
 pub mod spoken_name_index;
 pub mod wake_listener;
 pub mod wake_phrase;

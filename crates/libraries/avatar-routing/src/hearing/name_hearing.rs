@@ -9,10 +9,10 @@ const SPELLED_ALIKE: f64 = 2.0;
 type SimilarityOf = fn(&[String], &str, Option<&Vocabulary>) -> Option<f64>;
 const SIMILARITY_FUNCTIONS: [SimilarityOf; 2] = [heard_similarity, japanese_similarity];
 
-struct Hearing {
-    similarity: f64,
-    name: String,
-    size: usize,
+pub(super) struct Hearing {
+    pub(super) similarity: f64,
+    pub(super) name: String,
+    pub(super) size: usize,
 }
 
 #[must_use]
@@ -25,7 +25,7 @@ pub fn heard_name(
         .iter()
         .map(|similarity_of| hearings(*similarity_of, windows, names, vocabulary))
         .find(|heard| !heard.is_empty())
-        .and_then(|heard| leading_name(&leaders_of(&heard)))
+        .and_then(|heard| leading_hearing(&heard))
 }
 
 fn hearings(
@@ -49,6 +49,10 @@ fn hearings_for_window(
     names
         .iter()
         .filter_map(move |name| hearing_of(similarity_of, words, name, vocabulary))
+}
+
+pub(super) fn leading_hearing(heard: &[Hearing]) -> Option<(String, usize)> {
+    leading_name(&leaders_of(heard))
 }
 
 fn leaders_of(heard: &[Hearing]) -> Vec<&Hearing> {

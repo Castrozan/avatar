@@ -1,4 +1,5 @@
 use crate::hearing::name_hearing::heard_name;
+use crate::hearing::sounded_name::{is_clear_call, sounded_name};
 use crate::hearing::spoken_name_index::sessions_by_spoken_name;
 use crate::hearing::wake_phrase::WakeMatch;
 use crate::hearing::wake_windows::{
@@ -47,7 +48,9 @@ impl<'a> WakeListener<'a> {
         let words = word_matches(text);
         let texts = folded_texts(&words);
         let greetings = greeting_lead(&texts)?;
-        let (session, size) = self.hear(&leading_windows(&texts, greetings))?;
+        let windows = leading_windows(&texts, greetings);
+        let by_sound = || self.hear_by_sound(&texts[0], &windows);
+        let (session, size) = self.hear(&windows).or_else(by_sound)?;
         let last_heard = words.get(greetings + size - 1)?;
         Some(wake_match(session, &text[last_heard.end..]))
     }
@@ -58,13 +61,21 @@ impl<'a> WakeListener<'a> {
     }
 
     fn hear(&self, windows: &[Vec<String>]) -> Option<(Session, usize)> {
-        let names: Vec<String> = self
-            .candidates
+        let (heard, size) = heard_name(windows, &self.names(), self.vocabulary)?;
+        Some((self.session_named(&heard)?, size))
+    }
+
+    fn hear_by_sound(&self, call: &str, windows: &[Vec<String>]) -> Option<(Session, usize)> {
+        let sounded = || sounded_name(windows, &self.names(), self.vocabulary);
+        let (heard, size) = is_clear_call(call).then(sounded).flatten()?;
+        Some((self.session_named(&heard)?, size))
+    }
+
+    fn names(&self) -> Vec<String> {
+        self.candidates
             .iter()
             .map(|(name, _)| name.clone())
-            .collect();
-        let (heard, size) = heard_name(windows, &names, self.vocabulary)?;
-        Some((self.session_named(&heard)?, size))
+            .collect()
     }
 
     fn session_named(&self, name: &str) -> Option<Session> {
