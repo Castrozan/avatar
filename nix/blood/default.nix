@@ -7,9 +7,5 @@ in
 {
   packages = lib.optional isAvailable compiler;
   environment = lib.optionalAttrs isAvailable { BLOOD_CC = "${pkgs.clang}/bin/clang"; };
-  cargoArguments =
-    if isAvailable then
-      "--workspace --features avatar-cli/blood"
-    else
-      "--workspace --exclude avatar-blood";
+  features = [ "default" ] ++ lib.optional isAvailable "blood";
 }

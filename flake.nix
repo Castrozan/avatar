@@ -3,14 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    crane.url = "github:ipetkov/crane";
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      crane,
     }:
     let
       supportedSystems = [
@@ -25,7 +23,6 @@
         system:
         import ./nix/rust.nix {
           pkgs = packagesFor system;
-          inherit crane;
         };
     in
     {
