@@ -19,10 +19,6 @@ pub(super) fn holder_gone_seconds(
 }
 
 impl QuietBoundaries for QuietView<'_> {
-    fn quiet_seconds(&self) -> f64 {
-        self.boundaries.seat.quiet_seconds()
-    }
-
     fn listening_purpose(&self) -> ListenerPurpose {
         let purpose = self.boundaries.seat.listening_purpose();
         purpose.ok().flatten().unwrap_or(ListenerPurpose::Live)

@@ -42,7 +42,6 @@ pub trait ConversationSeat {
     fn speech_in_progress(&self) -> bool;
     fn listening_purpose(&self) -> Boundary<Option<ListenerPurpose>>;
     fn addressee(&self) -> Boundary<Option<Addressee>>;
-    fn quiet_seconds(&self) -> f64;
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()>;
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
     fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>>;

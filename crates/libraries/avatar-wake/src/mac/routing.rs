@@ -68,13 +68,6 @@ pub(super) fn addressee(seat: &MacConversation) -> Boundary<Option<Addressee>> {
     remote_addressee(seat.edges)
 }
 
-pub(super) fn quiet_seconds(seat: &MacConversation) -> f64 {
-    if seat.edges.listening_here() {
-        return seat.here.quiet_seconds();
-    }
-    0.0
-}
-
 pub(super) fn hand_to(seat: &MacConversation, addressee: &Addressee) -> Boundary<()> {
     if seat.edges.listening_here() {
         return seat.here.hand_to(addressee);

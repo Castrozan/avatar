@@ -29,7 +29,7 @@ impl HolderVoice {
         let programs = Programs::on_path();
         Self {
             replies: HermesReplies::new(HermesTurns::new(programs.clone()), profile, local_day),
-            speech: SeatSpeech::new(directory, programs, seat_output(directory, configuration)),
+            speech: SeatSpeech::new(programs, seat_output(directory, configuration)),
             reporter: LineReporter::new(std::io::stderr()),
         }
     }

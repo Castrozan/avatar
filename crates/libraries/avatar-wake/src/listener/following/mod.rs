@@ -1,5 +1,5 @@
 use avatar_floor::quiet::{
-    ARM_CHECK_SECONDS, Entry, TRANSCRIPT_POLL_SECONDS, close_when_quiet, close_when_the_call_ended,
+    ARM_CHECK_SECONDS, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
     close_when_the_holder_left,
 };
 use closing::{QuietView, holder_gone_seconds};
@@ -68,9 +68,8 @@ fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
 }
 
 fn close_for_the_quiet_turn(dry_run: bool, quiet: &QuietView) {
-    let closed = close_when_the_call_ended(quiet, dry_run);
-    if !closed && !close_when_the_holder_left(quiet, dry_run) {
-        let _closed = close_when_quiet(quiet, dry_run);
+    if !close_when_the_call_ended(quiet, dry_run) {
+        let _closed = close_when_the_holder_left(quiet, dry_run);
     }
 }
 

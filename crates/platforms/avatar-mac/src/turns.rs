@@ -11,7 +11,6 @@ pub trait RoomTurns: Stage {
 
     fn this_pane(&mut self) -> Option<String>;
     fn room_addresses(&mut self, pane: Option<&str>) -> bool;
-    fn mark_spoken(&mut self) -> Result<(), Failure>;
     fn speech_command_on_seat(&mut self, request: &TalkRequest) -> Self::Command;
     fn spoken_in_turn(&mut self, command: &Self::Command) -> Result<Self::Completed, Failure>;
     fn print_and_exit(&mut self, completed: Self::Completed) -> i32;
@@ -30,7 +29,6 @@ fn refuse_unless_addressed(room: &mut impl RoomTurns) -> Result<(), Failure> {
 
 pub fn speak(room: &mut impl RoomTurns, request: &TalkRequest) -> Result<(), Failure> {
     refuse_unless_addressed(room)?;
-    room.mark_spoken()?;
     with_standing(room, |stage| {
         speak_on_stage(
             stage,
@@ -46,7 +44,6 @@ fn speech_in_turn<Room: RoomTurns>(
     request: &TalkRequest,
 ) -> Result<Room::Completed, Failure> {
     refuse_unless_addressed(room)?;
-    room.mark_spoken()?;
     let command = room.speech_command_on_seat(request);
     with_standing(room, |stage| stage.spoken_in_turn(&command))
 }

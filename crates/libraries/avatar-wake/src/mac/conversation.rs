@@ -62,10 +62,6 @@ impl ConversationSeat for MacConversation<'_> {
         routing::addressee(self)
     }
 
-    fn quiet_seconds(&self) -> f64 {
-        routing::quiet_seconds(self)
-    }
-
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {
         routing::hand_to(self, addressee)
     }

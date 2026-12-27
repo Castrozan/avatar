@@ -1,8 +1,6 @@
 use avatar_conversation::talk::hearing::listen_after;
 use avatar_conversation::talk::ports::Boundaries;
-use avatar_conversation::talk::speech::{
-    CompletedSpeech, mark_spoken, print_completed, spoken_in_turn,
-};
+use avatar_conversation::talk::speech::{CompletedSpeech, print_completed, spoken_in_turn};
 use avatar_conversation::talk::state::addressee::addresses;
 use avatar_conversation::talk::state::channel::member_of;
 use avatar_conversation::talk::state::seat::speech_output;
@@ -26,11 +24,6 @@ impl<Boundary: Boundaries> RoomTurns for MacRoom<Boundary> {
 
     fn room_addresses(&mut self, pane: Option<&str>) -> bool {
         addresses(&mut self.talk, pane).unwrap_or(false)
-    }
-
-    fn mark_spoken(&mut self) -> Result<(), Failure> {
-        mark_spoken(&mut self.talk);
-        Ok(())
     }
 
     fn speech_command_on_seat(&mut self, request: &TalkRequest) -> Vec<String> {

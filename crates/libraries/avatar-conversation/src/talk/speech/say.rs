@@ -1,7 +1,7 @@
 use avatar_floor::quiet::Seat;
 
 use super::spoken::{CompletedSpeech, spoken, spoken_in_turn};
-use super::{SPEECH_TIMEOUT_SECONDS, WITHHELD_EXIT_STATUS, mark_spoken};
+use super::{SPEECH_TIMEOUT_SECONDS, WITHHELD_EXIT_STATUS};
 use crate::talk::cli::arguments::SpeechArguments;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::run_checked;
@@ -35,7 +35,6 @@ pub fn print_completed(console: &mut impl Console, completed: &CompletedSpeech) 
 }
 
 pub fn say(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i32, TalkFailure> {
-    mark_spoken(boundary);
     let argv = speech_argv(boundary, speech)?;
     let invoked = boundary.wall();
     let completed = spoken(boundary, argv, invoked)?;
@@ -43,7 +42,6 @@ pub fn say(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i
 }
 
 pub fn reply(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i32, TalkFailure> {
-    mark_spoken(boundary);
     let argv = speech_argv(boundary, speech)?;
     let completed = spoken_in_turn(boundary, argv)?;
     Ok(print_completed(boundary, &completed))
@@ -54,7 +52,6 @@ pub fn speak_on_seat(
     text: &str,
     seat: Seat,
 ) -> Result<(), TalkFailure> {
-    mark_spoken(boundary);
     let request = SpeechRequest {
         text: text.to_owned(),
         emotion: "neutral".to_owned(),

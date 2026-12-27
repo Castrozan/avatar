@@ -1,6 +1,5 @@
 use std::fs;
 
-use avatar_adapters::clock::wall_seconds;
 use avatar_adapters::commands::is_listening;
 use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
@@ -9,7 +8,6 @@ use avatar_floor::addressee::{Addressee, current};
 use avatar_floor::channel::{AddressedTo, Joined, advance, joined_before, note};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
-use avatar_listening::listener::session::{SessionDirectory, quiet_seconds_since};
 use avatar_wake::listener::{Boundary, BoundaryFailure, ConversationSeat, opening_as};
 
 use super::Machine;
@@ -74,10 +72,6 @@ impl ConversationSeat for Machine {
 
     fn addressee(&self) -> Boundary<Option<Addressee>> {
         current(&self.directory).map_err(|error| unavailable(&error))
-    }
-
-    fn quiet_seconds(&self) -> f64 {
-        quiet_seconds_since(&SessionDirectory::new(&self.directory), wall_seconds())
     }
 
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {

@@ -7,11 +7,11 @@ use crate::conversation_state::ListenerPurpose;
 use crate::listener::runtime::{LISTENER_SERVICE, LIVE_SERVICE};
 
 pub use begin::{SessionRequest, begin_listening, live_purpose, stop_listening};
-pub use directory::{SessionDirectory, quiet_seconds_since};
+pub use directory::SessionDirectory;
 pub use error::SessionError;
 pub use records::{
-    ADDRESSED_FILE, CONFIGURATION_FILE, EMBEDDINGS_FILE, MEMBERS_FILE, SESSION_RECORDS,
-    SPEECH_IN_PROGRESS_MARKER, SPOKEN_FILE, TRANSCRIPT_FILE,
+    ADDRESSED_FILE, CONFIGURATION_FILE, EMBEDDINGS_FILE, MEMBERS_FILE, ROOM_HEARING_FILE,
+    SESSION_RECORDS, SPEECH_IN_PROGRESS_MARKER, TRANSCRIPT_FILE,
 };
 
 #[must_use]

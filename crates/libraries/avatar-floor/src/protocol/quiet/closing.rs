@@ -6,14 +6,6 @@ use serde_json::{Value, json};
 use crate::quiet::{self, ListenerPurpose, QuietBoundaries, Seat};
 
 #[derive(Deserialize)]
-struct QuietClose {
-    quiet_seconds: f64,
-    purpose: ListenerPurpose,
-    seat: Option<Seat>,
-    dry_run: bool,
-}
-
-#[derive(Deserialize)]
 struct CallClose {
     seat: Seat,
     call_ended: bool,
@@ -21,7 +13,6 @@ struct CallClose {
 }
 
 struct Recording {
-    quiet_seconds: f64,
     purpose: ListenerPurpose,
     seat: Seat,
     call_ended: bool,
@@ -30,10 +21,6 @@ struct Recording {
 }
 
 impl QuietBoundaries for Recording {
-    fn quiet_seconds(&self) -> f64 {
-        self.quiet_seconds
-    }
-
     fn listening_purpose(&self) -> ListenerPurpose {
         self.purpose
     }
@@ -60,9 +47,8 @@ impl QuietBoundaries for Recording {
 }
 
 impl Recording {
-    fn new(quiet_seconds: f64, purpose: ListenerPurpose, seat: Seat, call_ended: bool) -> Self {
+    fn new(purpose: ListenerPurpose, seat: Seat, call_ended: bool) -> Self {
         Self {
-            quiet_seconds,
             purpose,
             seat,
             call_ended,
@@ -80,22 +66,9 @@ impl Recording {
     }
 }
 
-pub(super) fn close_when_quiet(request: &Value) -> Result<Value, String> {
-    let close = QuietClose::deserialize(request).map_err(|error| error.to_string())?;
-    let seat = close.seat.unwrap_or(Seat::Room);
-    let recording = Recording::new(close.quiet_seconds, close.purpose, seat, false);
-    let closed = quiet::close_when_quiet(&recording, close.dry_run);
-    Ok(recording.outcome(closed))
-}
-
 pub(super) fn close_when_the_call_ended(request: &Value) -> Result<Value, String> {
     let close = CallClose::deserialize(request).map_err(|error| error.to_string())?;
-    let recording = Recording::new(
-        0.0,
-        ListenerPurpose::Conversation,
-        close.seat,
-        close.call_ended,
-    );
+    let recording = Recording::new(ListenerPurpose::Conversation, close.seat, close.call_ended);
     let closed = quiet::close_when_the_call_ended(&recording, close.dry_run);
     Ok(recording.outcome(closed))
 }

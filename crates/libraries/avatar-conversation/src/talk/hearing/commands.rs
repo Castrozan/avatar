@@ -4,9 +4,7 @@ use super::watch::ListeningWatch;
 use crate::talk::cli::arguments::{AskArguments, WaitArguments};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::Boundaries;
-use crate::talk::speech::{
-    CompletedSpeech, mark_spoken, print_completed, speech_argv, spoken_in_turn,
-};
+use crate::talk::speech::{CompletedSpeech, print_completed, speech_argv, spoken_in_turn};
 use crate::talk::state::channel::{join_channel, member_of};
 
 const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
@@ -72,7 +70,6 @@ pub fn listen_after(
 
 pub fn ask(boundary: &mut impl Boundaries, asking: &AskArguments) -> Result<(), TalkFailure> {
     with_consumer(boundary, |locked| {
-        mark_spoken(locked);
         let argv = speech_argv(locked, &asking.speech)?;
         let completed = spoken_in_turn(locked, argv)?;
         listen_after(locked, &completed, asking.wait.wait)
