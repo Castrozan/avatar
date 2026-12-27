@@ -32,6 +32,16 @@ impl SpeechSegmenter {
     }
 
     #[must_use]
+    pub fn frames(&self) -> usize {
+        self.segment.len()
+    }
+
+    #[must_use]
+    pub fn latest(&self, frames: usize) -> Vec<u8> {
+        self.segment[self.segment.len().saturating_sub(frames)..].concat()
+    }
+
+    #[must_use]
     pub fn closing_silence_seconds(&self) -> f64 {
         self.closing_silence_seconds
     }

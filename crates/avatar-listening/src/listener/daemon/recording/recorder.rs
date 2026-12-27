@@ -28,6 +28,7 @@ pub struct TranscriptRecorder<Engine, Identity, Clock, Archive> {
     transcript: Transcript<FileTranscriptStore>,
     embeddings_path: PathBuf,
     language: Option<String>,
+    marks_strangers: bool,
     echoes: EchoFilter,
     transcriber: Engine,
     identifier: Identity,
@@ -39,6 +40,7 @@ pub struct RecorderParts<Engine, Identity, Clock, Archive> {
     pub transcript_path: PathBuf,
     pub embeddings_path: PathBuf,
     pub language: Option<String>,
+    pub marks_strangers: bool,
     pub transcriber: Engine,
     pub identifier: Identity,
     pub timing: Clock,
@@ -51,6 +53,7 @@ impl<Engine, Identity, Clock, Archive> TranscriptRecorder<Engine, Identity, Cloc
             transcript: Transcript::new(FileTranscriptStore::new(parts.transcript_path)),
             embeddings_path: parts.embeddings_path,
             language: parts.language,
+            marks_strangers: parts.marks_strangers,
             echoes: EchoFilter::default(),
             transcriber: parts.transcriber,
             identifier: parts.identifier,
@@ -80,10 +83,11 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archiv
         notes: &mut dyn Diagnostics,
     ) -> Result<(), RecordError> {
         let heard = self.identifier.identify(&segment.audio, notes);
+        let is_stranger = self.marks_strangers && heard.label.is_some();
         keep_in_archive(&self.archive, (segment, &text, &heard), notes);
         let utterance = utterance_of(segment, text, heard.speaker);
         let now = self.timing.wall_seconds();
-        let details = details_of(segment, started);
+        let details = details_of(segment, started, is_stranger);
         let entry = self.transcript.append(utterance, now, &details)?;
         keep_embedding(&self.embeddings_path, sequence_of(&entry), &heard.embedding)
     }

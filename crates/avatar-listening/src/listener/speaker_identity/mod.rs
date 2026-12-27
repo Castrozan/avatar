@@ -4,6 +4,7 @@ mod enrollment;
 mod error;
 mod heard;
 mod identifier;
+mod listened;
 mod storage;
 mod voice_labels;
 
@@ -15,6 +16,7 @@ pub use heard::Heard;
 pub use identifier::{
     DisabledIdentifier, Embedder, EmbedderLoader, SpeakerIdentification, SpeakerIdentifier,
 };
+pub use listened::{ListenedVoices, enrolled_voices};
 pub use storage::{
     MATCH_THRESHOLD, VoiceProfile, VoiceProfiles, append_embedding, read_embeddings,
     validated_name, voices_directory,

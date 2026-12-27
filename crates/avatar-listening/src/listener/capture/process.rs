@@ -4,8 +4,8 @@ use std::process::{Child, Command, Stdio};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 
+use super::attention::FRAME_BYTES;
 use super::source::{CaptureLauncher, CaptureStream};
-use super::speech::FRAME_BYTES;
 
 pub struct ProcessCapture<Command> {
     command_of: Command,

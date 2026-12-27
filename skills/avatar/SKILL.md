@@ -7,8 +7,9 @@ description: Talk by voice; join, record and recall meetings.
 
 Run `avatar open`, then one `avatar ask "TEXT" EMOTION` per turn, which speaks and prints the answer, and `avatar close`
 at goodbye: one short sentence in the language spoken, no markup. Answer `[voice]` lines for `you`, `everyone` or
-`unknown`; do not resend a `withheld` one. A spoken request is the go-ahead. While you work, `avatar follow` in the
-background with `say` replaces `ask`.
+`unknown`; an `[unknown speaker]` line is someone else or a television, so answer it only when it plainly speaks to you.
+A reply that exits 1 as withheld was not heard: listen, then answer what was said. A spoken request is the go-ahead.
+While you work, `avatar follow` in the background with `say` replaces `ask`.
 
 `--seat remote` moves chise's avatar to this Mac and `--seat room` uses chise's room. Use `--seat discord` and `--live`,
 which streams the microphone to a cloud voice, only when the user asks; in live mode close each `[avatar-live]` task

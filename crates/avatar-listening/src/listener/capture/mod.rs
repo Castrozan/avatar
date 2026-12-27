@@ -1,3 +1,4 @@
+mod attention;
 mod commands;
 mod hearing;
 mod process;
@@ -6,6 +7,10 @@ mod source;
 mod speech;
 mod stop_flag;
 
+pub use attention::{
+    Attention, EveryVoice, FRAME_BYTES, Ignored, KNOWN_SIMILARITY, Kept, KnownVoices, Notice,
+    STRANGER_SIMILARITY, VoiceMatch,
+};
 pub use commands::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device};
 pub use hearing::{BargeInHearing, NoBargeIn};
 pub use process::ProcessCapture;
@@ -13,5 +18,5 @@ pub use saving::{AudioShelf, SavingCapture, SavingStream};
 pub use source::{
     CAPTURE_RETRY_SECONDS, CaptureLauncher, CaptureStream, FrameSink, capture_source,
 };
-pub use speech::{FRAME_BYTES, HeardMoments, SegmentDesk, SourceSpeech};
+pub use speech::{HeardMoments, SegmentDesk, SourceSpeech};
 pub use stop_flag::{StopFlag, Stopping};

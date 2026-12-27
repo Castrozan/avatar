@@ -37,6 +37,7 @@ impl<'a, Kit> Capturing<'a, Kit> {
 type Speech<Kit, Work, Notes> = SourceSpeech<
     <Kit as ListenerKit>::Judge,
     <Kit as ListenerKit>::Hearing,
+    <Kit as ListenerKit>::Listening,
     QueueDesk<Work, Notes>,
 >;
 
@@ -45,8 +46,8 @@ fn new_speech<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
     desk: &QueueDesk<Work, Notes>,
     source: &str,
 ) -> Speech<Kit, Work, Notes> {
-    let (judge, hearing) = (kit.judge(), kit.hearing());
-    SourceSpeech::new(source, judge, hearing, desk.clone(), wall_seconds_now)
+    let ears = (kit.judge(), kit.hearing(), kit.attention());
+    SourceSpeech::new(source, ears, desk.clone(), wall_seconds_now)
 }
 
 fn capture_one<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(

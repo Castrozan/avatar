@@ -106,6 +106,11 @@ in
       description = "Package providing `bin/media-speech`, the control server's speech synthesizer.";
     };
 
+    voice.listenOnlyTo = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = "Enrolled voices the agent hears in a room conversation. Empty hears everyone and marks the voices it does not know.";
+    };
     discordVoice = {
       enable = lib.mkEnableOption "the Discord voice bridge that carries `avatar open --seat discord`";
       botTokenFile = mkOption {

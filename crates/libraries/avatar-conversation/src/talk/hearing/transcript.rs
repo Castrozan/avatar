@@ -26,6 +26,7 @@ fn entry_of(line: &str) -> Result<HeardEntry, TalkFailure> {
         sequence: sequence.ok_or_else(|| invalid("sequence"))?,
         text: text.ok_or_else(|| invalid("text"))?.to_owned(),
         turn_finished: record.get("turn_finished").is_none_or(truthy),
+        stranger: record.get("stranger").is_some_and(truthy),
     })
 }
 

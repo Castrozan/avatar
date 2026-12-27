@@ -3,8 +3,10 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync
 use std::time::Duration;
 
 use super::pending::PendingWork;
-use crate::listener::capture::{HeardMoments, SegmentDesk};
+use crate::listener::capture::{HeardMoments, Ignored, KNOWN_SIMILARITY, SegmentDesk};
 use crate::listener::diagnostics::Diagnostics;
+use crate::numeric::count_as_f64;
+use crate::speech_segmenter::FRAME_SECONDS;
 
 pub const PENDING_SEGMENT_LIMIT: usize = 16;
 
@@ -84,6 +86,16 @@ impl<Work: PendingWork, Notes: Diagnostics> SegmentDesk for QueueDesk<Work, Note
         let accepted = sent.is_ok();
         (matches!(sent, Err(TrySendError::Full(_)))).then(|| self.announce_backlog(source));
         accepted
+    }
+
+    fn ignore(&mut self, source: &str, ignored: Ignored) {
+        let seconds = count_as_f64(ignored.frames) * FRAME_SECONDS;
+        let closest = ignored
+            .closest
+            .map_or_else(|| "none".to_owned(), |closest| format!("{closest:.2}"));
+        self.notes.note(&format!(
+            "Ignored {seconds:.1} s of {source} speech: closest enrolled voice {closest}, needs {KNOWN_SIMILARITY:.2}"
+        ));
     }
 }
 

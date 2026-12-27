@@ -12,12 +12,14 @@ pub struct HeardEntry {
     pub sequence: u64,
     pub text: String,
     pub turn_finished: bool,
+    pub stranger: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConsumedUtterance {
     pub text: String,
     pub last_sequence: u64,
+    pub stranger: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +56,7 @@ pub fn consumed_utterance(entries: &[HeardEntry]) -> Option<ConsumedUtterance> {
     Some(ConsumedUtterance {
         text,
         last_sequence: last.sequence,
+        stranger: entries.iter().any(|entry| entry.stranger),
     })
 }
 

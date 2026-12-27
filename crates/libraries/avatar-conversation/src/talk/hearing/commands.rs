@@ -10,6 +10,7 @@ use crate::talk::speech::{
 };
 use crate::talk::state::channel::{join_channel, member_of};
 
+const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
 const FOLLOW_SLICE_SECONDS: f64 = 30.0;
 
 pub fn acquire_listening(boundary: &mut impl Boundaries) -> Result<(), TalkFailure> {
@@ -29,7 +30,16 @@ fn with_consumer<Boundary: Boundaries>(
 }
 
 fn voice_line(line: &HeardLine) -> String {
-    format!("{VOICE_TAG} {} {}\n", tag_of(&line.addressee), line.text)
+    let speaker = if line.stranger {
+        UNKNOWN_SPEAKER_TAG
+    } else {
+        ""
+    };
+    format!(
+        "{VOICE_TAG}{speaker} {} {}\n",
+        tag_of(&line.addressee),
+        line.text
+    )
 }
 
 fn print_next_utterance(

@@ -44,6 +44,7 @@ pub(crate) struct VoiceConfiguration {
     pub(crate) cloud_language: String,
     pub(crate) local_voice: String,
     pub(crate) audio_monitor: Option<String>,
+    pub(crate) listen_only_to: Vec<String>,
 }
 
 impl Default for VoiceConfiguration {
@@ -53,6 +54,7 @@ impl Default for VoiceConfiguration {
             cloud_language: "pt-br".to_owned(),
             local_voice: "pt_BR-faber-medium".to_owned(),
             audio_monitor: None,
+            listen_only_to: Vec::new(),
         }
     }
 }

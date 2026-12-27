@@ -4,12 +4,13 @@ use std::sync::Arc;
 
 use avatar_listening::barge_in::decision::BargeIn;
 use avatar_listening::barge_in::reply_link::control_socket::ReplyLink;
-use avatar_listening::listener::capture::{NoBargeIn, ProcessCapture, SavingCapture};
+use avatar_listening::listener::capture::{Attention, NoBargeIn, ProcessCapture, SavingCapture};
 use avatar_listening::listener::daemon::{ListenerConfiguration, ListenerKit};
 use avatar_listening::listener::onnx::SileroVoiceActivity;
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
+use super::attention::{RoomVoices, attention_to};
 use super::hearing::{Hearing, ReplyHandle};
 use super::meeting_audio::MeetingAudio;
 use super::models::{TurnJudge, load_turn_judge, load_voice_activity, voice_activity_path};
@@ -60,11 +61,13 @@ pub(super) struct ProductionKit {
     judge: TurnJudge,
     barge_in: Option<BargeInSetup>,
     meeting_audio: Option<MeetingAudio>,
+    voices: Option<RoomVoices>,
 }
 
 impl ProductionKit {
     pub(super) fn load(
         configuration: &ListenerConfiguration,
+        voices: Option<RoomVoices>,
         runtime: &Handle,
         avatar: &Configuration,
     ) -> io::Result<Self> {
@@ -76,6 +79,7 @@ impl ProductionKit {
             judge,
             barge_in: barge_in.transpose()?,
             meeting_audio: MeetingAudio::of(configuration),
+            voices,
         })
     }
 }
@@ -84,10 +88,15 @@ impl ListenerKit for ProductionKit {
     type Launcher = SavingCapture<ProcessCapture<CaptureWords>, MeetingAudio>;
     type Judge = TurnJudge;
     type Hearing = Hearing;
+    type Listening = Box<dyn Attention>;
 
     fn launcher(&self) -> Self::Launcher {
         let capture = ProcessCapture::new(capture_words as CaptureWords);
         SavingCapture::new(capture, self.meeting_audio.clone())
+    }
+
+    fn attention(&self) -> Box<dyn Attention> {
+        attention_to(self.voices.as_ref())
     }
 
     fn judge(&self) -> TurnJudge {

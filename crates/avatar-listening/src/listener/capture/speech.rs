@@ -1,9 +1,9 @@
+use super::attention::{Attention, Ignored, Kept, Notice};
 use super::hearing::BargeInHearing;
 use super::source::FrameSink;
-use crate::speech_segmenter::SpeechSegmenter;
+use crate::numeric::count_as_f64;
+use crate::speech_segmenter::{FRAME_SECONDS, SpeechSegmenter};
 use crate::turn_detector::{TurnFinishedJudge, TurnTracker};
-
-pub const FRAME_BYTES: usize = 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HeardMoments {
@@ -21,27 +21,41 @@ pub trait SegmentDesk {
         turn_finished: bool,
         heard: HeardMoments,
     ) -> bool;
+    fn ignore(&mut self, source: &str, ignored: Ignored);
 }
 
-pub struct SourceSpeech<Judge, Hearing, Desk> {
+pub struct SourceSpeech<Judge, Hearing, Listening, Desk> {
     source: String,
     segmenter: SpeechSegmenter,
     turn: TurnTracker<Judge>,
     hearing: Hearing,
+    attention: Listening,
     desk: Desk,
+    is_pending: bool,
     now: fn() -> f64,
 }
 
-impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk>
-    SourceSpeech<Judge, Hearing, Desk>
+impl<Judge, Hearing, Listening, Desk> SourceSpeech<Judge, Hearing, Listening, Desk>
+where
+    Judge: TurnFinishedJudge,
+    Hearing: BargeInHearing,
+    Listening: Attention,
+    Desk: SegmentDesk,
 {
-    pub fn new(source: &str, judge: Judge, hearing: Hearing, desk: Desk, now: fn() -> f64) -> Self {
+    pub fn new(
+        source: &str,
+        (judge, hearing, attention): (Judge, Hearing, Listening),
+        desk: Desk,
+        now: fn() -> f64,
+    ) -> Self {
         Self {
             source: source.to_owned(),
             segmenter: SpeechSegmenter::default(),
             turn: TurnTracker::new(judge),
             hearing,
+            attention,
             desk,
+            is_pending: false,
             now,
         }
     }
@@ -50,32 +64,71 @@ impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk>
         let was_active = self.segmenter.active();
         let segment = self.segmenter.feed(frame.to_vec());
         (self.segmenter.active() && !was_active).then(|| self.begin_segment());
-        self.hearing.hear(frame, self.segmenter.loud());
-        (was_active && !self.segmenter.active()).then(|| self.hand_over(segment));
-    }
-
-    fn begin_segment(&mut self) {
-        self.desk.begin_pending();
-        self.hearing.begin_segment();
-    }
-
-    fn hand_over(&mut self, segment: Option<Vec<u8>>) {
-        match segment {
-            Some(segment) => self.enqueue_segment(segment),
-            None => self.desk.finish_pending(),
+        let notice = self.attention.hear(&self.segmenter);
+        let trusted = self.segmenter.loud() && self.attention.trusts_the_voice();
+        self.hearing.hear(frame, trusted);
+        if was_active && !self.segmenter.active() {
+            self.hand_over(segment);
+        } else {
+            self.follow_the_voice(notice);
         }
     }
 
-    fn enqueue_segment(&mut self, segment: Vec<u8>) {
+    fn begin_segment(&mut self) {
+        self.hold_the_turn();
+        self.attention.begin_segment();
+        self.hearing.begin_segment();
+    }
+
+    fn hold_the_turn(&mut self) {
+        (!self.is_pending).then(|| self.desk.begin_pending());
+        self.is_pending = true;
+    }
+
+    fn release_the_turn(&mut self) {
+        self.is_pending.then(|| self.desk.finish_pending());
+        self.is_pending = false;
+    }
+
+    fn follow_the_voice(&mut self, notice: Notice) {
+        match notice {
+            Notice::Nothing => {}
+            Notice::Stranger => self.release_the_turn(),
+            Notice::Known => self.hold_the_turn(),
+            Notice::KnownGone => self.flush(),
+        }
+    }
+
+    fn hand_over(&mut self, segment: Option<Vec<u8>>) {
+        match segment.map(|segment| self.attention.kept(segment)) {
+            Some(Ok(kept)) => self.enqueue_segment(kept),
+            Some(Err(ignored)) => {
+                self.release_the_turn();
+                self.desk.ignore(&self.source, ignored);
+            }
+            None => self.release_the_turn(),
+        }
+    }
+
+    fn enqueue_segment(&mut self, kept: Kept) {
+        self.hold_the_turn();
         let closed = (self.now)();
-        let speech_ended = closed - self.segmenter.closing_silence_seconds();
+        let strangers_since = count_as_f64(kept.frames_after_speech) * FRAME_SECONDS;
         let heard = HeardMoments {
-            speech_ended,
+            speech_ended: closed
+                - self
+                    .segmenter
+                    .closing_silence_seconds()
+                    .max(strangers_since),
             segment_closed: closed,
         };
-        let finished = self.turn.add(&segment);
-        let accepted = self.desk.enqueue(&self.source, segment, finished, heard);
-        (!accepted).then(|| self.desk.finish_pending());
+        let finished = self.turn.add(&kept.audio);
+        let accepted = self.desk.enqueue(&self.source, kept.audio, finished, heard);
+        if accepted {
+            self.is_pending = false;
+        } else {
+            self.release_the_turn();
+        }
     }
 
     pub fn flush(&mut self) {
@@ -85,8 +138,12 @@ impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk>
     }
 }
 
-impl<Judge: TurnFinishedJudge, Hearing: BargeInHearing, Desk: SegmentDesk> FrameSink
-    for SourceSpeech<Judge, Hearing, Desk>
+impl<Judge, Hearing, Listening, Desk> FrameSink for SourceSpeech<Judge, Hearing, Listening, Desk>
+where
+    Judge: TurnFinishedJudge,
+    Hearing: BargeInHearing,
+    Listening: Attention,
+    Desk: SegmentDesk,
 {
     fn feed(&mut self, frame: &[u8]) {
         SourceSpeech::feed(self, frame);

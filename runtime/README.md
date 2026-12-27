@@ -47,7 +47,7 @@ holds a voice conversation on that Mac alone, described under [conversation on a
 | `avatar ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
 | `avatar hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
 | `avatar follow` | Prints each utterance as a line, for harnesses with a background watcher; each joined session hears every line, and only one of `follow`, `hear` and `ask` listens at a time per session |
-| `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply |
+| `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply; a withheld reply was not spoken, says so on stderr and exits 1. Refused while no conversation is open |
 | `avatar status` | Reports whether a conversation is open |
 | `avatar show` / `hide` | Starts the renderer and brings its window to the current workspace once it renders, failing after 45 seconds; `hide` closes it, or only tucks it away while a meeting holds it |
 | `avatar close` | Leaves the conversation; when the last session leaves it hides or stops the avatar and closes the microphone, and a running meeting keeps its services and a meeting transcription keeps running |
@@ -77,6 +77,14 @@ In an open conversation a reply first waits for the room to fall quiet, so a sou
 and one sent right behind an interrupted or withheld reply is withheld, as
 [LiveKit Agents](https://docs.livekit.io/agents/build/turns.md) drops the speech queued behind an interruption.
 
+`voice.listen_only_to` names the enrolled voices the agent hears in a room conversation. While someone speaks, the
+listener compares the last 1.5 seconds with those voices, using the same local model that names meeting speakers. A
+television or another person then reaches neither the transcript nor the turn, and does not hold back or stop a reply.
+Each stretch it ignores leaves one line in the listener's log with the closest similarity, never the words.
+An empty list hears everyone, and `follow` prints a voice it does not know as `[voice] [unknown speaker]`. When the
+voices cannot be loaded, the listener hears everyone and logs why. The voices are the ones enrolled on the machine
+where the listener runs: the host, for a conversation at a `remote` seat.
+
 A pause alone does not end the speaker's turn. After each pause, [Smart Turn](https://github.com/pipecat-ai/smart-turn)
 v3.2 judges the turn's last 8 seconds of audio locally, and an unfinished turn holds the reply 2.5 seconds for the rest
 of the sentence instead of 0.5. Each transcript entry records that verdict as `turn_finished`. Its Whisper log-mel input
@@ -99,9 +107,8 @@ same listener the host runs. `show` adds `com.dotfiles.avatar-renderer`, which s
 `127.0.0.1:8772`, which also plays the voice, so Chrome cancels the avatar's own speech from the microphone.
 
 `say` goes through the control server like on the host, so voices, emotions, the speaking queue and interruption behave
-the same. Only the player differs: on a Mac the control server plays through the conversation page, or through the
-speakers when no conversation is open, and moves the mouth from the loudness of the recording it is playing. With no
-conversation open, `say` raises the control server for that one sentence. `show` starts the renderer, opens the avatar
+the same. Only the player differs: on a Mac the control server plays through the conversation page and moves the mouth
+from the loudness of the recording it is playing. `show` starts the renderer, opens the avatar
 window on the Mac once it answers and presents it once it renders, each wait failing after 15 seconds. `hide` closes the
 window and leaves the renderer serving until `close`. Sustained speech from the room hushes the avatar mid-sentence, and
 `close` deletes the transcript.
@@ -301,7 +308,9 @@ with no live session too: the utterance matches nobody and is only kept. An arch
 `wake.log` line and the wake carries on. One that starts with a greeting and a live Servant's first name or nickname,
 such as "hey Voyager, check the build", is delivered to that session's herdr pane or Rex block with `a2a send`, falling
 back to `a2a notify` while the session is busy, and the avatar conversation then opens, so the reply continues on
-ElevenLabs. The live sessions come from `a2a list`, one entry per harness session, so a session reachable from both
+ElevenLabs. A turn sent while the conversation is still opening waits for it, up to 30 seconds. After a clear call such
+as "hey", "oi" or "ok", a name also matches by its sound, so "Hey Cersei" reaches Circe; the 10,000 most common words
+never match that way. The live sessions come from `a2a list`, one entry per harness session, so a session reachable from both
 herdr and Rex still answers to its name. Anyone in the room can say a name, so the prompt marks the speaker as not
 verified. It starts with the graphical session, systemd starts it again whenever it ends, and `avatar stop` leaves it
 running. `systemctl --user stop avatar-wake.service` turns it off; with the service stopped, `avatar wake --dry-run`

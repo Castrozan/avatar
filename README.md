@@ -89,7 +89,7 @@ the `services.avatar` options.
 | --- | --- |
 | `machine` | `name`, `role` (`host` or `remote`), `host`, `peers`, `browser_application` |
 | `assets` | `data_directory`, `renderer_root`, `seat_page`, `wake_page`, `character_voices`, `servant_characters`, `servant_roster`, `turn_model`, `voice_activity_model`, `speaker_model`, `voice_directory`, `ordinary_words` (a list) |
-| `voice` | `cloud_voice`, `cloud_language` (`pt-br`), `local_voice` (`pt_BR-faber-medium`), `audio_monitor` |
+| `voice` | `cloud_voice`, `cloud_language` (`pt-br`), `local_voice` (`pt_BR-faber-medium`), `audio_monitor`, `listen_only_to` (a list of enrolled voices; empty hears everyone) |
 | `programs` | `search_path`, a list of directories; the binary re-executes itself once with `PATH` set to them followed by the inherited `PATH`, so it and everything it spawns find the tools it calls |
 | `ports` | `websocket` (8765), `http` (8766), `renderer` (3000) |
 | `camera` | `device` (`/dev/video10`) |

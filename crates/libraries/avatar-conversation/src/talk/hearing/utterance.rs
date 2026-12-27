@@ -16,6 +16,7 @@ use crate::utterances::{HeardEntry, consumed_utterance, still_listening};
 pub struct HeardLine {
     pub text: String,
     pub addressee: AddressedTo,
+    pub stranger: bool,
 }
 
 fn ensure_open(
@@ -66,7 +67,12 @@ fn consume(
     let delivered_by_the_wake = last_heard(boundary)? >= consumed.last_sequence;
     remember(boundary, consumed.last_sequence)?;
     let text = consumed.text;
-    Ok((!delivered_by_the_wake).then_some(HeardLine { text, addressee }))
+    let stranger = consumed.stranger;
+    Ok((!delivered_by_the_wake).then_some(HeardLine {
+        text,
+        addressee,
+        stranger,
+    }))
 }
 
 pub fn next_utterance(

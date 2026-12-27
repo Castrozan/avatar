@@ -16,7 +16,8 @@ use avatar_transcript::pending::speech_marker_file::FileSpeechMarker;
 use avatar_transcription::ReqwestSender;
 use tokio::runtime::{Builder, Handle};
 
-use super::identity::identifier_for;
+use super::attention::{RoomVoices, listened_voices};
+use super::identity::{identifier_for, voice_profiles};
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
 use super::transcriber::CloudFirstTranscriber;
@@ -44,15 +45,18 @@ fn transcriber_of(
 fn recorder_of(
     directory: &Path,
     configuration: &ListenerConfiguration,
+    marks_strangers: bool,
     runtime: &Handle,
     avatar: &Configuration,
 ) -> io::Result<Recorder> {
+    let identifies = configuration.identify_speakers || configuration.hears_a_room_conversation();
     Ok(TranscriptRecorder::new(RecorderParts {
         transcript_path: directory.join(TRANSCRIPT_FILE),
         embeddings_path: directory.join(EMBEDDINGS_FILE),
         language: configuration.language.clone(),
+        marks_strangers,
         transcriber: transcriber_of(configuration, runtime, avatar)?,
-        identifier: identifier_for(configuration.identify_speakers, &avatar.asset_locations()),
+        identifier: identifier_for(identifies, &avatar.asset_locations()),
         timing: SystemTiming,
         archive: OnDemandArchive::at_default_path(),
     }))
@@ -61,6 +65,7 @@ fn recorder_of(
 fn daemon_of(
     directory: &Path,
     configuration: ListenerConfiguration,
+    voices: Option<RoomVoices>,
     runtime: &Handle,
     avatar: &Configuration,
 ) -> io::Result<Daemon> {
@@ -68,7 +73,7 @@ fn daemon_of(
     stop_on_sigterm(stopping.clone())?;
     let marker = FileSpeechMarker::new(directory.join(SPEECH_IN_PROGRESS_MARKER));
     Ok(DaemonRequest {
-        kit: ProductionKit::load(&configuration, runtime, avatar)?,
+        kit: ProductionKit::load(&configuration, voices, runtime, avatar)?,
         pending: Arc::new(PendingSpeech::new(marker)?),
         stopping,
         notes: StandardErrorNotes,
@@ -80,12 +85,24 @@ fn unreadable(failure: &io::Error) -> io::Error {
     io::Error::other(format!("{CONFIGURATION_FILE}: {failure}"))
 }
 
+fn tells_voices_apart(configuration: &ListenerConfiguration) -> bool {
+    let is_enrolled = || {
+        voice_profiles()
+            .names()
+            .is_ok_and(|names| !names.is_empty())
+    };
+    configuration.hears_a_room_conversation() && is_enrolled()
+}
+
 pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
     let directory = session_directory();
     let configuration = read_configuration(&directory).map_err(|failure| unreadable(&failure))?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
-    let mut recorder = recorder_of(&directory, &configuration, runtime.handle(), avatar)?;
-    let mut daemon = daemon_of(&directory, configuration, runtime.handle(), avatar)?;
+    let handle = runtime.handle();
+    let voices = listened_voices(&configuration, avatar);
+    let marks_strangers = voices.is_none() && tells_voices_apart(&configuration);
+    let mut recorder = recorder_of(&directory, &configuration, marks_strangers, handle, avatar)?;
+    let mut daemon = daemon_of(&directory, configuration, voices, handle, avatar)?;
     run_daemon(&mut daemon, &mut recorder);
     Ok(())
 }

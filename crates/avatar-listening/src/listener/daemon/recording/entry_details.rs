@@ -9,12 +9,19 @@ use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
 use crate::listener::speaker_identity::append_embedding;
 
-pub(super) fn details_of(segment: &QueuedSegment, transcription_started: f64) -> JsonObject {
+pub(super) fn details_of(
+    segment: &QueuedSegment,
+    transcription_started: f64,
+    is_stranger: bool,
+) -> JsonObject {
     let mut details = JsonObject::default();
     details.set("turn_finished", Json::Bool(segment.turn_finished));
     details.set("speech_ended", Json::Float(segment.heard.speech_ended));
     details.set("segment_closed", Json::Float(segment.heard.segment_closed));
     details.set("transcription_started", Json::Float(transcription_started));
+    if is_stranger {
+        details.set("stranger", Json::Bool(true));
+    }
     details
 }
 
