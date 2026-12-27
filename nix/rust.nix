@@ -12,7 +12,7 @@ let
       fileset = lib.fileset.unions directories;
     };
 
-  crateGraph = crateGenerator.appliedCargoNix {
+  generatedCrateGraph = crateGenerator.generatedCargoNix {
     name = "avatar";
     src = sourceOf [
       ../Cargo.toml
@@ -20,6 +20,14 @@ let
       ../crates
     ];
   };
+
+  crateGraph = pkgs.callPackage (generatedCrateGraph.overrideAttrs {
+    buildInputs = [
+      pkgs.cargo
+      pkgs.crate2nix
+      pkgs.jq
+    ];
+  }) { };
 
   crateOverrides = pkgs.defaultCrateOverrides // {
     libopus_sys = _: {
