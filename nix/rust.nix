@@ -29,7 +29,13 @@ let
     ];
   }) { };
 
-  crateOverrides = pkgs.defaultCrateOverrides // {
+  codegenUnitsPerWorkspaceCrate = 16;
+
+  splitAcrossCores =
+    name: _: crate:
+    { codegenUnits = codegenUnitsPerWorkspaceCrate; } // (workspaceOverrides.${name} or (_: { })) crate;
+
+  externalOverrides = {
     libopus_sys = _: {
       nativeBuildInputs = [ pkgs.pkg-config ];
       buildInputs = [ pkgs.libopus ];
@@ -39,6 +45,9 @@ let
       buildInputs = [ pkgs.sqlite ];
       LIBSQLITE3_SYS_USE_PKG_CONFIG = "1";
     };
+  };
+
+  workspaceOverrides = {
     avatar-assets = _: {
       src = sourceOf [
         ../crates/libraries/avatar-assets
@@ -50,6 +59,11 @@ let
     avatar-blood = _: blood.environment // { nativeBuildInputs = blood.packages; };
     avatar-cli = _: { extraRustcOpts = [ "-C opt-level=1" ]; };
   };
+
+  crateOverrides =
+    pkgs.defaultCrateOverrides
+    // externalOverrides
+    // lib.mapAttrs splitAcrossCores crateGraph.workspaceMembers;
 in
 {
   package = crateGraph.workspaceMembers.avatar-cli.build.override {
