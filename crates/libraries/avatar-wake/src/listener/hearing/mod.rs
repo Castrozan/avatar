@@ -86,10 +86,20 @@ fn open_for(dry_run: bool, boundaries: Boundaries, matched: &WakeMatch) -> Bound
         setting: Setting::Opening,
         sequence: None,
     };
-    if !deliver(boundaries.effects, &dispatch)? {
+    if dry_run {
+        return deliver(boundaries.effects, &dispatch).map(drop);
+    }
+    boundaries.effects.begin_opening()?;
+    let opened = deliver_and_open(boundaries, &dispatch);
+    boundaries.effects.end_opening();
+    opened
+}
+
+fn deliver_and_open(boundaries: Boundaries, dispatch: &Dispatch) -> Boundary<()> {
+    if !deliver(boundaries.effects, dispatch)? {
         return Ok(());
     }
-    open_and_hand(boundaries, matched)
+    open_and_hand(boundaries, dispatch.matched)
 }
 
 fn open_and_hand(boundaries: Boundaries, matched: &WakeMatch) -> Boundary<()> {

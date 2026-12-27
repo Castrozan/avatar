@@ -20,6 +20,8 @@ pub trait WakeEffects {
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
     fn agent_panes(&self) -> Option<Vec<String>>;
+    fn begin_opening(&self) -> Boundary<()>;
+    fn end_opening(&self);
     fn close_conversation(&self);
     fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
     fn report(&self, line: &str);

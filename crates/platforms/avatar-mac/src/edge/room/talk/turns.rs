@@ -1,6 +1,8 @@
 use avatar_conversation::talk::hearing::listen_after;
 use avatar_conversation::talk::ports::Boundaries;
-use avatar_conversation::talk::speech::{CompletedSpeech, mark_spoken, spoken_in_turn};
+use avatar_conversation::talk::speech::{
+    CompletedSpeech, mark_spoken, print_completed, spoken_in_turn,
+};
 use avatar_conversation::talk::state::addressee::addresses;
 use avatar_conversation::talk::state::channel::member_of;
 use avatar_conversation::talk::state::seat::speech_output;
@@ -45,8 +47,7 @@ impl<Boundary: Boundaries> RoomTurns for MacRoom<Boundary> {
     }
 
     fn print_and_exit(&mut self, completed: CompletedSpeech) -> i32 {
-        self.talk.print_out(&completed.stdout);
-        completed.status
+        print_completed(&mut self.talk, &completed)
     }
 
     fn listen_after(&mut self, completed: &CompletedSpeech, wait: f64) -> Result<(), Failure> {

@@ -5,9 +5,10 @@ use super::watch::ListeningWatch;
 use crate::talk::cli::arguments::{AskArguments, WaitArguments};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::Boundaries;
-use crate::talk::speech::{CompletedSpeech, mark_spoken, speech_argv, spoken_in_turn};
+use crate::talk::speech::{
+    CompletedSpeech, mark_spoken, print_completed, speech_argv, spoken_in_turn,
+};
 use crate::talk::state::channel::{join_channel, member_of};
-use crate::turn_taking::WITHHELD_STATUS;
 
 const FOLLOW_SLICE_SECONDS: f64 = 30.0;
 
@@ -54,8 +55,8 @@ pub fn listen_after(
     wait_seconds: f64,
 ) -> Result<(), TalkFailure> {
     completed.check()?;
-    if completed.status_text().as_deref() == Some(WITHHELD_STATUS) {
-        boundary.print_out(&completed.stdout);
+    if completed.withheld.is_some() {
+        print_completed(boundary, completed);
     }
     print_next_utterance(boundary, wait_seconds, &mut ListeningWatch::new())
 }

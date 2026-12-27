@@ -1,6 +1,7 @@
 use std::io;
 use std::process::ExitCode;
 
+use avatar_conversation::talk::cli::arguments::parse_talk_arguments;
 use clap::Subcommand;
 
 use crate::doctor::DoctorOptions;
@@ -8,6 +9,8 @@ use crate::start::StartOptions;
 use crate::start::listen::ListenOptions;
 use crate::start::meeting::MeetingOptions;
 use crate::support::configuration::{Configuration, Role};
+use crate::support::opening::wait_while_opening;
+use crate::support::runtime::session_directory;
 use crate::wake::WakeOptions;
 use crate::{mac, talk};
 
@@ -45,6 +48,8 @@ pub(super) fn converse(
     configuration: &Configuration,
     arguments: &[String],
 ) -> io::Result<ExitCode> {
+    parse_talk_arguments(arguments).unwrap_or_else(|unusable| unusable.exit());
+    wait_while_opening(&session_directory(), arguments);
     match configuration.machine.role {
         Role::Host => Ok(talk::run(arguments, configuration)),
         Role::Remote => mac::talk::run(arguments, configuration),

@@ -23,6 +23,22 @@ impl WithheldReason {
             Self::Floor => "floor",
         }
     }
+
+    #[must_use]
+    pub const fn complaint(self) -> &'static str {
+        match self {
+            Self::Queued => {
+                "Nothing was said: the reply before this one was cut off. Hear the person out first."
+            }
+            Self::Speaking => {
+                "Nothing was said: the person was speaking. Hear them out, then answer that."
+            }
+            Self::Unheard => {
+                "Nothing was said: the person said more first. Read it, then answer that."
+            }
+            Self::Floor => "Nothing was said: another Servant holds the room.",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

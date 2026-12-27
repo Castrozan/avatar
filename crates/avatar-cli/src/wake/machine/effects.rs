@@ -18,6 +18,7 @@ use super::claims::{claimed_at_servant_machine, claimed_here};
 use super::commands::{Shell, exit_status, on_host, unavailable};
 use super::sessions::{agent_panes, local_sessions};
 use super::transcriber::transcribed;
+use crate::support::opening::{begin_opening, end_opening};
 use crate::support::wake_log::{report_to_log, utc_timestamp};
 
 const COMMAND_SECONDS: u64 = 120;
@@ -102,6 +103,15 @@ impl WakeEffects for Machine {
 
     fn agent_panes(&self) -> Option<Vec<String>> {
         agent_panes()
+    }
+
+    fn begin_opening(&self) -> Boundary<()> {
+        begin_opening(&self.directory)
+            .map_err(|error| BoundaryFailure::Unavailable(error.to_string()))
+    }
+
+    fn end_opening(&self) {
+        end_opening(&self.directory);
     }
 
     fn close_conversation(&self) {

@@ -1,7 +1,7 @@
 use avatar_floor::quiet::Seat;
 
 use super::spoken::{CompletedSpeech, spoken, spoken_in_turn};
-use super::{SPEECH_TIMEOUT_SECONDS, mark_spoken};
+use super::{SPEECH_TIMEOUT_SECONDS, WITHHELD_EXIT_STATUS, mark_spoken};
 use crate::talk::cli::arguments::SpeechArguments;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::run_checked;
@@ -25,9 +25,13 @@ pub fn speech_argv(
     Ok(speech_command(&request_of(speech), speech_output(seat)))
 }
 
-fn print_and_exit(console: &mut impl Console, completed: &CompletedSpeech) -> i32 {
+pub fn print_completed(console: &mut impl Console, completed: &CompletedSpeech) -> i32 {
     console.print_out(&completed.stdout);
-    completed.status
+    let Some(reason) = completed.withheld else {
+        return completed.status;
+    };
+    console.print_err(&format!("{}\n", reason.complaint()));
+    WITHHELD_EXIT_STATUS
 }
 
 pub fn say(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i32, TalkFailure> {
@@ -35,14 +39,14 @@ pub fn say(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i
     let argv = speech_argv(boundary, speech)?;
     let invoked = boundary.wall();
     let completed = spoken(boundary, argv, invoked)?;
-    Ok(print_and_exit(boundary, &completed))
+    Ok(print_completed(boundary, &completed))
 }
 
 pub fn reply(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i32, TalkFailure> {
     mark_spoken(boundary);
     let argv = speech_argv(boundary, speech)?;
     let completed = spoken_in_turn(boundary, argv)?;
-    Ok(print_and_exit(boundary, &completed))
+    Ok(print_completed(boundary, &completed))
 }
 
 pub fn speak_on_seat(

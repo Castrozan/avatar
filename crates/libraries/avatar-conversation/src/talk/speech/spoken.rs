@@ -14,14 +14,16 @@ pub struct CompletedSpeech {
     pub argv: Vec<String>,
     pub status: i32,
     pub stdout: String,
+    pub withheld: Option<WithheldReason>,
 }
 
 impl CompletedSpeech {
-    fn withheld(argv: Vec<String>, line: &str) -> Self {
+    fn withheld(argv: Vec<String>, line: &str, reason: WithheldReason) -> Self {
         Self {
             argv,
             status: 0,
             stdout: format!("{line}\n"),
+            withheld: Some(reason),
         }
     }
 
@@ -76,6 +78,7 @@ pub(super) fn spoken(
         argv,
         status: output.status,
         stdout: output.stdout,
+        withheld: None,
     })
 }
 
@@ -92,7 +95,7 @@ fn withheld_speech(
         ("reason", json!(reason.as_str())),
     ]);
     boundary.report_speech(this_pane(boundary).as_deref(), &details);
-    CompletedSpeech::withheld(argv, &line)
+    CompletedSpeech::withheld(argv, &line, reason)
 }
 
 pub fn spoken_in_turn(
