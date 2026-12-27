@@ -30,9 +30,6 @@ jobs:
             runner: ubuntu-24.04-arm
             container: rust:1.95.0-bookworm
             features: blood
-          - target: aarch64-apple-darwin
-            runner: macos-latest
-            features: blood
     env:
       LIBOPUS_NO_PKG: "1"
     steps:
@@ -44,18 +41,13 @@ jobs:
           path: binary
           key: avatar-${{ matrix.target }}-${{ hashFiles('Cargo.*', '.cargo/config.toml', 'crates/**', 'runtime/**', 'skills/avatar/avatars/jarvis.jpeg', 'nix/blood/releases.sha256', 'scripts/install-blood', '.github/workflows/release.yml') }}
       - name: Install CMake for the bundled Opus codec and Clang for Blood
-        if: matrix.container && steps.binary.outputs.cache-hit != 'true'
+        if: steps.binary.outputs.cache-hit != 'true'
         run: apt-get update && apt-get install --yes --no-install-recommends cmake clang-19
       - name: Install the Blood compiler
         if: matrix.features && steps.binary.outputs.cache-hit != 'true'
         run: |
           scripts/install-blood "$RUNNER_TEMP/blood"
           echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
-      - name: Install the Rust toolchain
-        if: "!matrix.container && steps.binary.outputs.cache-hit != 'true'"
-        run: |
-          rustup toolchain install 1.95.0 --profile minimal
-          rustup default 1.95.0
       - name: Reuse compiled dependencies
         if: steps.binary.outputs.cache-hit != 'true'
         uses: Swatinem/rust-cache@v2

@@ -14,7 +14,7 @@ detect_target() {
 	case "$(uname -s)-$(uname -m)" in
 	Linux-x86_64) echo x86_64-unknown-linux-gnu ;;
 	Linux-aarch64 | Linux-arm64) echo aarch64-unknown-linux-gnu ;;
-	Darwin-arm64 | Darwin-aarch64) echo aarch64-apple-darwin ;;
+	Darwin-*) fail "macOS has no release archive; install avatar with its Nix modules" ;;
 	*) fail "unsupported platform $(uname -s) $(uname -m)" ;;
 	esac
 }
@@ -32,8 +32,6 @@ release_base_url() {
 data_directory() {
 	if [ -n "${AVATAR_DATA_DIRECTORY:-}" ]; then
 		echo "$AVATAR_DATA_DIRECTORY"
-	elif [ "$(uname -s)" = Darwin ]; then
-		echo "$HOME/Library/Application Support/avatar"
 	else
 		echo "${XDG_DATA_HOME:-$HOME/.local/share}/avatar"
 	fi

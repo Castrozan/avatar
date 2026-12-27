@@ -29,11 +29,13 @@ directory. `AVATAR_VERSION=v0.1.0` picks a release instead of the latest.
 
 Each release at [Castrozan/avatar releases](https://github.com/Castrozan/avatar/releases) carries one archive per
 platform, `avatar-<target>.tar.gz`, with a matching `.sha256` file. Each holds the `avatar` binary, `LICENSE`, this
-README and the `avatars/` portraits. Targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` and
-`aarch64-apple-darwin`. Pushing a tag `v*` builds and publishes them
-([`release.yml`](.github/workflows/release.yml)). Every commit on `main` also publishes the same archives as the
-prerelease `build-<commit>`, each carrying a `revision` file naming that commit. The Linux archives are built in a
-Debian bookworm container, so they need glibc 2.36 or newer.
+README and the `avatars/` portraits. Targets: `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. Pushing a tag
+`v*` builds and publishes them ([`release.yml`](.github/workflows/release.yml)). Every commit on `main` also publishes
+the same archives as the prerelease `build-<commit>`, each carrying a `revision` file naming that commit. They are built
+in a Debian bookworm container, so they need glibc 2.36 or newer.
+
+macOS has no archive. The Nix package compiles there one crate at a time, so an update rebuilds only the crates that
+changed.
 
 ### Nix
 
@@ -170,7 +172,7 @@ them in `<data>/renderer/portraits`.
 | Platform | Status |
 | --- | --- |
 | Linux x86_64, aarch64 | Release binaries and the Nix modules. The host role runs here. |
-| macOS x86_64, aarch64 | Release binaries and the Nix modules. The remote role runs here. |
+| macOS x86_64, aarch64 | The Nix modules, compiled on the machine. The remote role runs here. |
 | Windows | Not supported. |
 
 Windows does not build, and a port is a project of its own, not a flag. `cargo check --workspace --target
