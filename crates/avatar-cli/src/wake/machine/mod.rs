@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use avatar_adapters::decisions::{DecisionsApi, URL};
-use avatar_transcription::{HexClient, ReqwestSender};
+use avatar_transcription::{ReqwestSender, RunningHex};
 use tokio::runtime::{Builder, Runtime};
 
 mod capture;
@@ -32,7 +32,7 @@ pub(crate) struct Machine {
     directory: PathBuf,
     peers: Peers,
     decisions: DecisionsApi,
-    transcriber: HexClient<ReqwestSender>,
+    transcriber: RunningHex<ReqwestSender>,
     archive: OnDemandArchive,
     runtime: Runtime,
     configuration: Configuration,
@@ -66,7 +66,7 @@ impl Machine {
             directory: session_directory(),
             peers: Peers::new(configuration.machine.peers.clone()),
             decisions: DecisionsApi::new(URL, key_file()),
-            transcriber: transcriber::hex_client(),
+            transcriber: transcriber::running_hex(),
             archive: OnDemandArchive::at_default_path(),
             runtime: single_worker_runtime()?,
             configuration: configuration.clone(),

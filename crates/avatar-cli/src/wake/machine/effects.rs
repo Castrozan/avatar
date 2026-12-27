@@ -22,6 +22,32 @@ use crate::support::wake_log::{report_to_log, utc_timestamp};
 
 const COMMAND_SECONDS: u64 = 120;
 
+const fn alert_words(line: &str) -> [&str; 8] {
+    if cfg!(target_os = "macos") {
+        [
+            "/usr/bin/osascript",
+            "-e",
+            "on run arguments",
+            "-e",
+            "display notification (item 1 of arguments) with title \"Avatar\" sound name \"Basso\"",
+            "-e",
+            "end run",
+            line,
+        ]
+    } else {
+        [
+            "notify-send",
+            "--app-name",
+            "Avatar",
+            "--urgency",
+            "critical",
+            "--",
+            "Avatar",
+            line,
+        ]
+    }
+}
+
 fn agent_command(host: Option<&str>, words: &[&str]) -> Boundary<i32> {
     exit_status(&on_host(host, words), COMMAND_SECONDS).map_err(|error| unavailable(&error))
 }
@@ -90,6 +116,13 @@ impl WakeEffects for Machine {
 
     fn report(&self, line: &str) {
         report_to_log(line);
+    }
+
+    fn alert(&self, line: &str) {
+        self.report(line);
+        if !matches!(agent_command(None, &alert_words(line)), Ok(0)) {
+            self.report("Could not show the alert on the screen");
+        }
     }
 
     fn room_name(&self) -> Option<String> {

@@ -23,6 +23,7 @@ pub trait WakeEffects {
     fn close_conversation(&self);
     fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
     fn report(&self, line: &str);
+    fn alert(&self, line: &str);
     fn room_name(&self) -> Option<String>;
     fn timestamp(&self) -> String;
     fn now(&self) -> f64;

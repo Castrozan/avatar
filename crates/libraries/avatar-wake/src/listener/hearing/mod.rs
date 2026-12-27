@@ -50,7 +50,11 @@ fn received(effects: &dyn WakeEffects, segment: &[u8]) -> (HeardSegment, f64) {
 
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
     let (audio, received_at) = received(boundaries.effects, segment);
-    let heard = transcribed(boundaries.effects, segment)?;
+    let heard = transcribed(
+        &mut listener.transcriber_is_silent,
+        boundaries.effects,
+        segment,
+    )?;
     let dry_run = listener.dry_run;
     if !recorded_nonempty(dry_run, boundaries.effects, (&heard, &audio, received_at)) {
         return Ok(());

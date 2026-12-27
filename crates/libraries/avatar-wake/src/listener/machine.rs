@@ -23,6 +23,7 @@ pub struct WakeListener {
     pub(super) conversation: ConversationTranscript,
     pub(super) addressing: AddressingState,
     pub(super) holder_absence: HolderAbsence,
+    pub(super) transcriber_is_silent: bool,
     pub(super) phase: Phase,
 }
 
@@ -35,6 +36,7 @@ impl WakeListener {
             conversation: ConversationTranscript::default(),
             addressing,
             holder_absence: HolderAbsence::default(),
+            transcriber_is_silent: false,
             phase: Phase::Choosing,
         }
     }
