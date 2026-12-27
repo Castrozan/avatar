@@ -6,24 +6,28 @@ use avatar_assets::ProcessEnvironment;
 use avatar_listening::listener::daemon::{TranscribeFailure, Transcriber};
 use avatar_listening::listener::diagnostics::Diagnostics;
 use avatar_transcription::{
-    HexClient, HttpSender, ReqwestSender, ScribeClient, TranscriptionError, transcribe_locally,
+    HttpSender, ReqwestSender, RunningHex, ScribeClient, TranscriptionError, transcribe_locally,
     transcribe_with_local_fallback,
 };
 use tokio::runtime::Handle;
 
 use super::notes::StandardErrorNotes;
 use crate::support::configuration::Configuration;
-use crate::support::hex::discovery_file;
+use crate::support::hex::selected_hex;
 use settings::scribe_client;
 
 pub(super) struct CloudFirstTranscriber<Sender> {
     runtime: Handle,
     cloud: Option<ScribeClient<Sender>>,
-    local: HexClient<Sender>,
+    local: RunningHex<Sender>,
 }
 
 impl<Sender: HttpSender> CloudFirstTranscriber<Sender> {
-    fn new(runtime: Handle, cloud: Option<ScribeClient<Sender>>, local: HexClient<Sender>) -> Self {
+    fn new(
+        runtime: Handle,
+        cloud: Option<ScribeClient<Sender>>,
+        local: RunningHex<Sender>,
+    ) -> Self {
         Self {
             runtime,
             cloud,
@@ -45,7 +49,7 @@ impl<Sender: HttpSender> CloudFirstTranscriber<Sender> {
 
 async fn transcribed<Sender: HttpSender>(
     cloud: Option<&mut ScribeClient<Sender>>,
-    local: &HexClient<Sender>,
+    local: &RunningHex<Sender>,
     segment: &[u8],
     language: Option<&str>,
     diagnostics: &mut Vec<String>,
@@ -67,8 +71,8 @@ impl CloudFirstTranscriber<ReqwestSender> {
         let sender = ReqwestSender::default();
         let roster = configuration.assets.servant_roster.clone();
         let locations = configuration.asset_locations();
-        let cloud = scribe_client(sender.clone(), &ProcessEnvironment, roster, &locations);
-        let local = HexClient::with_the_selected_model(sender, discovery_file()?);
+        let cloud = scribe_client(sender, &ProcessEnvironment, roster, &locations);
+        let local = selected_hex();
         Ok(Self::new(runtime, (!local_only).then_some(cloud), local))
     }
 }

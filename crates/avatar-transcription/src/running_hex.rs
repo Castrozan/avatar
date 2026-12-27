@@ -20,8 +20,8 @@ impl<S: HttpSender> RunningHex<S> {
         }
     }
 
-    pub async fn transcribe(&self, pcm: &[u8]) -> Outcome<String> {
-        match self.classic.transcribe(pcm, None).await {
+    pub async fn transcribe(&self, pcm: &[u8], language: Option<&str>) -> Outcome<String> {
+        match self.classic.transcribe(pcm, language).await {
             Err(TranscriptionError::Unreachable(_)) if self.blood.is_open() => {
                 self.blood.transcribe(pcm).await
             }

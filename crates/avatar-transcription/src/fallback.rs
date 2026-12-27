@@ -1,12 +1,12 @@
 use crate::error::TranscriptionError;
-use crate::hex::HexClient;
 use crate::http::HttpSender;
+use crate::running_hex::RunningHex;
 use crate::scribe::ScribeClient;
 use crate::spoken_languages::{drop_unspoken_segment, is_written_in_one_of, languages_named_by};
 
 pub async fn transcribe_with_local_fallback<S: HttpSender>(
     cloud: &mut ScribeClient<S>,
-    local: &HexClient<S>,
+    local: &RunningHex<S>,
     pcm: &[u8],
     language: Option<&str>,
     diagnostics: &mut Vec<String>,
@@ -21,7 +21,7 @@ pub async fn transcribe_with_local_fallback<S: HttpSender>(
 }
 
 pub async fn transcribe_locally<S: HttpSender>(
-    local: &HexClient<S>,
+    local: &RunningHex<S>,
     pcm: &[u8],
     language: Option<&str>,
     diagnostics: &mut Vec<String>,

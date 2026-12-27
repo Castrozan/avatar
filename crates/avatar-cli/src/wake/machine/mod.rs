@@ -22,6 +22,7 @@ pub(super) use transcript::heard_entries;
 
 use super::archive::OnDemandArchive;
 use crate::support::configuration::Configuration;
+use crate::support::hex::fastest_hex;
 use crate::support::runtime::session_directory;
 use crate::talk::TalkBoundaries;
 pub(crate) use capture::SystemdCapture;
@@ -66,7 +67,7 @@ impl Machine {
             directory: session_directory(),
             peers: Peers::new(configuration.machine.peers.clone()),
             decisions: DecisionsApi::new(URL, key_file()),
-            transcriber: transcriber::running_hex(),
+            transcriber: fastest_hex(),
             archive: OnDemandArchive::at_default_path(),
             runtime: single_worker_runtime()?,
             configuration: configuration.clone(),

@@ -5,18 +5,18 @@ use avatar_adapters::archive::recordings::{Recording, recordings_between, record
 use avatar_seat::meetings::recording::ports::FinalTranscriber;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use avatar_transcript::echo::EchoFilter;
-use avatar_transcription::{HexClient, ReqwestSender};
+use avatar_transcription::{ReqwestSender, RunningHex};
 use tokio::runtime::{Builder, Runtime};
 
 use super::spoken_spans::{SpokenSpan, spoken_spans};
-use crate::support::hex::discovery_file;
+use crate::support::hex::selected_hex;
 
 const NO_RECORDING: &str = "no sound was saved for this meeting";
 
 pub(crate) struct HexFinalTranscriber {
     language: Option<String>,
     runtime: Runtime,
-    hex: HexClient<ReqwestSender>,
+    hex: RunningHex<ReqwestSender>,
 }
 
 fn utterance_of(source: &str, span: &SpokenSpan, text: String) -> HeardUtterance {
@@ -41,7 +41,7 @@ impl HexFinalTranscriber {
         Ok(Self {
             language,
             runtime: Builder::new_multi_thread().enable_all().build()?,
-            hex: HexClient::with_the_selected_model(ReqwestSender::default(), discovery_file()?),
+            hex: selected_hex(),
         })
     }
 
