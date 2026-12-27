@@ -21,11 +21,11 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-latest
-            container: rust:1-bookworm
+            container: rust:1.95.0-bookworm
             features: blood
           - target: aarch64-unknown-linux-gnu
             runner: ubuntu-24.04-arm
-            container: rust:1-bookworm
+            container: rust:1.95.0-bookworm
             features: blood
           - target: aarch64-apple-darwin
             runner: macos-latest
@@ -34,36 +34,53 @@ jobs:
       LIBOPUS_NO_PKG: "1"
     steps:
       - uses: actions/checkout@v7
+      - name: Reuse the binary when nothing it is built from changed
+        id: binary
+        uses: actions/cache@v6
+        with:
+          path: binary
+          key: avatar-${{ matrix.target }}-${{ hashFiles('Cargo.*', 'crates/**', 'runtime/**', 'skills/avatar/avatars/jarvis.jpeg', 'nix/blood/releases.sha256', 'scripts/install-blood', '.github/workflows/release.yml') }}
       - name: Install CMake for the bundled Opus codec and Clang for Blood
-        if: matrix.container
+        if: matrix.container && steps.binary.outputs.cache-hit != 'true'
         run: apt-get update && apt-get install --yes --no-install-recommends cmake clang-19
       - name: Install the Blood compiler
-        if: matrix.features
+        if: matrix.features && steps.binary.outputs.cache-hit != 'true'
         run: |
           scripts/install-blood "$RUNNER_TEMP/blood"
           echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
       - name: Install the Rust toolchain
+        if: "!matrix.container && steps.binary.outputs.cache-hit != 'true'"
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+      - name: Reuse compiled dependencies
+        if: steps.binary.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.target }}
+          cache-on-failure: true
       - name: Build
-        run: cargo build --release --locked -p avatar-cli --features "${{ matrix.features }}"
+        if: steps.binary.outputs.cache-hit != 'true'
+        run: |
+          cargo build --release --locked -p avatar-cli --features "${{ matrix.features }}"
+          mkdir -p binary
+          cp target/release/avatar binary/avatar
       - name: Smoke test the binary
         run: |
-          target/release/avatar --help
-          target/release/avatar serve --help
-          target/release/avatar discord-voice status
+          binary/avatar --help
+          binary/avatar serve --help
+          binary/avatar discord-voice status
       - name: Smoke test the Blood pieces
         if: matrix.features
         run: |
           mkdir -p "$RUNNER_TEMP/configuration/avatar"
           echo '{"pieces": {"speech_features": "blood"}}' > "$RUNNER_TEMP/configuration/avatar/config.json"
-          XDG_CONFIG_HOME="$RUNNER_TEMP/configuration" target/release/avatar config | grep '"speech_features": "blood"'
+          XDG_CONFIG_HOME="$RUNNER_TEMP/configuration" binary/avatar config | grep '"speech_features": "blood"'
       - name: Package
         run: |
           name="avatar-${{ matrix.target }}"
           mkdir -p "dist/$name"
-          cp target/release/avatar LICENSE README.md "dist/$name/"
+          cp binary/avatar LICENSE README.md "dist/$name/"
           printf '%s\n' "$GITHUB_SHA" > "dist/$name/revision"
           cp -R skills/avatar/avatars "dist/$name/avatars"
           tar -C dist -czf "dist/$name.tar.gz" "$name"

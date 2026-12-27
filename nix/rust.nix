@@ -2,10 +2,9 @@
 let
   craneLib = crane.mkLib pkgs;
   inherit (pkgs) lib;
-  crateFixtureData = path: _type: builtins.match ".*/crates/.*\\.(json|log)$" path != null;
+  crateFixtureData = path: _type: builtins.match ".*/crates/.*\\.json$" path != null;
   cratePageScript = path: _type: builtins.match ".*/crates/.*\\.js$" path != null;
   bloodSource = path: _type: builtins.match ".*/crates/.*\\.blood$" path != null;
-  fakeProgramLauncher = path: _type: builtins.match ".*/testing/.*\\.sh$" path != null;
   embeddedAsset =
     path: _type:
     builtins.match ".*/(runtime/(renderer|scripts/conversation/remote_seat/page|scripts/wake/page|cast|assets)/[^/]+|skills/avatar/avatars/jarvis\\.jpeg)$" path
@@ -17,7 +16,6 @@ let
       crateFixtureData path type
       || cratePageScript path type
       || bloodSource path type
-      || fakeProgramLauncher path type
       || embeddedAsset path type
       || craneLib.filterCargoSources path type;
     name = "source";
@@ -31,7 +29,13 @@ let
     dontUseCmakeConfigure = true;
     LIBOPUS_NO_PKG = "1";
   };
-  cargoArtifacts = craneLib.buildDepsOnly commonArguments;
+  cargoArtifacts = craneLib.buildDepsOnly (
+    commonArguments
+    // {
+      buildPhaseCargoCommand = "cargoWithProfile build ${commonArguments.cargoExtraArgs}";
+      doCheck = false;
+    }
+  );
 in
 {
   package = craneLib.buildPackage (
