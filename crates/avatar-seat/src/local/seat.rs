@@ -99,14 +99,23 @@ impl LocalSeat<'_> {
     }
 
     pub fn take(&self, query: &str) -> Result<(), SeatFailure> {
-        self.leave()?;
-        let outcome = self.hold_and_open(query);
-        outcome.or_else(|failure| self.leave().map_err(SeatFailure::from).and(Err(failure)))
+        self.reach(query)?;
+        self.sit(query)
     }
 
-    fn hold_and_open(&self, query: &str) -> Result<(), SeatFailure> {
+    pub(crate) fn reach(&self, query: &str) -> Result<(), SeatFailure> {
+        self.leave()?;
         self.processes
             .spawn_detached(&holder_command(self.config, query))?;
+        Ok(())
+    }
+
+    pub(crate) fn sit(&self, query: &str) -> Result<(), SeatFailure> {
+        self.open_page(query)
+            .or_else(|failure| self.leave().map_err(SeatFailure::from).and(Err(failure)))
+    }
+
+    fn open_page(&self, query: &str) -> Result<(), SeatFailure> {
         self.wait_for_tunnel()?;
         self.open_browser(query)?;
         self.wait_until_attached()

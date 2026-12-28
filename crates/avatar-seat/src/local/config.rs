@@ -5,7 +5,7 @@ use super::RENDERER_PORT;
 use super::SEAT_PORT;
 use super::WINDOW_PORT;
 
-const WAIT_WHILE_SEAT_SERVES: &str = "systemctl --user is-active --quiet avatar-remote-seat.service && systemctl --user start --wait avatar-remote-seat.service";
+const WAIT_WHILE_SEAT_SERVES: &str = "timeout 60 sh -c 'until systemctl --user is-active --quiet avatar-remote-seat.service; do sleep 0.1; done' && systemctl --user start --wait avatar-remote-seat.service";
 const SEAT_PROFILE: &str = ".local/share/avatar/seat-browser";
 const WINDOW_PROFILE: &str = ".local/share/avatar/window-browser";
 const SSH_OPTIONS: [&str; 9] = [

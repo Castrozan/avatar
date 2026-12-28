@@ -10,6 +10,7 @@ use crate::edges::EdgeFailure;
 use crate::local::{LocalSeat, SeatFailure, hide_window, show_window};
 
 const OPEN_TIMEOUT_SECONDS: u64 = 120;
+const CONVERSATION_PAGE: &str = "";
 
 fn verb_is(arguments: &[String], verb: &str) -> bool {
     arguments.first().is_some_and(|first| first == verb)
@@ -54,24 +55,27 @@ fn open_here(
 ) -> Result<i32, SeatFailure> {
     let local = &talk.local;
     let command = forward_command(talk, &with_the_remote_seat(arguments));
+    let held = seat_held_here(local)?;
+    if !held {
+        local.reach(CONVERSATION_PAGE)?;
+    }
     let opened = local.processes.run(&command, OPEN_TIMEOUT_SECONDS, true)?;
     stdout.push_str(&opened.stdout);
-    if opened.code == 0 && reports_the_remote_seat(&opened.stdout) {
-        sit_at_the_remote_seat(local)?;
+    let seated = opened.code == 0 && reports_the_remote_seat(&opened.stdout);
+    if !held && !seated {
+        local.leave()?;
+    }
+    if !held && seated {
+        local.sit(CONVERSATION_PAGE)?;
+    }
+    if seated {
+        local.wait_until_listening();
     }
     Ok(opened.code)
 }
 
 fn reports_the_remote_seat(status_output: &str) -> bool {
     reported_seat(status_output).is_some_and(|seat| seat == REMOTE_SEAT)
-}
-
-fn sit_at_the_remote_seat(local: &LocalSeat<'_>) -> Result<(), SeatFailure> {
-    if !seat_held_here(local)? {
-        local.take("")?;
-    }
-    local.wait_until_listening();
-    Ok(())
 }
 
 fn seat_held_here(local: &LocalSeat<'_>) -> Result<bool, EdgeFailure> {

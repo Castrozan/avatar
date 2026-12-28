@@ -4,7 +4,6 @@ import { reportVoiceDelay } from "/voice-delay.js";
 
 const MICROPHONE_RATE = 16000;
 const VOICE_RATE = 24000;
-const WORKLETS = "/seat-audio-worklets.js";
 const HUSH_MESSAGE = "hush";
 const state = document.getElementById("state");
 const noMeeting = {
@@ -14,9 +13,16 @@ const noMeeting = {
   leave() {},
 };
 
+async function loadWorklets() {
+  const response = await fetch("/seat-audio-worklets.js");
+  return URL.createObjectURL(await response.blob());
+}
+
+const worklets = loadWorklets();
+
 async function openAudioGraph(sampleRate) {
   const context = new AudioContext({ sampleRate });
-  await context.audioWorklet.addModule(WORKLETS);
+  await context.audioWorklet.addModule(await worklets);
   await context.resume();
   return context;
 }
@@ -31,11 +37,11 @@ function leaveSeat(microphone, graphs, meeting, voiceDelay) {
 
 async function takeSeat() {
   const inMeeting = new URLSearchParams(location.search).has("meeting");
-  const microphone = await openMicrophone(navigator.mediaDevices, {
-    pinned: inMeeting,
-  });
-  const capture = await openAudioGraph(MICROPHONE_RATE);
-  const playback = await openAudioGraph(VOICE_RATE);
+  const [microphone, capture, playback] = await Promise.all([
+    openMicrophone(navigator.mediaDevices, { pinned: inMeeting }),
+    openAudioGraph(MICROPHONE_RATE),
+    openAudioGraph(VOICE_RATE),
+  ]);
   const frames = new AudioWorkletNode(capture, "microphone-frames");
   const voice = new AudioWorkletNode(playback, "voice-playback");
   const meeting = inMeeting

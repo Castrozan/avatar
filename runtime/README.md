@@ -250,7 +250,7 @@ host. `avatar status` reports the seat.
 
 Every command between the machines shares one ssh connection, kept open at `~/.ssh/avatar-*` and dropped 15 seconds after
 the other machine stops answering. Through a relay a new connection costs three seconds, and opening a seat takes several
-commands. The seat's audio tunnel keeps a connection of its own.
+commands. The seat's audio tunnel keeps a connection of its own, started together with the command that opens the call.
 
 | Piece | Runs on | Does |
 | --- | --- | --- |
