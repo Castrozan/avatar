@@ -163,8 +163,14 @@ impl<Voice: VoiceMatch> KnownVoices<Voice> {
         if self.looks.strangers > 0 {
             return false;
         }
-        let similarity = self.similarity(segment);
-        similarity.is_none_or(|similarity| similarity >= self.needed) || !self.stranger_is_around()
+        let Some(similarity) = self.similarity(segment) else {
+            return true;
+        };
+        if similarity < self.needed * STRANGER_SHARE {
+            self.note_stranger();
+            return false;
+        }
+        similarity >= self.needed || !self.stranger_is_around()
     }
 
     fn similarity(&mut self, audio: &[u8]) -> Option<f64> {
