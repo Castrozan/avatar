@@ -62,5 +62,5 @@ fn setting_for(setting: Setting, session: &Session, room: &str) -> String {
 #[must_use]
 pub fn spoken_prompt(message: &str, setting: Setting, session: &Session, room: &str) -> String {
     let words = setting_for(setting, session, room);
-    format!("[wake] Voice from the room, speaker not verified: {message} {words}")
+    format!("[voice] [wake] Speaker not verified: {message} {words}")
 }
