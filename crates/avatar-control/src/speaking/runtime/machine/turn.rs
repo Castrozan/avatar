@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use unicode_segmentation::UnicodeSegmentation;
+
 use crate::session::ClientId;
 use crate::speaking::runtime::channel::ChannelRelease;
 use crate::speaking::runtime::players::{PlaybackTarget, RunningPlayback, StopAction};
@@ -22,19 +24,19 @@ impl PlayingChunk {
     }
 }
 
-fn words_within(text: &str, share: f64) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    let length: usize = words.iter().map(|word| word.chars().count()).sum();
-    let audible = length as f64 * share;
+fn words_within(text: &str, share: f64) -> &str {
+    let audible = text.chars().count() as f64 * share;
     let mut spoken = 0;
-    words
-        .into_iter()
-        .take_while(|word| {
+    let end = text
+        .split_word_bound_indices()
+        .map(|(start, word)| {
             spoken += word.chars().count();
-            spoken as f64 <= audible
+            (start + word.len(), spoken)
         })
-        .collect::<Vec<_>>()
-        .join(" ")
+        .take_while(|(_, spoken)| *spoken as f64 <= audible)
+        .last()
+        .map_or(0, |(end, _)| end);
+    text[..end].trim_end()
 }
 
 #[derive(Default)]
@@ -118,7 +120,7 @@ impl Turn {
         let partly = words_within(&self.chunks[playing.index], playing.share_played(now_ms));
         let heard = self.chunks[..playing.index].iter().map(String::as_str);
         heard
-            .chain([partly.as_str()])
+            .chain([partly])
             .collect::<Vec<_>>()
             .join(" ")
             .trim()
