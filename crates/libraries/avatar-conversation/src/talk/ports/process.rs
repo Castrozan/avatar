@@ -18,6 +18,7 @@ impl Invocation {
 pub struct ProcessOutput {
     pub status: i32,
     pub stdout: String,
+    pub stderr: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use avatar_floor::floor::show_the_holder;
+use avatar_floor::floor::{show_the_holder, show_the_speaker};
 use avatar_wake::floor_cli::ClaimOutcome;
 
 mod character;
@@ -42,6 +42,16 @@ fn show_servant(
     servant.map_or(Ok(()), |name| show_the_holder(directory, &name, characters))
 }
 
+fn show_speaking_servant(
+    directory: &Path,
+    pane: &str,
+    characters: &ListedCharacter,
+) -> io::Result<()> {
+    pane::servant_of_pane(pane).map_or(Ok(()), |name| {
+        show_the_speaker(directory, &name, characters)
+    })
+}
+
 pub(crate) fn run(configuration: &Configuration) -> io::Result<ExitCode> {
     let directory = session_directory();
     let characters = ListedCharacter::new(configuration.asset_locations());
@@ -51,9 +61,13 @@ pub(crate) fn run(configuration: &Configuration) -> io::Result<ExitCode> {
 
 pub(crate) fn claim_floor_for_speaking(configuration: &Configuration) -> io::Result<bool> {
     let directory = session_directory();
+    let characters = ListedCharacter::new(configuration.asset_locations());
     let outcome = pane::claim_for_this_pane(&directory, configuration)?;
     let granted = matches!(outcome, ClaimOutcome::Speaks { .. });
-    let characters = ListedCharacter::new(configuration.asset_locations());
+    if !granted && let Some(pane) = pane::joined_pane(&directory)? {
+        show_speaking_servant(&directory, &pane, &characters)?;
+        return Ok(true);
+    }
     conclude(&directory, outcome, &characters)?;
     Ok(granted)
 }

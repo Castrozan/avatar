@@ -14,6 +14,7 @@ pub struct CompletedSpeech {
     pub argv: Vec<String>,
     pub status: i32,
     pub stdout: String,
+    pub stderr: String,
     pub withheld: Option<WithheldReason>,
 }
 
@@ -23,6 +24,7 @@ impl CompletedSpeech {
             argv,
             status: 0,
             stdout: format!("{line}\n"),
+            stderr: String::new(),
             withheld: Some(reason),
         }
     }
@@ -78,6 +80,7 @@ pub(super) fn spoken(
         argv,
         status: output.status,
         stdout: output.stdout,
+        stderr: output.stderr,
         withheld: None,
     })
 }

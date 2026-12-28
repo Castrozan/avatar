@@ -3,6 +3,7 @@ use std::path::Path;
 
 use avatar_conversation::talk::ports::RoomClaim;
 use avatar_floor::agent_pane::agent_pane;
+use avatar_floor::channel::cursor;
 use avatar_floor::floor::{claim, may_speak};
 use avatar_wake::floor_cli::{ClaimOutcome, pane_claim_outcome};
 
@@ -10,7 +11,7 @@ use super::local_floor::LocalFloor;
 use crate::support::configuration::Configuration;
 use crate::wake::machine::sessions_in_every_pane;
 
-fn servant_of_pane(pane: &str) -> Option<String> {
+pub(super) fn servant_of_pane(pane: &str) -> Option<String> {
     sessions_in_every_pane()
         .into_iter()
         .find(|session| session.pane == pane)
@@ -40,12 +41,22 @@ fn claim_for(
     }))
 }
 
+fn pane_of_this_process() -> Option<String> {
+    agent_pane(|name| std::env::var(name).ok())
+}
+
 pub(super) fn claim_for_this_pane(
     directory: &Path,
     configuration: &Configuration,
 ) -> io::Result<ClaimOutcome> {
-    match agent_pane(|name| std::env::var(name).ok()) {
-        Some(pane) => claim_for(directory, &pane, configuration),
-        None => Ok(ClaimOutcome::Speaks { servant: None }),
-    }
+    pane_of_this_process().map_or(Ok(ClaimOutcome::Speaks { servant: None }), |pane| {
+        claim_for(directory, &pane, configuration)
+    })
+}
+
+pub(super) fn joined_pane(directory: &Path) -> io::Result<Option<String>> {
+    let Some(pane) = pane_of_this_process() else {
+        return Ok(None);
+    };
+    Ok(cursor(directory, &pane)?.map(|_| pane))
 }

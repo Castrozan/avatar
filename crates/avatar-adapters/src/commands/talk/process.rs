@@ -29,6 +29,7 @@ impl Subprocess for TalkProcess {
         Ok(ProcessOutput {
             status: captured.exit_code,
             stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&captured.stderr).into_owned(),
         })
     }
 

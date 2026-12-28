@@ -33,6 +33,16 @@ fn replace_the_holder(directory: &Path, addressee: &Addressee) -> io::Result<Opt
     Ok(previous)
 }
 
+pub fn show_the_speaker(
+    directory: &Path,
+    servant: &str,
+    character: &dyn ServantCharacter,
+) -> io::Result<()> {
+    let _lock = showing_a_character(directory)?;
+    character.show_for(servant);
+    Ok(())
+}
+
 pub fn show_the_holder(
     directory: &Path,
     servant_in_an_empty_room: &str,

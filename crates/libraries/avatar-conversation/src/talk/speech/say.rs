@@ -28,6 +28,9 @@ pub fn speech_argv(
 pub fn print_completed(console: &mut impl Console, completed: &CompletedSpeech) -> i32 {
     console.print_out(&completed.stdout);
     let Some(reason) = completed.withheld else {
+        if completed.status != 0 {
+            console.print_err(&completed.stderr);
+        }
         return completed.status;
     };
     console.print_err(&format!("{}\n", reason.complaint()));

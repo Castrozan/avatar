@@ -357,14 +357,16 @@ only matches exactly, so its list also holds the spelling Parakeet writes for it
 Cu, but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
 
 `addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike. `avatar command
-speak` from a herdr pane or Rex block first runs `avatar claim-floor` under a lock: the holder speaks at once, a live
-holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim stops the speech
-and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself before speaking, under
-the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks and the other gets
-`{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. The claim counts the
-sessions on the holder's machine and on the caller's machine as live, read with `avatar wake --sessions` over ssh, so a
-holder elsewhere still silences the others, and a first claim records the claimer's machine. A session outside any herdr
-pane or Rex block is held to no floor. Starting a listener frees the floor, and without one anyone may speak.
+speak` from a herdr pane or Rex block first claims it under a lock, as `avatar claim-floor` does: the holder speaks at
+once, a live holder silences every session that never joined, and otherwise the first live Servant to claim takes it. A
+refused claim stops the speech and names the holder. In an open conversation `avatar say` makes the same claim in the
+CLI itself before speaking, under the same lock, and a session that never joined gets
+`{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. A session that joined with
+`avatar open` speaks without holding the floor, one at a time, with its own character on screen, and the floor stays
+with its holder. The claim counts the sessions on the holder's machine and on the caller's machine as live, read with
+`avatar wake --sessions` over ssh, so a holder elsewhere still silences the others, and a first claim records the
+claimer's machine. A session outside any herdr pane or Rex block is held to no floor. Starting a listener frees the
+floor, and without one anyone may speak.
 
 ## Meetings
 
