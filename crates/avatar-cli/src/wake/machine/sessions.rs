@@ -33,3 +33,16 @@ pub(crate) fn agent_panes() -> Option<Vec<AgentPane>> {
     });
     Some(panes.collect())
 }
+
+pub(crate) fn sessions_in_every_pane() -> Vec<Session> {
+    let agents = listed_agents().unwrap_or_default().into_iter();
+    agents
+        .filter_map(|agent| {
+            Some(Session {
+                servant: agent.servant?,
+                pane: agent.pane_id,
+                host: None,
+            })
+        })
+        .collect()
+}
