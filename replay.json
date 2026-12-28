@@ -1,0 +1,9 @@
+{
+  "surfaces": [
+    {
+      "name": "avatar",
+      "kind": "unrequested-changes",
+      "paths": ["crates", "runtime", "nix", "skills/avatar/scripts", "flake.nix", "install.sh"]
+    }
+  ]
+}
