@@ -19,6 +19,7 @@ let
         KeepAlive = false;
         ProcessType = "Interactive";
         RunAtLoad = false;
+        ThrottleInterval = 1;
         StandardOutPath = conversationLog;
         StandardErrorPath = conversationLog;
       };
