@@ -12,22 +12,24 @@ let
       fileset = lib.fileset.unions directories;
     };
 
-  generatedCrateGraph = crateGenerator.generatedCargoNix {
-    name = "avatar";
-    src = sourceOf [
-      ../Cargo.toml
-      ../Cargo.lock
-      ../crates
-    ];
-  };
+  generatedCrateGraph =
+    (crateGenerator.generatedCargoNix {
+      name = "avatar";
+      src = sourceOf [
+        ../Cargo.toml
+        ../Cargo.lock
+        ../crates
+      ];
+    }).overrideAttrs
+      {
+        buildInputs = [
+          pkgs.cargo
+          pkgs.crate2nix
+          pkgs.jq
+        ];
+      };
 
-  crateGraph = pkgs.callPackage (generatedCrateGraph.overrideAttrs {
-    buildInputs = [
-      pkgs.cargo
-      pkgs.crate2nix
-      pkgs.jq
-    ];
-  }) { };
+  crateGraph = pkgs.callPackage generatedCrateGraph { };
 
   codegenUnitsPerWorkspaceCrate = 16;
 
