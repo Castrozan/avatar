@@ -18,6 +18,6 @@ fn call_voice(rate: u32) -> io::Result<Voice> {
 pub(super) fn carried_voices(seat: Seat, rate: u32) -> io::Result<Vec<Voice>> {
     match seat {
         Seat::Discord => Ok(vec![call_voice(rate)?]),
-        Seat::Room | Seat::Remote => Ok(Vec::new()),
+        Seat::Room => Ok(Vec::new()),
     }
 }

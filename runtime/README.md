@@ -22,11 +22,10 @@ and seat at the next `avatar stop` and `avatar start`, which is how a deployed c
 
 ## Health
 
-`avatar doctor` runs on every machine and checks each link the voice depends on, naming the broken one. On the avatar
-host it checks Hex, the wake listener and a transcription round trip. On a Mac it first reaches the host, relays the
-host's own findings, then checks the wake agent, its microphone page and this Mac's own transcription. It exits non-zero
-when any link is broken, and `--json` prints the findings for another program. The host is named once, by the
-`services.avatar.topology.host` option.
+`avatar doctor` runs on every machine and checks each link the voice depends on, naming the broken one. On Linux it
+checks Hex, the wake listener and a transcription round trip; on a Mac it checks the wake agent, its microphone page and
+the transcription. It asks no other machine, exits non-zero when any link is broken, and `--json` prints the findings
+for another program.
 
 `avatar switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
 from the end of the speech that named the agent to the first audio of its reply, then p50 and p95 per stage. The
@@ -42,7 +41,7 @@ holds a voice conversation on that Mac alone, described under [conversation on a
 
 | Command | Result |
 | --- | --- |
-| `avatar open [--language CODE] [--character NAME] [--seat room\|remote]` | Opens the microphone with no renderer or window running; repeating it from another session joins the conversation |
+| `avatar open [--language CODE] [--character NAME] [--seat room\|discord]` | Opens the microphone with no renderer or window running; repeating it from another session joins the conversation |
 | `avatar open --live [--character NAME]` | Opens the conversation on the live duplex voice instead of the local listener and ElevenLabs |
 | `avatar ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
 | `avatar hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
@@ -80,16 +79,16 @@ and one sent right behind an interrupted or withheld reply is withheld, as
 `voice.listen_only_to` names the enrolled voices the agent hears in a room conversation. While someone speaks, the
 listener compares the last 1.5 seconds with those voices, using the same local model that names meeting speakers. A
 television or another person then reaches neither the transcript nor the turn, and does not hold back or stop a reply.
-Each stretch it ignores leaves one line in the listener's log with the closest similarity, never the words.
-An empty list hears everyone, and `follow` prints a voice it does not know as `[voice] [unknown speaker]`. When the
-voices cannot be loaded, the listener hears everyone and logs why. The voices are the ones enrolled on the machine
-where the listener runs: the host, for a conversation at a `remote` seat.
+Each stretch it ignores leaves one line in the listener's log with the closest similarity, never the words. An empty
+list hears everyone, and `follow` prints a voice it does not know as `[voice] [unknown speaker]`. When the voices cannot
+be loaded, the listener hears everyone and logs why. The voices are the ones enrolled on the machine where the
+conversation runs.
 
-`avatar listen to` changes what the room conversation hears within a second, without reopening it, and a Mac passes
-it to its host. `avatar listen to Lucas` hears only that enrolled voice and `avatar listen to everyone` hears all.
-`--strictness 0.5` asks for a closer match than the usual 0.4. `--louder-than -35` takes quieter sound, in decibels
-below full scale, as silence; the usual gate is near -41. The choice ends with the conversation or with
-`avatar listen to --configured`, and `avatar listen to` alone prints it.
+`avatar listen to` changes what the room conversation hears within a second, without reopening it. `avatar listen to
+Lucas` hears only that enrolled voice and `avatar listen to everyone` hears all. `--strictness 0.5` asks for a closer
+match than the usual 0.4. `--louder-than -35` takes quieter sound, in decibels below full scale, as silence; the usual
+gate is near -41. The choice ends with the conversation or with `avatar listen to --configured`, and `avatar listen to`
+alone prints it.
 
 A pause alone does not end the speaker's turn. After each pause, [Smart Turn](https://github.com/pipecat-ai/smart-turn)
 v3.2 judges the turn's last 8 seconds of audio locally, and an unfinished turn holds the reply 2.5 seconds for the rest
@@ -107,13 +106,13 @@ over ssh carries no `HYPRLAND_INSTANCE_SIGNATURE`. This module is NixOS only bec
 ## Conversation on a Mac
 
 Every `avatar` verb on a Mac runs on that Mac and needs no other machine. `open` starts two launch agents:
-`com.dotfiles.avatar-control`, the same control server the avatar host runs, and `com.dotfiles.avatar-conversation`, the
-same listener the host runs. `show` adds `com.dotfiles.avatar-renderer`, which serves the avatar page on
+`com.dotfiles.avatar-control`, the same control server Linux runs, and `com.dotfiles.avatar-conversation`, the
+same listener Linux runs. `show` adds `com.dotfiles.avatar-renderer`, which serves the avatar page on
 `127.0.0.1:3000`, and `close` stops all three. The listener captures through a headless Chrome page served on
 `127.0.0.1:8772`, which also plays the voice, so Chrome cancels the avatar's own speech from the microphone.
 Chrome's automatic volume stays off, for the wake too: it lifts a quiet television over the level that counts as speech.
 
-`say` goes through the control server like on the host, so voices, emotions, the speaking queue and interruption behave
+`say` goes through the control server like on Linux, so voices, emotions, the speaking queue and interruption behave
 the same. Only the player differs: on a Mac the control server plays through the conversation page and moves the mouth
 from the loudness of the recording it is playing. `show` starts the renderer, opens the avatar
 window on the Mac once it answers and presents it once it renders, each wait failing after 15 seconds. `hide` closes the
@@ -121,10 +120,9 @@ window and leaves the renderer serving until `close`. Sustained speech from the 
 `close` deletes the transcript.
 
 A meeting runs on the Mac too, described under [meetings on a Mac](#meetings-on-a-mac); the conversation and the meeting
-refuse each other. `open --live` runs the live voice on the Mac itself: the `com.dotfiles.avatar-live` launch agent hears the seat page's
-microphone resampled to the model rate, plays into the page's `/stream` websocket, moves the mouth through the control
-server's `voiceLevel` command, and `avatar claim-floor` gives the opening pane the floor. A host conversation already
-seated at the Mac keeps `--live` on the host.
+refuse each other. `open --live` runs the live voice on the Mac itself: the `com.dotfiles.avatar-live` launch agent
+hears the seat page's microphone resampled to the model rate, plays into the page's `/stream` websocket, moves the mouth
+through the control server's `voiceLevel` command, and `avatar claim-floor` gives the opening pane the floor.
 
 ## Meetings on a Mac
 
@@ -203,8 +201,8 @@ listener that uses the cloud.
 `avatar meeting stop` ends the running meeting early and prints `{"meeting":"stopped"}`, or `{"meeting":"not_running"}`.
 `avatar meeting list [--limit N]` prints one JSON line per meeting, newest first, with `id`, `started_at`,
 `heard_until`, `title` and `application` when present, and `captures`, an array of `taken_at`, `file` and `presenter`
-(when known) for the shared-screen pictures, empty when there are none. Listening left behind by a recorder that died ends with
-`avatar stop` on a Mac or `avatar listen stop` on the avatar host. The archive holds untrusted text from other people.
+(when known) for the shared-screen pictures, empty when there are none. Listening left behind by a recorder that died
+ends with `avatar stop` on a Mac or `avatar listen stop` on Linux. The archive holds untrusted text from other people.
 
 ## Reading the transcript
 
@@ -220,7 +218,7 @@ the caption name most often shown with the same unnamed voice in the meeting, or
 
 ## Discord calls
 
-A Discord call is a conversation with the `discord` seat: the bridge on the avatar host carries the call's audio to the
+A Discord call is a conversation with the `discord` seat: the bridge on a Linux machine carries the call's audio to the
 same listener, floor and voices as the room, so a Servant answers in its own character voice. Join any voice channel and
 ask an agent to join you: it runs `avatar open --seat discord`, which starts the bridge, and the bot enters your channel
 once and stays there.
@@ -235,55 +233,26 @@ call through `avatar discord-voice capture` and speaks through `avatar discord-v
 call as it arrives and never runs more than a fifth of a second ahead, so an interruption cuts the voice at once. It
 ends without a failure when the call does.
 
-`services.avatar.discordVoice` sets the bridge up on the host: `enable`, `botTokenFile` for the bot's token and
-`listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service` user unit, which
-runs only during a call. `avatar discord-voice status` prints whether the bot is in a call and whether you are in it.
+`services.avatar.discordVoice` sets the bridge up on that machine: `enable`, `botTokenFile` for the bot's token and
+`listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service` user unit, which runs only during
+a call. `avatar discord-voice status` prints whether the bot is in a call and whether you are in it.
 
-## Remote seat
+## Several machines
 
-A conversation has a seat: the machine whose microphone and speakers it uses. The `room` seat is chise. The `remote`
-seat is a Mac, so the avatar on chise can be talked to from that Mac with its window, one floor, one transcript and one
-set of voices. `avatar open --seat remote` on a Mac seats the host's conversation at that Mac and `--seat room`
-opens it in the room; while such a conversation is seated, every `avatar` verb on that Mac goes to the host. The open
-returns once the seat page reports the host listening, waiting up to 10 seconds, so a verb chained after it reaches the
-host. `avatar status` reports the seat.
+Each machine is complete: its own wake, microphone, speakers, listener, control server, transcript and floor. A
+conversation runs on the machine where it was opened or woken, its state lives in that machine's runtime directory, and
+only that machine writes it. No other machine is asked before a call opens, speaks or closes, so one that is off or slow
+changes nothing.
 
-Every command between the machines shares one ssh connection, kept open at `~/.ssh/avatar-*` and dropped 15 seconds after
-the other machine stops answering. Through a relay a new connection costs three seconds, and opening a seat takes several
-commands. The seat's audio tunnel keeps a connection of its own, started together with the command that opens the call.
+Another machine only adds its Servants. `services.avatar.topology.machines` names the machines, and the wake reads each
+one's live sessions with `avatar wake --sessions` over ssh in the background every 20 seconds; one that does not answer
+only takes its own Servants out of reach. A session called from another machine's room starts its commands with
+`AVATAR_ROOM=MACHINE`, which runs them there over ssh, carrying its pane and its machine as `HERDR_PANE_ID` and
+`AVATAR_CALLER_HOST`. The same variable reaches a Discord call, whose bridge runs on one machine: `AVATAR_ROOM=MACHINE
+avatar open --seat discord`.
 
-| Piece | Runs on | Does |
-| --- | --- | --- |
-| `avatar-remote-seat.service` | chise | Serves the seat page and relays audio on `127.0.0.1:8769`; part of `avatar-conversation.target` |
-| `AvatarRemoteMicrophone` | chise | Null sink the Mac's microphone plays into; the listener hears its monitor |
-| `AvatarRemoteMeeting` | chise | Null sink the call's audio plays into over the `/meeting` socket; the listener hears its monitor as `meeting` |
-| `AvatarLipSync.monitor` | chise | The avatar's voice, which the relay sends to the Mac; speech uses the `remote` output, so chise's speakers stay silent |
-| ssh tunnel | Mac | Forwards local port 8769 for as long as the service runs, then closes the browser; `avatar mac seat-holder` holds it and keeps the meeting camera alive, logging to `~/.local/share/avatar/seat-holder.log` |
-| Headless Chrome | Mac | Captures the default microphone, or the built-in one when the default is Bluetooth, with echo cancellation and plays the voice; headless because a window manager shows a merely hidden window |
-
-The page runs in Chrome because macOS grants the microphone to Chrome itself, asking once per machine, and because
-Chrome cancels its own playback from the microphone and needs no audio tooling installed on the Mac. Only a page served from `localhost:8769` may open the audio
-socket, and one machine holds the seat at a time.
-
-The seat ends the conversation rather than leaving it deaf: the service stops when no machine attaches within 30
-seconds or its machine stays gone for 10, and stopping it stops `avatar-conversation.target`. Closing from either side
-closes the Mac's microphone, because the page ends capture when its socket drops. A Mac holds the seat for at most 12
-hours.
-
-`show` from a Mac holding the seat opens the window on that Mac and leaves chise's desktop alone. The same tunnel
-forwards local port 8770 to the renderer page and 8765 to the control server, and the page loaded with `?viewer` joins
-as a display copy: it receives everything the renderer receives and its own events are ignored, so the page on chise
-stays the one renderer that feeds the camera and names the character. Microphone audio queued during a network stall
-plays out late instead of being dropped.
-
-The voice reaches a Mac later than chise measures its loudness, so the seat page reports what its playback still holds
-plus each output's latency, and the control server holds the mouth back by that much for the Mac window and the Mac
-camera while chise's own renderer moves at once.
-
-With a host conversation seated at the Mac, `open --live` from it names the agent that will receive the tasks as
-`--agent HOST:PANE`, built from the Mac's hostname and the caller's herdr pane or Rex block. Chise reads that pane's
-Servant from `a2a list` on the Mac, gives it the floor, and sends each task there with `a2a ask` over ssh. With a remote
-seat the live voice hears `AvatarRemoteMicrophone` and plays only into `AvatarLipSync`.
+Every command between the machines shares one ssh connection, kept open at `~/.ssh/avatar-*` and dropped 15 seconds
+after the other machine stops answering.
 
 ## Live voice
 
@@ -335,50 +304,43 @@ overnight. A rebuild that finds it unloaded loads it again. Its machine effects 
 headless Chrome on the profile `~/.local/share/avatar/wake-browser` and writes the page's frames to stdout in place of
 `parec`. The page opens the default input, or the built-in microphone when the default is Bluetooth, which would
 otherwise force call-quality sound on everything the Mac plays. Each utterance is transcribed by Hex on the Mac itself,
-with Parakeet v3 when that Mac has it and otherwise a model Hex has installed, so the wake hears whether or not the
-avatar host is reachable, and keeps it in that Mac's own archive. A wake opens the conversation with `avatar open --seat
-remote`, then `ssh chise avatar claim-floor --agent HOST:PANE` gives the woken session the floor. While the Mac holds
-the seat, its wake reads that conversation's transcript from chise with `avatar listen read` instead of the microphone,
-so a session on the Mac named mid-conversation gets the floor as one on chise does.
+with Parakeet v3 when that Mac has it and otherwise a model Hex has installed, and kept in that Mac's own archive. A
+wake opens the conversation with `avatar open` on the Mac that heard the name, as it does on Linux.
 
 During a conversation the wake reads that conversation's transcript instead of the microphone. Naming another live
 Servant by the first or last word of a turn, with or without a greeting, hands the room to it: `addressee.json` in the
 avatar runtime directory names the session now addressed and gives it the floor. The conversation is a channel:
 `members.json` there holds one cursor per joined session, `avatar open` from a session joins it at the latest line, and
-every later line is typed into every joined session by the avatar host's wake, as `[voice] [to: NAME] TEXT`. The
-session it addresses gets it as a prompt, the others once they are idle, and a session that is running `follow`, `hear` or
-`ask` reads it there instead. Any joined session can speak, one at a time; one that never joined is refused.
-`addressed.jsonl` records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`;
-a follower waits up to two seconds for the wake's verdict on a line and prints `unknown` when none comes, and a Mac wake
-records none. The room turning to one session ends no other session's `follow`. Joining takes no floor, and
-`avatar close` from a session only leaves, ending that session's own `follow` with a message: the floor goes to the
-default holder or is freed, and the conversation ends when the last session leaves. Silence never ends it. A close from outside any herdr pane
-or Rex block ends the conversation outright, on a Mac as on chise. The wake opens the conversation as the session it
-woke, under that session's pane and machine, so the woken session is its first member and its `avatar close` ends a
-conversation nobody else joined. A member counts as alive while its `follow` holds its
-`heard-NAME.lock` or while `a2a list` lists its pane; joining and leaving drop the members that are neither, so a
-session whose harness died never keeps the microphone open, and every member counts as alive when `a2a list` fails. A
-session on another machine is a member like any other: every command it forwards carries its pane and its machine as
-`HERDR_PANE_ID` and `AVATAR_CALLER_HOST`, `members.json` keeps that machine beside its cursor, and its pane is looked up
-in that machine's `a2a list` over ssh, counting as alive while that machine cannot be reached. A Mac holding the seat
-keeps it when one of its sessions closes and the conversation stays open for the others. A session resumed in another
-pane keeps its place: within five seconds its machine's wake finds the same harness session in `a2a list` and moves its
-membership and the floor with `avatar claim-floor --agent HOST:PANE --moved-from PANE`. A session outside any herdr
-pane or Rex block cannot be told from another, so all of them share one member. `NAME` in the
-lock file name keeps letters, digits and `-` and writes every other byte as `_` and two hex digits, so no two members
-share a lock. Only lines from the room's own microphone prompt a session; a voice from a meeting moves the room without
-prompting anyone. The wake judges a turn once it ends: at a line Smart Turn marks finished, or, after an unfinished
-line, once the same 2.5 seconds that hold the reply pass with no newer line and no speech in progress, so a sentence
-left unfinished before silence is still judged, once. A Mac following chise's conversation leaves that quiet ending to
-chise's wake, which sees the listener's speech marker.
+every later line is typed into every joined session by that machine's wake, as `[voice] [to: NAME] TEXT`. The session it
+addresses gets it as a prompt, the others once they are idle, and a session that is running `follow`, `hear` or `ask`
+reads it there instead. Any joined session can speak, one at a time; one that never joined is refused. `addressed.jsonl`
+records whom the wake judged each line to address, `NAME` being the Servant, `everyone` or `unknown`; a follower waits
+up to two seconds for the wake's verdict on a line and prints `unknown` when none comes. The room turning to one session
+ends no other session's `follow`. Joining takes no floor, and `avatar close` from a session only leaves, ending that
+session's own `follow` with a message: the floor goes to the default holder or is freed, and the conversation ends when
+the last session leaves. Silence never ends it. A close from outside any herdr pane or Rex block ends the conversation
+outright. The wake opens the conversation as the session it woke, under that session's pane and machine, so the woken
+session is its first member and its `avatar close` ends a conversation nobody else joined. A member counts as alive
+while its `follow` holds its `heard-NAME.lock` or while `a2a list` lists its pane; joining and leaving drop the members
+that are neither, so a session whose harness died never keeps the microphone open, and every member counts as alive when
+`a2a list` fails. A session on another machine is a member like any other: every command it forwards carries its pane
+and its machine as `HERDR_PANE_ID` and `AVATAR_CALLER_HOST`, `members.json` keeps that machine beside its cursor, and
+its pane is looked up in that machine's `a2a list` over ssh, counting as alive while that machine cannot be reached. A
+session resumed in another pane keeps its place: within five seconds its machine's wake finds the same harness session
+in `a2a list` and moves its membership and the floor. A session outside any herdr pane or Rex block cannot be told from
+another, so all of them share one member. `NAME` in the lock file name keeps letters, digits and `-` and writes every
+other byte as `_` and two hex digits, so no two members share a lock. Only lines from the room's own microphone prompt a
+session; a voice from a meeting moves the room without prompting anyone. The wake judges a turn once it ends: at a line
+Smart Turn marks finished, or, after an unfinished line, once the same 2.5 seconds that hold the reply pass with no
+newer line and no speech in progress, so a sentence left unfinished before silence is still judged, once.
 
-Several machines can hear the same words, and only one room acts on them. A wake that matched a name first asks every
-machine that answers its session listings whether a conversation open there heard its own room speak during the
-utterance, counting speech still being transcribed. A room that heard keeps the wake, because its conversation already
-routes the words, and the asking machine logs that it left the Servant to that conversation. Only a duration crosses
-the network, never audio or text, and a machine that does not answer counts as not having heard. When no conversation
-heard, the machine hosting the woken session grants one room a short claim on that session, taking its own claim ahead
-of the others. A conversation that stayed silent blocks nothing, so two rooms can hold independent conversations.
+Two machines close enough to hear the same words must not both answer, and the machine where the named Servant lives
+settles that. A wake of its own Servant takes the claim there and then, without asking anyone; the one exception is a
+claim another room took last, when that room is asked whether the Servant still talks there, and only if it answered
+lately. A wake of a Servant elsewhere waits one second, then asks that Servant's machine once for the claim. It is
+refused when another room claimed the Servant within ten seconds, or when a conversation open on that machine heard its
+room speak during the utterance, because that conversation already routes the words. Only a duration crosses the
+network, never audio or text.
 
 Parakeet cannot be told the names, so the wake also accepts a misheard one, such as "chise hresnade" for Scheherazade,
 but only from words that are not ordinary speech: a window of words matches loosely only when none of them is among
@@ -393,17 +355,15 @@ A Servant with a long or hard name also answers to the nicknames `NICKNAMES` in
 only matches exactly, so its list also holds the spelling Parakeet writes for it, "Shira" for Scheherazade and "Ku" for
 Cu, but never an ordinary word such as "Sara", which would wake that Servant on ordinary speech.
 
-`addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike.
-`avatar command speak` from a herdr pane or Rex block first runs `avatar claim-floor` under a lock: the holder speaks at
-once, a live holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim
-stops the speech and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself
-before speaking, under the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks
-and the other gets `{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. The
-claim counts the sessions on the holder's machine and on the caller's machine as live, read with
-`avatar wake --sessions` over ssh, so a holder on a Mac silences sessions everywhere, and a first claim records the
-claimer's machine. A session outside any herdr pane or Rex block is held to no floor. A Mac session speaking through
-chise first runs `avatar claim-floor --speaker HOST:PANE`, which refuses it while another session holds the floor and
-shows its character otherwise. Starting a listener frees the floor, and without one anyone may speak.
+`addressee.json` is also the floor every speaking agent shares, in conversations and meetings alike. `avatar command
+speak` from a herdr pane or Rex block first runs `avatar claim-floor` under a lock: the holder speaks at once, a live
+holder silences everyone else, and otherwise the first live Servant to claim takes it. A refused claim stops the speech
+and names the holder. In an open conversation `avatar say` makes the same claim in the CLI itself before speaking, under
+the same lock, so of two sessions replying to one line addressed to everyone exactly one speaks and the other gets
+`{"status": "withheld", "reason": "floor"}`; that answer does not queue the holder behind it. The claim counts the
+sessions on the holder's machine and on the caller's machine as live, read with `avatar wake --sessions` over ssh, so a
+holder elsewhere still silences the others, and a first claim records the claimer's machine. A session outside any herdr
+pane or Rex block is held to no floor. Starting a listener frees the floor, and without one anyone may speak.
 
 ## Meetings
 

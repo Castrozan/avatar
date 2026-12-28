@@ -17,8 +17,6 @@ pub trait Processes {
         timeout_seconds: u64,
         capture_stdout: bool,
     ) -> Result<CommandOutcome, EdgeFailure>;
-
-    fn spawn_detached(&self, command: &[String]) -> Result<(), EdgeFailure>;
 }
 
 pub struct SystemProcesses;
@@ -61,15 +59,6 @@ fn run_command(
     })
 }
 
-fn spawn_detached(command: &[String]) -> Result<(), EdgeFailure> {
-    let mut prepared = prepared(command, true)?;
-    prepared.stdout(Stdio::null()).stderr(Stdio::null());
-    prepared
-        .spawn()
-        .map(drop)
-        .map_err(|error| os_failure(&error))
-}
-
 impl Processes for SystemProcesses {
     fn run(
         &self,
@@ -78,9 +67,5 @@ impl Processes for SystemProcesses {
         capture_stdout: bool,
     ) -> Result<CommandOutcome, EdgeFailure> {
         run_command(command, timeout_seconds, capture_stdout)
-    }
-
-    fn spawn_detached(&self, command: &[String]) -> Result<(), EdgeFailure> {
-        spawn_detached(command)
     }
 }

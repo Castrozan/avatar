@@ -19,7 +19,7 @@ pub struct OpenArguments {
         long,
         value_parser = parse_seat_argument,
         overrides_with = "seat",
-        help = "room for chise's room, remote for the Mac running this command, discord for the Discord call"
+        help = "room for this machine's microphone, discord for the Discord call"
     )]
     pub seat: Option<Seat>,
     #[arg(long, value_name = "HOST:PANE", value_parser = parse_agent, overrides_with = "agent")]
@@ -29,6 +29,5 @@ pub struct OpenArguments {
 }
 
 fn parse_seat_argument(text: &str) -> Result<Seat, String> {
-    parse_seat(text)
-        .ok_or_else(|| format!("invalid choice: {text:?} (choose from room, remote, discord)"))
+    parse_seat(text).ok_or_else(|| format!("invalid choice: {text:?} (choose from room, discord)"))
 }

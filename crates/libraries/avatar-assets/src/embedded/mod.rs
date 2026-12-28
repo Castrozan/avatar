@@ -9,7 +9,7 @@ use crate::platform::files::create_parent;
 pub(crate) static RENDERER: Dir<'static> =
     include_dir!("$CARGO_MANIFEST_DIR/../../../runtime/renderer");
 pub(crate) static SEAT_PAGE: Dir<'static> =
-    include_dir!("$CARGO_MANIFEST_DIR/../../../runtime/scripts/conversation/remote_seat/page");
+    include_dir!("$CARGO_MANIFEST_DIR/../../../runtime/scripts/conversation/page");
 pub(crate) static WAKE_PAGE: Dir<'static> =
     include_dir!("$CARGO_MANIFEST_DIR/../../../runtime/scripts/wake/page");
 pub(crate) const SERVANT_CHARACTERS: &str = include_str!(concat!(

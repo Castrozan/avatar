@@ -1,7 +1,6 @@
 pub mod addressee;
 pub mod channel;
 pub mod configuration;
-pub mod elsewhere;
 pub mod phase;
 pub mod seat;
 

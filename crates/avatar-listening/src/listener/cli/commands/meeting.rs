@@ -3,11 +3,11 @@ use serde_json::{Map, Value, json};
 use crate::conversation_state::{
     ConversationAction, ConversationCommand, ListenerPurpose, decide, observe,
 };
-use crate::listener::cli::arguments::{MeetingSeat, StartArguments};
+use crate::listener::cli::arguments::StartArguments;
 use crate::listener::cli::failure::ListenFailure;
 use crate::listener::cli::ports::ListenPorts;
 use crate::listener::cli::python_json::python_json;
-use crate::listener::cli::sources::{remote_seat_sources, selected_sources};
+use crate::listener::cli::sources::selected_sources;
 use crate::listener::session::{SessionDirectory, SessionRequest, begin_listening, live_purpose};
 
 const CONVERSATION_TARGET: &str = "avatar-conversation.target";
@@ -29,22 +29,8 @@ fn refuse_open_conversation(
     Ok(())
 }
 
-fn seat_sources(
-    arguments: &StartArguments,
-    ports: &mut ListenPorts,
-) -> Result<Fields, ListenFailure> {
-    let microphone = arguments.microphone.as_deref();
-    match arguments.seat {
-        MeetingSeat::Remote => remote_seat_sources(microphone),
-        MeetingSeat::Room => selected_sources(microphone, ports.pulse),
-    }
-}
-
 fn settings_of(arguments: &StartArguments) -> Fields {
     let mut settings = Map::new();
-    if arguments.seat == MeetingSeat::Remote {
-        settings.insert("seat".into(), "remote".into());
-    }
     settings.insert("language".into(), json!(arguments.language));
     if arguments.local_only {
         settings.insert("local_only".into(), json!(true));
@@ -57,7 +43,7 @@ fn request_of(
     arguments: &StartArguments,
     ports: &mut ListenPorts,
 ) -> Result<SessionRequest, ListenFailure> {
-    let sources = seat_sources(arguments, ports)?;
+    let sources = selected_sources(arguments.microphone.as_deref(), ports.pulse)?;
     let settings = settings_of(arguments);
     Ok(SessionRequest {
         purpose: ListenerPurpose::Meeting,

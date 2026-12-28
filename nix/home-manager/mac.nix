@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -51,7 +52,7 @@ let
   };
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.role == "remote") (
+  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isDarwin) (
     lib.mkMerge (
       [
         {

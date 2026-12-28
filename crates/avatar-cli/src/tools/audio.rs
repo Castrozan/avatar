@@ -8,8 +8,6 @@ use avatar_audio_graph::graph::AudioRequest;
 use clap::{Args, Subcommand, ValueEnum};
 use nix::unistd::getuid;
 
-const SEAT_PORT: u16 = 8769;
-
 #[derive(Args)]
 pub(crate) struct AudioOptions {
     #[command(subcommand)]
@@ -79,7 +77,6 @@ pub(crate) fn environment() -> AudioEnvironment {
     AudioEnvironment {
         programs: Programs::on_path(),
         runtime_directory: runtime_directory(base, getuid().as_raw()),
-        seat_port: SEAT_PORT,
     }
 }
 

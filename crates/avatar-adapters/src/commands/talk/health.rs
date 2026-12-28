@@ -5,21 +5,16 @@ use serde_json::Value;
 use crate::process::loopback_get;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(1);
-const SEAT_PORT: u16 = 8769;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Endpoints {
     pub control_port: u16,
-    pub seat_port: u16,
 }
 
 impl Endpoints {
     #[must_use]
     pub const fn for_control_port(control_port: u16) -> Self {
-        Self {
-            control_port,
-            seat_port: SEAT_PORT,
-        }
+        Self { control_port }
     }
 }
 
@@ -42,12 +37,6 @@ impl HealthProbe {
     #[must_use]
     pub fn renderer_ready(self) -> bool {
         self.control_field("rendererConnected") == Some(Value::Bool(true))
-    }
-
-    #[must_use]
-    pub fn remote_seat_listening(self) -> bool {
-        loopback_get(self.endpoints.seat_port, "/health", PROBE_TIMEOUT)
-            .is_some_and(|response| response.status().as_u16() == 200)
     }
 
     fn control_field(self, name: &str) -> Option<Value> {

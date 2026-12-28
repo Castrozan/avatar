@@ -2,8 +2,6 @@ use std::collections::BTreeSet;
 
 pub const MIX_SINK: &str = "AvatarMix";
 pub const LIP_SYNC_SINK: &str = "AvatarLipSync";
-pub const REMOTE_MICROPHONE_SINK: &str = "AvatarRemoteMicrophone";
-pub const REMOTE_MEETING_SINK: &str = "AvatarRemoteMeeting";
 pub const MEETING_SOURCE: &str = "AvatarMicrophone";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,13 +34,7 @@ impl Channel {
 pub fn reserved_node_names() -> BTreeSet<&'static str> {
     let mut names: BTreeSet<&'static str> =
         Channel::ALL.map(Channel::sink_name).into_iter().collect();
-    names.extend([
-        MIX_SINK,
-        LIP_SYNC_SINK,
-        REMOTE_MICROPHONE_SINK,
-        REMOTE_MEETING_SINK,
-        MEETING_SOURCE,
-    ]);
+    names.extend([MIX_SINK, LIP_SYNC_SINK, MEETING_SOURCE]);
     names
 }
 

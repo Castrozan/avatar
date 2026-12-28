@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Role {
     #[default]
-    Host,
-    Remote,
+    Linux,
+    Mac,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -15,7 +15,6 @@ pub(crate) enum Role {
 pub(crate) struct MachineConfiguration {
     pub(crate) name: Option<String>,
     pub(crate) role: Role,
-    pub(crate) host: Option<String>,
     pub(crate) peers: Vec<String>,
     pub(crate) browser_application: Option<String>,
 }

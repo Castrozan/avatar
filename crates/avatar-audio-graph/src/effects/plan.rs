@@ -1,7 +1,5 @@
 use super::loopback::loopback_steps;
-use super::names::{
-    Channel, LIP_SYNC_SINK, MEETING_SOURCE, MIX_SINK, REMOTE_MEETING_SINK, REMOTE_MICROPHONE_SINK,
-};
+use super::names::{Channel, LIP_SYNC_SINK, MEETING_SOURCE, MIX_SINK};
 use crate::ownership::AudioCommand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,8 +71,6 @@ fn mix_sink_steps() -> Vec<GraphStep> {
     vec![
         null_sink_step(MIX_SINK, "Avatar_Meeting_Mix"),
         null_sink_step(LIP_SYNC_SINK, "Avatar_Lip_Sync"),
-        null_sink_step(REMOTE_MICROPHONE_SINK, "Avatar_Remote_Microphone"),
-        null_sink_step(REMOTE_MEETING_SINK, "Avatar_Remote_Meeting"),
     ]
 }
 

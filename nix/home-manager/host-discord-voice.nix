@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -8,7 +9,7 @@ let
   avatar = cfg.rustPackage;
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.role == "host" && cfg.discordVoice.enable) {
+  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux && cfg.discordVoice.enable) {
     systemd.user.services.avatar-discord-voice = {
       Unit = {
         Description = "Avatar Discord voice bridge, started by a call and gone when it ends";

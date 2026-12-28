@@ -1,11 +1,9 @@
 mod commands;
-mod host;
 mod live;
 mod turns;
 
 use super::MacRoom;
 
-pub use host::MacHostTalk;
 pub use live::MacLiveOpening;
 
 impl<Talk> MacRoom<Talk> {

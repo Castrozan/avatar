@@ -294,7 +294,6 @@ dependencies = [
 name = "avatar-doctor"
 version = "0.1.0"
 dependencies = [
- "avatar-host-reach",
  "jiff",
  "serde",
  "serde_json",
@@ -369,15 +368,12 @@ dependencies = [
 name = "avatar-mac"
 version = "0.1.0"
 dependencies = [
- "avatar-adapters",
  "avatar-conversation",
  "avatar-floor",
- "avatar-host-reach",
  "avatar-listening",
  "avatar-live",
  "avatar-room-audio",
  "avatar-seat",
- "avatar-wake",
  "axum",
  "futures-util",
  "percent-encoding",
@@ -411,16 +407,9 @@ dependencies = [
 name = "avatar-seat"
 version = "0.1.0"
 dependencies = [
- "avatar-floor",
- "avatar-host-reach",
  "avatar-transcript",
- "axum",
- "futures-util",
- "nix",
- "regex",
  "serde",
  "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -446,7 +435,6 @@ name = "avatar-wake"
 version = "0.1.0"
 dependencies = [
  "avatar-floor",
- "avatar-holder",
  "avatar-host-reach",
  "avatar-listening",
  "avatar-routing",

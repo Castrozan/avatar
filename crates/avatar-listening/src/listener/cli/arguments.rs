@@ -1,4 +1,4 @@
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand};
 
 #[derive(Debug, Parser)]
 #[command(name = "avatar listen", about = "Control the meeting listener")]
@@ -22,12 +22,6 @@ pub enum ListenCommand {
     To(HearingArguments),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum MeetingSeat {
-    Room,
-    Remote,
-}
-
 #[derive(Debug, Args)]
 pub struct StartArguments {
     #[arg(long)]
@@ -36,8 +30,6 @@ pub struct StartArguments {
     pub microphone: Option<String>,
     #[arg(long)]
     pub language: Option<String>,
-    #[arg(long, value_enum, default_value_t = MeetingSeat::Room)]
-    pub seat: MeetingSeat,
 }
 
 #[derive(Debug, Args)]

@@ -10,7 +10,6 @@ pub(crate) mod environment;
 mod hosting;
 pub(crate) mod meeting;
 mod room;
-mod seat_holder;
 mod serving;
 pub(crate) mod talk;
 pub(crate) mod wake;
@@ -32,11 +31,6 @@ enum MacAction {
     Microphone,
     #[command(flatten)]
     Audio(audio::AudioAction),
-    #[command(
-        name = "seat-holder",
-        about = "Hold the tunnel to the avatar host and the meeting camera of this Mac's seat"
-    )]
-    SeatHolder(seat_holder::HolderOptions),
 }
 
 pub(crate) fn run(options: &MacOptions, configuration: &Configuration) -> io::Result<ExitCode> {
@@ -44,6 +38,5 @@ pub(crate) fn run(options: &MacOptions, configuration: &Configuration) -> io::Re
         MacAction::Seat(seat) => hosting::run_seat(seat, configuration),
         MacAction::Microphone => hosting::run_microphone(configuration),
         MacAction::Audio(audio) => Ok(audio::run(audio)),
-        MacAction::SeatHolder(holder) => seat_holder::run(holder, configuration),
     }
 }

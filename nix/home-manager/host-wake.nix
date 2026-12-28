@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -9,7 +10,7 @@ let
   configurationFile = config.xdg.configFile."avatar/config.json".source;
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.role == "host") {
+  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
     systemd.user = {
       services = {
         avatar-switch-latency = {

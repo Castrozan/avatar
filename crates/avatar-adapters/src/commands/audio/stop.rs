@@ -3,10 +3,9 @@ use std::process::Command;
 
 use crate::commands::Programs;
 
-const STOPPED_UNITS: [&str; 9] = [
+const STOPPED_UNITS: [&str; 8] = [
     "avatar-conversation.target",
     "avatar-listener.service",
-    "avatar-remote-seat.service",
     "avatar.target",
     "avatar-camera.service",
     "avatar-browser.service",

@@ -1,6 +1,4 @@
-use super::conversation::{
-    end_conversation, leave_a_seat_the_host_stopped_using, wait_until_the_seat_attaches,
-};
+use super::conversation::{end_conversation, wait_until_the_seat_attaches};
 use super::ports::MacTalkRoom;
 use super::request::TalkRequest;
 use crate::failure::Failure;
@@ -24,7 +22,6 @@ pub(super) struct MacLiveStage<'room, Room>(pub(super) &'room mut Room);
 
 impl<Room: MacTalkRoom> LiveStageHooks for MacLiveStage<'_, Room> {
     fn bring_up(&mut self, _seat: &str) -> Result<(), Failure> {
-        leave_a_seat_the_host_stopped_using(self.0)?;
         set_up(self.0)
     }
 

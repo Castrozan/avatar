@@ -6,8 +6,6 @@ use super::failure::ListenFailure;
 use super::ports::PulseSources;
 
 pub const MEETING_AUDIO: &str = "@DEFAULT_MONITOR@";
-const REMOTE_MEETING_SOURCE: &str = "AvatarRemoteMeeting.monitor";
-const REMOTE_MICROPHONE: &str = "AvatarRemoteMicrophone.monitor";
 
 fn is_word(character: char) -> bool {
     character.is_alphanumeric() || character == '_'
@@ -60,18 +58,4 @@ pub fn selected_sources(
     }
     ensure_exists(&microphone, pulse)?;
     Ok(sources_named(&microphone))
-}
-
-pub(super) fn remote_seat_sources(
-    microphone: Option<&str>,
-) -> Result<Map<String, Value>, ListenFailure> {
-    if microphone.is_some() {
-        return Err(ListenFailure::refused(
-            "A remote seat's microphone is the Mac's; drop --microphone",
-        ));
-    }
-    let mut sources = Map::new();
-    sources.insert("meeting".into(), REMOTE_MEETING_SOURCE.into());
-    sources.insert("human".into(), REMOTE_MICROPHONE.into());
-    Ok(sources)
 }

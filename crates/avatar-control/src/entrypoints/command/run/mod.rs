@@ -8,15 +8,12 @@ use tokio::time::Instant;
 
 use super::connect::{Socket, connect_to_starting_server};
 use super::parse::parse_command;
-use super::seat::seat_is_attached;
-use super::speech_output::{needs_seat_lookup, with_speech_output};
+use super::speech_output::with_speech_output;
 use exchange::Exchange;
 
 #[derive(Debug, Clone)]
 pub struct CommandEndpoints {
     pub control_url: String,
-    pub seat_health_url: String,
-    pub seat_patience: Duration,
     pub start_patience: Duration,
     pub start_retry: Duration,
     pub speech_timeout: Duration,
@@ -28,8 +25,6 @@ impl CommandEndpoints {
     pub fn for_websocket_port(websocket_port: u16) -> Self {
         Self {
             control_url: format!("ws://127.0.0.1:{websocket_port}"),
-            seat_health_url: "http://127.0.0.1:8769/health".to_owned(),
-            seat_patience: Duration::from_millis(300),
             start_patience: Duration::from_secs(30),
             start_retry: Duration::from_millis(250),
             speech_timeout: Duration::from_mins(5),
@@ -49,21 +44,19 @@ pub async fn run_command(
         Ok(command) => command,
         Err(usage) => return report(stderr, usage),
     };
-    let command = resolve_output(command, endpoints).await;
-    exchange_command(command, command_id, endpoints, stdout, stderr).await
+    exchange_command(
+        with_speech_output(command),
+        command_id,
+        endpoints,
+        stdout,
+        stderr,
+    )
+    .await
 }
 
 fn report(stderr: &mut impl Write, text: &str) -> i32 {
     drop(writeln!(stderr, "{text}"));
     1
-}
-
-async fn resolve_output(command: Value, endpoints: &CommandEndpoints) -> Value {
-    if !needs_seat_lookup(&command) {
-        return command;
-    }
-    let attached = seat_is_attached(&endpoints.seat_health_url, endpoints.seat_patience).await;
-    with_speech_output(command, attached)
 }
 
 async fn exchange_command(

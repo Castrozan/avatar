@@ -20,6 +20,6 @@ const LIP_SYNC: Sink = Sink {
 pub(crate) fn sinks_of(seat: Seat) -> Vec<Sink> {
     match seat {
         Seat::Room => vec![SPEAKERS, LIP_SYNC],
-        Seat::Remote | Seat::Discord => vec![LIP_SYNC],
+        Seat::Discord => vec![LIP_SYNC],
     }
 }

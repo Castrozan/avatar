@@ -5,7 +5,6 @@
   profileDirectory,
 }:
 let
-  isHost = avatar.role == "host";
   characters = import ../runtime/cast/characters.nix { inherit pkgs; };
   assets = import ../runtime/assets { inherit pkgs; };
   inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
@@ -29,14 +28,13 @@ in
 {
   machine = {
     name = avatar.hostName;
-    inherit (avatar) role;
-    host = avatar.topology.host;
+    role = if isLinux then "linux" else "mac";
     peers = lib.filter (machine: machine != avatar.hostName) avatar.topology.machines;
   }
-  // lib.optionalAttrs (!isHost) { browser_application = avatar.mac.browserApplication; };
+  // lib.optionalAttrs (isDarwin) { browser_application = avatar.mac.browserApplication; };
   assets = {
     renderer_root = import ./packages/renderer.nix { inherit pkgs; };
-    seat_page = ../runtime/scripts/conversation/remote_seat/page;
+    seat_page = ../runtime/scripts/conversation/page;
     wake_page = ../runtime/scripts/wake/page;
     character_voices = import ../runtime/cast/character-voices.nix { inherit pkgs; };
     servant_characters = ../runtime/cast/servant-characters.txt;
@@ -61,15 +59,15 @@ in
     local_voice = "pt_BR-faber-medium";
     listen_only_to = avatar.voice.listenOnlyTo;
   }
-  // lib.optionalAttrs isHost { audio_monitor = "AvatarLipSync.monitor"; };
+  // lib.optionalAttrs isLinux { audio_monitor = "AvatarLipSync.monitor"; };
 }
-// lib.optionalAttrs isHost {
+// lib.optionalAttrs isLinux {
   camera.device = "/dev/video10";
 }
 // lib.optionalAttrs (avatar.meeting.browserDirectory != null) {
   meeting.browser_directory = avatar.meeting.browserDirectory;
 }
-// lib.optionalAttrs (isHost && avatar.discordVoice.enable) {
+// lib.optionalAttrs (isLinux && avatar.discordVoice.enable) {
   discord = {
     bot_token_file = avatar.discordVoice.botTokenFile;
     listener_user_id = avatar.discordVoice.listenerUserId;

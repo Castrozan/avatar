@@ -17,7 +17,7 @@ let
   };
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.role == "host") {
+  config = lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isLinux) {
     systemd.user = {
       targets.avatar.Unit = {
         Description = "Local avatar media";

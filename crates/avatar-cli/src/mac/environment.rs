@@ -14,10 +14,6 @@ fn required_setting(value: Option<&String>, name: &str) -> io::Result<String> {
         .ok_or_else(|| io::Error::other(format!("{name} is not set")))
 }
 
-pub(super) fn required_host(configuration: &Configuration) -> io::Result<String> {
-    required_setting(configuration.machine.host.as_ref(), "machine.host")
-}
-
 pub(super) fn page_directory(asset: Asset, configuration: &Configuration) -> io::Result<PathBuf> {
     resolve(asset, &configuration.asset_locations())
 }
@@ -33,10 +29,7 @@ fn home_directory() -> io::Result<String> {
 
 pub(crate) fn seat_config(configuration: &Configuration) -> io::Result<SeatConfig> {
     Ok(SeatConfig {
-        avatar_host: required_host(configuration)?,
         browser_application: required_browser_application(configuration)?,
         home: home_directory()?,
-        holder_program: std::env::current_exe()?.to_string_lossy().into_owned(),
-        machine_name: configuration.machine.name.clone(),
     })
 }

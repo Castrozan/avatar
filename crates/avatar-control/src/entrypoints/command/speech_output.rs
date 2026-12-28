@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 
-#[must_use]
-pub fn needs_seat_lookup(command: &Value) -> bool {
+fn lacks_output(command: &Value) -> bool {
     command.get("type") == Some(&json!("speak")) && !has_output(command)
 }
 
@@ -13,11 +12,11 @@ fn has_output(command: &Value) -> bool {
 }
 
 #[must_use]
-pub fn with_speech_output(command: Value, seat_attached: bool) -> Value {
-    if !needs_seat_lookup(&command) {
+pub fn with_speech_output(command: Value) -> Value {
+    if !lacks_output(&command) {
         return command;
     }
     let mut chosen = command;
-    chosen["output"] = json!(if seat_attached { "remote" } else { "both" });
+    chosen["output"] = json!("both");
     chosen
 }

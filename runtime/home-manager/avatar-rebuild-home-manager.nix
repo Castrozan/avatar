@@ -21,7 +21,6 @@ in
       "avatar-control-server"
       "avatar-listener"
       "avatar-live"
-      "avatar-remote-seat"
       "avatar-renderer"
       "avatar-room-microphone"
       "avatar-transcriber"

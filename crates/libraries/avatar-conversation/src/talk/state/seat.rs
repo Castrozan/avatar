@@ -10,14 +10,13 @@ use crate::talk::ports::{Files, Units};
 pub const fn seat_name(seat: Seat) -> &'static str {
     match seat {
         Seat::Room => "room",
-        Seat::Remote => "remote",
         Seat::Discord => "discord",
     }
 }
 
 #[must_use]
 pub fn parse_seat(text: &str) -> Option<Seat> {
-    [Seat::Room, Seat::Remote, Seat::Discord]
+    [Seat::Room, Seat::Discord]
         .into_iter()
         .find(|seat| seat_name(*seat) == text)
 }
@@ -26,7 +25,6 @@ pub fn parse_seat(text: &str) -> Option<Seat> {
 pub const fn microphone_source(seat: Seat) -> &'static str {
     match seat {
         Seat::Room => "AvatarRoomMicrophone",
-        Seat::Remote => "AvatarRemoteMicrophone.monitor",
         Seat::Discord => "discord",
     }
 }
@@ -35,7 +33,6 @@ pub const fn microphone_source(seat: Seat) -> &'static str {
 pub const fn speech_output(seat: Seat) -> &'static str {
     match seat {
         Seat::Room => "speakers",
-        Seat::Remote => "remote",
         Seat::Discord => "discord",
     }
 }

@@ -8,7 +8,7 @@ mod sources;
 mod transcript_wait;
 
 pub use arguments::{
-    EnrollArguments, FollowArguments, ForgetArguments, ListenArguments, ListenCommand, MeetingSeat,
+    EnrollArguments, FollowArguments, ForgetArguments, ListenArguments, ListenCommand,
     ReadArguments, StartArguments,
 };
 pub use commands::run;

@@ -36,29 +36,15 @@ in
   options.services.avatar = {
     enable = lib.mkEnableOption "the local voice avatar";
 
-    role = mkOption {
-      type = types.enum [
-        "host"
-        "remote"
-      ];
-      default = if cfg.hostName == cfg.topology.host then "host" else "remote";
-      defaultText = lib.literalExpression ''if hostName == topology.host then "host" else "remote"'';
-      description = "The host role runs the avatar on Linux with systemd user units; the remote role lends a Mac's microphone and runs its own wake through launchd agents.";
-    };
-
     hostName = mkOption {
       type = types.str;
       description = "This machine's name in the topology, also the ssh alias its peers use to reach it.";
     };
 
     topology = {
-      host = mkOption {
-        type = types.str;
-        description = "The machine that runs the host role.";
-      };
       machines = mkOption {
         type = types.listOf types.str;
-        description = "Every machine taking part, the host included; each must answer `ssh <name>` in BatchMode.";
+        description = "Machines whose Servants can be called by name from each other, each reached as `ssh <name>` in BatchMode. A call never needs one of them: a machine that does not answer only takes its own Servants out of reach.";
       };
     };
 
@@ -148,16 +134,8 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = cfg.role == "host" -> pkgs.stdenv.hostPlatform.isLinux;
-        message = "services.avatar: the host role runs on Linux only.";
-      }
-      {
-        assertion = cfg.role == "remote" -> pkgs.stdenv.hostPlatform.isDarwin;
-        message = "services.avatar: the remote role runs on macOS only.";
-      }
-      {
-        assertion = cfg.discordVoice.enable -> cfg.role == "host";
-        message = "services.avatar: the Discord voice bridge runs on the host role only.";
+        assertion = cfg.discordVoice.enable -> pkgs.stdenv.hostPlatform.isLinux;
+        message = "services.avatar: the Discord voice bridge runs on Linux only.";
       }
       {
         assertion =

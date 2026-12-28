@@ -11,11 +11,11 @@ use crate::start::meeting::MeetingOptions;
 use crate::support::configuration::{Configuration, Role};
 use crate::support::opening::wait_while_opening;
 use crate::support::runtime::session_directory;
+use crate::talk;
 use crate::wake::WakeOptions;
-use crate::{mac, talk};
 
-mod host;
-mod remote;
+mod linux;
+mod mac;
 
 #[derive(Subcommand)]
 pub(super) enum RoleCommand {
@@ -38,8 +38,8 @@ pub(super) enum RoleCommand {
 impl RoleCommand {
     pub(super) fn run(self, configuration: &Configuration) -> io::Result<ExitCode> {
         match configuration.machine.role {
-            Role::Host => host::run(self, configuration),
-            Role::Remote => remote::run(self, configuration),
+            Role::Linux => linux::run(self, configuration),
+            Role::Mac => mac::run(self, configuration),
         }
     }
 }
@@ -51,7 +51,7 @@ pub(super) fn converse(
     parse_talk_arguments(arguments).unwrap_or_else(|unusable| unusable.exit());
     wait_while_opening(&session_directory(), arguments);
     match configuration.machine.role {
-        Role::Host => Ok(talk::run(arguments, configuration)),
-        Role::Remote => mac::talk::run(arguments, configuration),
+        Role::Linux => Ok(talk::run(arguments, configuration)),
+        Role::Mac => crate::mac::talk::run(arguments, configuration),
     }
 }

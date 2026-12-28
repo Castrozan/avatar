@@ -19,7 +19,7 @@ use avatar_seat::meetings::camera::CameraConfig;
 pub use console::StandardConsole;
 pub use devices::{ObsMeetingCamera, SystemCallDefaults};
 pub use seat::MacSeatControl;
-pub use talk::{MacHostTalk, MacLiveOpening};
+pub use talk::MacLiveOpening;
 
 use super::client::SeatClient;
 use super::stage::{BrowserProcesses, LaunchdStageUnits, MacSurface, SystemWaiting};

@@ -87,10 +87,6 @@ impl Units for SystemdUnits {
         wait_for_units(self, units, checks)
     }
 
-    fn remote_seat_listening(&mut self) -> bool {
-        self.health.remote_seat_listening()
-    }
-
     fn start(&mut self, unit: &str) -> Result<(), TalkFailure> {
         switch(self, "start", unit)
     }

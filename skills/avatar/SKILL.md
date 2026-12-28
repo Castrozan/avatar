@@ -17,9 +17,10 @@ help.
 When a television or other people come through as lines, run `avatar listen to NAME`, raise `--strictness` from 0.4 or
 raise `--louder-than` from -41; when the user goes unheard, lower them. `avatar listen to everyone` opens the room.
 
-`--seat remote` moves chise's avatar to this Mac and `--seat room` uses chise's room. Use `--seat discord` and `--live`,
-which streams the microphone to a cloud voice, only when the user asks; in live mode close each `[avatar-live]` task
-with one spoken sentence.
+A call runs on the machine where it was opened, and needs no other. `AVATAR_ROOM=MACHINE` before a command runs it on
+another machine. Use `--seat discord`, which needs `AVATAR_ROOM=chise` from any other machine, and `--live`, which
+streams the microphone to a cloud voice, only when the user asks; in live mode close each `[avatar-live]` task with one
+spoken sentence.
 
 ### Meetings
 

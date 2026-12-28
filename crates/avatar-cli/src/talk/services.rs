@@ -27,10 +27,6 @@ impl<Booted: Units, Listening> Units for TalkBoundaries<Booted, Listening> {
         self.units.wait_until_ready(units, checks)
     }
 
-    fn remote_seat_listening(&mut self) -> bool {
-        self.units.remote_seat_listening()
-    }
-
     fn start(&mut self, unit: &str) -> Result<(), TalkFailure> {
         self.units.start(unit)
     }

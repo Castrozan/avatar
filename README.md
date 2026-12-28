@@ -2,7 +2,7 @@
 
 A local voice avatar for AI agents. A VRM character speaks for whichever agent holds the floor, listens for its Servant
 name, holds conversations by voice in the room, in meetings and on Discord calls, and can stand in as a virtual camera and
-microphone. The avatar host runs NixOS; Macs on nix-darwin lend it their microphone and run their own wake.
+microphone. It runs on NixOS and on Macs with nix-darwin, and every machine holds its own conversations without another.
 
 The implementation is Rust, in the `avatar` binary built from `crates/`. The renderer and the seat and wake pages are
 browser JavaScript under `runtime/`, and Nix wires everything into services.
@@ -47,8 +47,8 @@ inputs.avatar.url = "github:Castrozan/avatar";
 inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
 ```
 
-- `homeManagerModules.default` sets up `services.avatar`: the host role on Linux (systemd user units) or the remote role
-  on macOS (launch agents). Every unit and launch agent runs `avatar <subcommand>` and sets no environment.
+- `homeManagerModules.default` sets up `services.avatar`: systemd user units on Linux or launch agents
+  on macOS. Every unit and launch agent runs `avatar <subcommand>` and sets no environment.
   [`nix/home-manager/options.nix`](nix/home-manager/options.nix) documents every option.
 - `nixosModules.default` adds `services.avatar.virtualCamera.enable`, the `Avatar Cam` loopback device on
   `/dev/video10`.
@@ -59,7 +59,7 @@ inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
   installs the published binary instead of compiling the workspace. Pass it to `services.avatar.rustPackage`, with the
   archive as a `flake = false` input for the same commit as the flake; evaluation fails when the two differ.
 
-- `services.avatar.discordVoice` adds the Discord voice bridge on the host: set `enable`, `botTokenFile` and
+- `services.avatar.discordVoice` adds the Discord voice bridge on Linux: set `enable`, `botTokenFile` and
   `listenerUserId`. See [Discord calls](runtime/README.md#discord-calls).
 
 The machine also has to provide what the avatar calls but does not own: a `hex.service` user unit serving local
@@ -89,7 +89,7 @@ the `services.avatar` options.
 
 | Section | Keys |
 | --- | --- |
-| `machine` | `name`, `role` (`host` or `remote`), `host`, `peers`, `browser_application` |
+| `machine` | `name`, `role` (`linux` or `mac`), `peers`, `browser_application` |
 | `assets` | `data_directory`, `renderer_root`, `seat_page`, `wake_page`, `character_voices`, `servant_characters`, `servant_roster`, `turn_model`, `voice_activity_model`, `speaker_model`, `voice_directory`, `ordinary_words` (a list) |
 | `voice` | `cloud_voice`, `cloud_language` (`pt-br`), `local_voice` (`pt_BR-faber-medium`), `audio_monitor`, `listen_only_to` (a list of enrolled voices; empty hears everyone) |
 | `programs` | `search_path`, a list of directories; the binary re-executes itself once with `PATH` set to them followed by the inherited `PATH`, so it and everything it spawns find the tools it calls |
@@ -101,7 +101,7 @@ the `services.avatar` options.
 
 ```json
 {
-  "machine": { "name": "kira", "role": "remote", "host": "chise", "peers": ["chise"] },
+  "machine": { "name": "kira", "role": "mac", "peers": ["chise"] },
   "assets": { "seat_page": "/nix/store/…-page" },
   "voice": { "cloud_voice": "nova" }
 }
@@ -171,8 +171,8 @@ them in `<data>/renderer/portraits`.
 
 | Platform | Status |
 | --- | --- |
-| Linux x86_64, aarch64 | Release binaries and the Nix modules. The host role runs here. |
-| macOS x86_64, aarch64 | The Nix modules, compiled on the machine. The remote role runs here. |
+| Linux x86_64, aarch64 | Release binaries and the Nix modules. |
+| macOS x86_64, aarch64 | The Nix modules, compiled on the machine. |
 | Windows | Not supported. |
 
 Windows does not build, and a port is a project of its own, not a flag. `cargo check --workspace --target

@@ -7,13 +7,11 @@ use avatar_audio_graph::pulse::adapter::PactlAdapter;
 use avatar_audio_graph::state::file::StateFile;
 
 use super::describe::describe;
-use super::seat_levels::tell_seat_levels_changed;
 use crate::commands::Programs;
 
 pub struct AudioEnvironment {
     pub programs: Programs,
     pub runtime_directory: PathBuf,
-    pub seat_port: u16,
 }
 
 #[must_use]
@@ -37,19 +35,15 @@ pub fn run_audio(
     let _lock = store.lock_exclusively()?;
     let state = store.load()?;
     let graph = AudioGraph::new(pactl(environment), store, state);
-    let graph = perform(environment, graph, request)?;
+    let graph = perform(graph, request)?;
     Ok(describe(&mut pactl(environment), graph.state())?.to_string())
 }
 
 fn perform(
-    environment: &AudioEnvironment,
     mut graph: AudioGraph<PactlAdapter, StateFile>,
     request: impl FnOnce() -> Result<AudioRequest, AudioGraphError>,
 ) -> Result<AudioGraph<PactlAdapter, StateFile>, AudioGraphError> {
     graph.release_vanished_microphone()?;
-    let request = request()?;
-    let changes_levels = matches!(request, AudioRequest::Level(_));
-    graph.perform(request)?;
-    changes_levels.then(|| tell_seat_levels_changed(environment.seat_port));
+    graph.perform(request()?)?;
     Ok(graph)
 }

@@ -4,8 +4,7 @@ use super::layout::{
     CAMERA_ACTIVE, CAMERA_NOT_SENDING, COLLECTION_FLAG, CameraConfig, OWNED_INSTANCE_END_SIGNAL,
 };
 use crate::edges::{Clock, Processes};
-use crate::holder::{CameraFailure, MeetingCamera};
-use crate::local::{COMMAND_TIMEOUT_SECONDS, SeatFailure, end_matching};
+use crate::local::{COMMAND_TIMEOUT_SECONDS, SeatFailure};
 use crate::meetings::run_checked;
 use crate::support::words::joined_words;
 
@@ -53,7 +52,10 @@ fn start(camera: &ObsCamera<'_>) -> Result<(), SeatFailure> {
 
 impl ObsCamera<'_> {
     pub fn stop(&self) -> Result<(), SeatFailure> {
-        end_matching(self.processes, OWNED_INSTANCE_END_SIGNAL, COLLECTION_FLAG)?;
+        let signal = format!("-{OWNED_INSTANCE_END_SIGNAL}");
+        let command = joined_words(&[&["/usr/bin/pkill", &signal, "-f", "--", COLLECTION_FLAG]]);
+        self.processes
+            .run(&command, COMMAND_TIMEOUT_SECONDS, false)?;
         Ok(self.store.remove(&self.config.report_path())?)
     }
 
@@ -67,27 +69,5 @@ impl ObsCamera<'_> {
 
     pub fn start(&self) -> Result<(), SeatFailure> {
         start(self)
-    }
-}
-
-fn reported<Value>(outcome: Result<Value, SeatFailure>) -> Result<Value, CameraFailure> {
-    outcome.map_err(|failure| CameraFailure(failure.to_string()))
-}
-
-impl MeetingCamera for ObsCamera<'_> {
-    fn started(&mut self) -> Result<bool, CameraFailure> {
-        Ok(ObsCamera::started(self))
-    }
-
-    fn running(&mut self) -> Result<bool, CameraFailure> {
-        reported(ObsCamera::running(self))
-    }
-
-    fn start(&mut self) -> Result<(), CameraFailure> {
-        reported(ObsCamera::start(self))
-    }
-
-    fn stop(&mut self) -> Result<(), CameraFailure> {
-        reported(ObsCamera::stop(self))
     }
 }

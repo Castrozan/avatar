@@ -2,7 +2,6 @@ mod describe;
 mod microphone_chunks;
 mod playback;
 mod run;
-mod seat_levels;
 mod speaker;
 mod speaker_queue;
 mod stop;
