@@ -14,6 +14,6 @@ pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Re
         RoleCommand::Listen(options) => Ok(start::listen::run(&options)),
         RoleCommand::Meeting(options) => Ok(start::meeting::run(&options, configuration)),
         RoleCommand::Wake(options) => wake::run(&options, configuration),
-        RoleCommand::Doctor(options) => doctor::run_on_host(&options),
+        RoleCommand::Doctor(options) => doctor::run_on_host(&options, configuration),
     }
 }

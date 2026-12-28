@@ -8,4 +8,6 @@ mod notes;
 mod serve;
 mod transcriber;
 
+pub(crate) use attention::listened_profiles;
+pub(crate) use identity::voice_profiles;
 pub(crate) use serve::run;
