@@ -33,6 +33,7 @@ pub(crate) struct WakeOptions {
     room: Option<String>,
     #[arg(
         long,
+        requires = "claim",
         help = "Refuse the --claim when a call here heard the room within this many seconds"
     )]
     heard_within: Option<f64>,
