@@ -5,7 +5,7 @@ use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::Addressee as StoredAddressee;
 use avatar_floor::addressee::{Addressee, current};
-use avatar_floor::channel::{AddressedTo, Joined, advance, joined_before, note};
+use avatar_floor::channel::{AddressedTo, Joined, advance, join, joined_before, note};
 use avatar_floor::floor::{RemoteAgent, follow_session};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
@@ -47,6 +47,20 @@ impl Machine {
     }
 }
 
+impl Machine {
+    fn join_the_call(&self, addressee: &Addressee) -> Boundary<()> {
+        let heard = u64::try_from(addressee.heard_through).unwrap_or_default();
+        join(
+            &self.directory,
+            &addressee.pane,
+            heard,
+            addressee.host.as_deref(),
+        )
+        .map(drop)
+        .map_err(|error| unavailable(&error))
+    }
+}
+
 impl ConversationSeat for Machine {
     fn conversation_listening(&self) -> bool {
         self.capture.listening()
@@ -77,7 +91,11 @@ impl ConversationSeat for Machine {
 
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()> {
         let handed = self.talk().give_the_room_to(&stored_of(addressee));
-        handed.map_err(|failure| BoundaryFailure::Unavailable(failure.to_string()))
+        handed.map_err(|failure| BoundaryFailure::Unavailable(failure.to_string()))?;
+        match self.listening_purpose()? {
+            Some(ListenerPurpose::Conversation) => self.join_the_call(addressee),
+            _ => Ok(()),
+        }
     }
 
     fn session_moved(&self, from: &str, to: &str) -> Boundary<()> {
