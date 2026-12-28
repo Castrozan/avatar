@@ -1,0 +1,1 @@
+{"does":"When someone interrupts an agent's speech, the command it spoke with ends and tells the agent it was cut off.","paths":["crates/libraries/avatar-conversation/src/talk/speech","crates/avatar-control/src/speaking"]}

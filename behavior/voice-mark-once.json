@@ -1,0 +1,1 @@
+{"does":"Voice text sent to an agent session carries the voice mark once, at the start, and nothing marks it as voice again at the end.","paths":["crates/libraries/avatar-wake/src/listener/hearing","crates/libraries/avatar-wake/src/listener/following/telling.rs","crates/libraries/avatar-conversation/src/talk/hearing"]}
