@@ -8,10 +8,12 @@ use avatar_doctor::doctor::{
 use clap::Args;
 
 pub(crate) mod switch_latency;
+use avatar_listening::listener::speaker_identity::RoomHearing;
 use nix::unistd::getuid;
 
-use crate::daemons::listener::{listened_profiles, voice_profiles};
+use crate::daemons::listener::{chosen_names, listened_profiles, voice_profiles};
 use crate::support::configuration::Configuration;
+use crate::support::runtime::session_directory;
 
 #[derive(Args)]
 pub(crate) struct DoctorOptions {
@@ -35,11 +37,20 @@ fn report(options: &DoctorOptions, findings: &[Finding]) -> io::Result<ExitCode>
     })
 }
 
+fn heard_names(configuration: &Configuration) -> Result<Vec<String>, String> {
+    let hearing = RoomHearing::chosen(&session_directory()).map_err(|error| error.to_string())?;
+    let names = chosen_names(&hearing, &configuration.voice.listen_only_to);
+    if !names.is_empty() {
+        listened_profiles(&voice_profiles(), names)?;
+    }
+    Ok(names.to_vec())
+}
+
 fn room_voices(configuration: &Configuration) -> Option<Finding> {
-    let names = &configuration.voice.listen_only_to;
-    let heard = (!names.is_empty()).then(|| listened_profiles(&voice_profiles(), names))?;
+    let heard = heard_names(configuration);
     let detail = match &heard {
-        Ok(_) => format!("hears only {}", names.join(", ")),
+        Ok(names) if names.is_empty() => return None,
+        Ok(names) => format!("hears only {}", names.join(", ")),
         Err(reason) => format!("hears everyone: {reason}"),
     };
     Some(Finding::new("room voices", heard.is_ok(), detail))

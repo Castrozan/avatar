@@ -24,9 +24,9 @@ and seat at the next `avatar stop` and `avatar start`, which is how a deployed c
 
 `avatar doctor` runs on every machine and checks each link the voice depends on, naming the broken one. On Linux it
 checks Hex, the wake listener and a transcription round trip; on a Mac it checks the wake agent, its microphone page and
-the transcription. When `voice.listen_only_to` names someone, it fails if none of those voices is enrolled on that
-machine, because the listener then hears everyone. It asks no other machine, exits non-zero when any link is broken, and
-`--json` prints the findings for another program.
+the transcription. When `voice.listen_only_to` or `avatar listen to` names someone, it fails if none of those voices is
+enrolled on that machine, because the listener then hears everyone. It asks no other machine, exits non-zero when any
+link is broken, and `--json` prints the findings for another program.
 
 `avatar switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
 from the end of the speech that named the agent to the first audio of its reply, then p50 and p95 per stage. The

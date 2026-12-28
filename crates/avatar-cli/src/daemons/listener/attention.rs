@@ -40,11 +40,18 @@ pub(crate) fn listened_profiles(
     Ok(voices)
 }
 
+pub(crate) fn chosen_names<'names>(
+    hearing: &'names RoomHearing,
+    configured: &'names [String],
+) -> &'names [String] {
+    hearing.voices.as_deref().unwrap_or(configured)
+}
+
 fn chosen_voices(
     hearing: &RoomHearing,
     configured: &[String],
 ) -> Result<Option<Vec<Vec<f64>>>, String> {
-    let names = hearing.voices.as_deref().unwrap_or(configured);
+    let names = chosen_names(hearing, configured);
     if names.is_empty() {
         return Ok(None);
     }
