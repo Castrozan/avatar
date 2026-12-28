@@ -29,7 +29,7 @@ pub(crate) struct TranscriptOptions {
         long = "final",
         requires = "meeting",
         conflicts_with_all = ["since", "until", "speaker", "source", "search", "limit"],
-        help = "The transcript Hex wrote from the saved sound after the meeting ended"
+        help = "The transcript Hex wrote from the saved sound after the meeting ended, once final_transcript is reported"
     )]
     final_transcript: bool,
     #[arg(long, help = "Only lines of this speaker, ignoring case")]

@@ -11,7 +11,11 @@ pub struct OpenArguments {
     pub language: Option<String>,
     #[arg(long, overrides_with = "character")]
     pub character: Option<String>,
-    #[arg(long, overrides_with = "live")]
+    #[arg(
+        long,
+        overrides_with = "live",
+        help = "hold the conversation through a live cloud voice, which streams the microphone to it"
+    )]
     pub live: bool,
     #[arg(long, value_name = "HERMES_PROFILE", overrides_with = "holder")]
     pub holder: Option<String>,
@@ -19,7 +23,7 @@ pub struct OpenArguments {
         long,
         value_parser = parse_seat_argument,
         overrides_with = "seat",
-        help = "room for this machine's microphone, discord for the Discord call"
+        help = "room for this machine's microphone, discord for the Discord call, on the machine that runs its bridge"
     )]
     pub seat: Option<Seat>,
     #[arg(long, value_name = "HOST:PANE", value_parser = parse_agent, overrides_with = "agent")]

@@ -61,13 +61,13 @@ pub struct EnrollArguments {
 pub struct HearingArguments {
     #[arg(value_name = "NAME", help = "Enrolled voices, or everyone")]
     pub voices: Vec<String>,
-    #[arg(long, help = "Least similarity to an enrolled voice, 0 to 1")]
+    #[arg(long, help = "Least similarity to an enrolled voice, 0 to 1, usually 0.4: raise it when others come through, lower it when a voice goes unheard")]
     pub strictness: Option<f64>,
     #[arg(
         long,
         value_name = "DECIBELS",
         allow_negative_numbers = true,
-        help = "Quietest sound taken as speech, such as -40"
+        help = "Quietest sound taken as speech, such as -40: raise it to shut out a television, lower it when a voice goes unheard"
     )]
     pub louder_than: Option<f64>,
     #[arg(long, conflicts_with_all = ["voices", "strictness", "louder_than"], help = "Return to the configuration")]

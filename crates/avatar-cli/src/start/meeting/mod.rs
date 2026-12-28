@@ -24,7 +24,10 @@ pub(crate) struct MeetingOptions {
 
 #[derive(Subcommand)]
 enum MeetingAction {
-    #[command(about = "Hear the call without speaking and record the meeting until it ends")]
+    #[command(
+        about = "Hear the call without speaking and record the meeting until it ends",
+        after_help = "Chrome asks the user to allow it: without Allow in the first minute, speakers stay unnamed."
+    )]
     Start(MeetingStart),
     #[command(about = "End the running meeting")]
     Stop,

@@ -1,6 +1,18 @@
 use avatar_conversation::talk::cli::arguments::TalkArguments;
 use clap::CommandFactory;
 
+const WAYS_TO_USE_IT: &str = "\
+Talk: open, then ask TEXT EMOTION once per turn, then close. ask and say exit 1 when the text was withheld or cut off,
+and print what was said and heard.
+
+Join a meeting: start, then listen start, with AvatarMicrophone and Avatar Cam chosen in the meeting app, or BlackHole
+and OBS Virtual Camera on a Mac. Hear it with listen follow --match NAME, speak with command speak, end with stop.
+
+Only record: meeting start, then read it with transcript --meeting latest.
+
+A call runs on the machine that opened it. AVATAR_ROOM=MACHINE before a command runs it on another one. When something
+fails, run doctor.";
+
 pub(crate) fn conversation_commands() -> String {
     let command = TalkArguments::command();
     let width = widest_name(&command);
@@ -8,7 +20,7 @@ pub(crate) fn conversation_commands() -> String {
         .get_subcommands()
         .map(|subcommand| line_of(subcommand, width));
     let listed = lines.collect::<Vec<_>>().join("\n");
-    format!("Conversation commands:\n{listed}")
+    format!("Conversation commands:\n{listed}\n\n{WAYS_TO_USE_IT}")
 }
 
 fn widest_name(command: &clap::Command) -> usize {
