@@ -74,6 +74,8 @@ in
   package = package.overrideAttrs (previous: {
     passthru = (previous.passthru or { }) // {
       rebuildInputs = [
+        pkgs.crate2nix.src
+        generatedCrateGraph
         generatedCrateGraph.inputDerivation
         package.inputDerivation
       ];
