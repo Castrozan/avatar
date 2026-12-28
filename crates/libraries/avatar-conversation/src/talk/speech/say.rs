@@ -1,7 +1,7 @@
 use avatar_floor::quiet::Seat;
 
 use super::spoken::{CompletedSpeech, spoken, spoken_in_turn};
-use super::{SPEECH_TIMEOUT_SECONDS, WITHHELD_EXIT_STATUS};
+use super::{SPEECH_TIMEOUT_SECONDS, UNHEARD_EXIT_STATUS};
 use crate::talk::cli::arguments::SpeechArguments;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::run_checked;
@@ -27,14 +27,14 @@ pub fn speech_argv(
 
 pub fn print_completed(console: &mut impl Console, completed: &CompletedSpeech) -> i32 {
     console.print_out(&completed.stdout);
-    let Some(reason) = completed.withheld else {
+    let Some(complaint) = completed.complaint() else {
         if completed.status != 0 {
             console.print_err(&completed.stderr);
         }
         return completed.status;
     };
-    console.print_err(&format!("{}\n", reason.complaint()));
-    WITHHELD_EXIT_STATUS
+    console.print_err(&format!("{}\n", complaint));
+    UNHEARD_EXIT_STATUS
 }
 
 pub fn say(boundary: &mut impl Boundaries, speech: &SpeechArguments) -> Result<i32, TalkFailure> {

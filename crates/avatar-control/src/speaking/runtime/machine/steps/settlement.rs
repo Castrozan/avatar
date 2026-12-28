@@ -4,7 +4,7 @@ use crate::server::SpeechEvent;
 use crate::session::{ClientId, Outbound, Target};
 use crate::speaking::runtime::machine::Runtime;
 use crate::speaking::runtime::machine::turn::Turn;
-use crate::speaking::{error_reply, speak_ack, speech_ended};
+use crate::speaking::{error_reply, speak_ack, speech_ended, with_heard};
 use crate::speech::floor::TurnId;
 use crate::speech::turn::TurnStatus;
 use crate::synthesis::contract::SpeechGenerator;
@@ -12,12 +12,19 @@ use crate::synthesis::contract::SpeechGenerator;
 fn settlement_message(record: &Turn, status: Option<TurnStatus>, now_ms: u64) -> Value {
     match &record.progress.failure {
         Some(failure) => error_reply(&format!("Speech failed: {failure}"), now_ms),
-        None => speak_ack(
-            &record.request,
-            status.unwrap_or(TurnStatus::Failed),
-            &record.progress.sources,
-            &record.progress.timing,
-        ),
+        None => {
+            let status = status.unwrap_or(TurnStatus::Failed);
+            let ack = speak_ack(
+                &record.request,
+                status,
+                &record.progress.sources,
+                &record.progress.timing,
+            );
+            match status {
+                TurnStatus::Interrupted => with_heard(ack, &record.heard_by(now_ms)),
+                _ => ack,
+            }
+        }
     }
 }
 

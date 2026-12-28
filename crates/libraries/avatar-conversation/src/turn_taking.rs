@@ -72,6 +72,15 @@ pub fn outcome_stops_reply(status: Option<&str>) -> bool {
 }
 
 #[must_use]
+pub fn cut_off_complaint(heard: Option<&str>) -> String {
+    let reached = heard.filter(|words| !words.is_empty()).map_or_else(
+        || "before a word was heard".to_owned(),
+        |words| format!("after about: \"{words}\""),
+    );
+    format!("The person cut this reply off {reached}. Hear them out, then answer.")
+}
+
+#[must_use]
 pub fn withhold_acknowledgement(reason: WithheldReason) -> Value {
     json!({"type": ACKNOWLEDGEMENT_TYPE, "status": WITHHELD_STATUS, "reason": reason.as_str()})
 }

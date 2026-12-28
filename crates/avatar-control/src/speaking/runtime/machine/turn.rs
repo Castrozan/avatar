@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::Duration;
 
 use crate::session::ClientId;
 use crate::speaking::runtime::channel::ChannelRelease;
@@ -6,6 +7,35 @@ use crate::speaking::runtime::players::{PlaybackTarget, RunningPlayback, StopAct
 use crate::speaking::{SpeakRequest, SpeechTiming};
 use crate::speech::chunk_sequence::SpeechChunkSequence;
 use crate::synthesis::contract::{GeneratedSpeech, SpeechRequest, SpeechSource};
+
+#[derive(Clone, Copy)]
+pub(super) struct PlayingChunk {
+    pub(super) index: usize,
+    pub(super) started_ms: u64,
+    pub(super) seconds: f64,
+}
+
+impl PlayingChunk {
+    fn share_played(&self, now_ms: u64) -> f64 {
+        let elapsed = Duration::from_millis(now_ms.saturating_sub(self.started_ms));
+        (elapsed.as_secs_f64() / self.seconds).clamp(0.0, 1.0)
+    }
+}
+
+fn words_within(text: &str, share: f64) -> String {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let length: usize = words.iter().map(|word| word.chars().count()).sum();
+    let audible = length as f64 * share;
+    let mut spoken = 0;
+    words
+        .into_iter()
+        .take_while(|word| {
+            spoken += word.chars().count();
+            spoken as f64 <= audible
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 #[derive(Default)]
 pub(super) struct Progress {
@@ -17,6 +47,7 @@ pub(super) struct Progress {
     pub(super) ready: HashMap<usize, GeneratedSpeech>,
     pub(super) stops: Vec<StopAction>,
     pub(super) release: Option<ChannelRelease>,
+    playing_chunk: Option<PlayingChunk>,
 }
 
 impl Progress {
@@ -71,12 +102,27 @@ impl Turn {
         self.progress.ready.insert(index, speech);
     }
 
-    pub(super) fn begin_playing(&mut self, now_ms: u64, playbacks: &[RunningPlayback]) {
-        self.progress.timing.playing.get_or_insert(now_ms);
+    pub(super) fn begin_playing(&mut self, chunk: PlayingChunk, playbacks: &[RunningPlayback]) {
+        self.progress.timing.playing.get_or_insert(chunk.started_ms);
+        self.progress.playing_chunk = Some(chunk);
         self.progress.stops = playbacks
             .iter()
             .map(|playback| std::sync::Arc::clone(&playback.stop))
             .collect();
+    }
+
+    pub(super) fn heard_by(&self, now_ms: u64) -> String {
+        let Some(playing) = &self.progress.playing_chunk else {
+            return String::new();
+        };
+        let partly = words_within(&self.chunks[playing.index], playing.share_played(now_ms));
+        let heard = self.chunks[..playing.index].iter().map(String::as_str);
+        heard
+            .chain([partly.as_str()])
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim()
+            .to_owned()
     }
 
     pub(super) fn stop_all(&self) {

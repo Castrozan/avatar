@@ -8,7 +8,8 @@ description: Talk by voice; join, record and recall meetings.
 Run `avatar open`, then one `avatar ask "TEXT" EMOTION` per turn, which speaks and prints the answer, and `avatar close`
 at goodbye: one short sentence in the language spoken, no markup. Answer `[voice]` lines for `you`, `everyone` or
 `unknown`; an `[unknown speaker]` line is someone else or a television, so answer it only when it plainly speaks to you.
-A reply that exits 1 as withheld was not heard: listen, then answer what was said. A spoken request is the go-ahead.
+A reply that exits 1 was withheld or cut off, and says which and the words heard: listen, then answer what was said
+without repeating those words. A spoken request is the go-ahead.
 
 Once you joined, each line the room says also arrives in your session by itself, so while you work answer with `say` and
 start no listener. Several sessions can join one conversation: leave a line `[to: NAME]` to that Servant unless you can

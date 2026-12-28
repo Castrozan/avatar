@@ -6,7 +6,7 @@ use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::{check_status, run_unchecked};
 use crate::talk::ports::{ActivityLog, Boundaries, Environment, Files, Subprocess};
 use crate::talk::state::this_pane;
-use crate::turn_taking::{WITHHELD_STATUS, WithheldReason, outcome_stops_reply};
+use crate::turn_taking::{WITHHELD_STATUS, WithheldReason, cut_off_complaint, outcome_stops_reply};
 use crate::voice_turns::{acknowledgement, speech_moments};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +31,16 @@ impl CompletedSpeech {
 
     pub fn check(&self) -> Result<(), TalkFailure> {
         check_status(&self.argv, self.status)
+    }
+
+    #[must_use]
+    pub fn complaint(&self) -> Option<String> {
+        if let Some(reason) = self.withheld {
+            return Some(reason.complaint().to_owned());
+        }
+        let response = acknowledgement(&self.stdout)?;
+        let stopped = outcome_stops_reply(response.get("status").and_then(Value::as_str));
+        stopped.then(|| cut_off_complaint(response.get("heard").and_then(Value::as_str)))
     }
 
     #[must_use]

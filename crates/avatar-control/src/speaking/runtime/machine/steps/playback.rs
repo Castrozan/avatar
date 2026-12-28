@@ -6,7 +6,7 @@ use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::speaking::runtime::machine::input::ChunkPlayed;
-use crate::speaking::runtime::machine::turn::Turn;
+use crate::speaking::runtime::machine::turn::{PlayingChunk, Turn};
 use crate::speaking::runtime::machine::{Input, Runtime};
 use crate::speaking::runtime::players::{PlaybackFailure, PlaybackTarget, RunningPlayback};
 use crate::speaking::speaking_started;
@@ -50,7 +50,12 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
     fn start_chunk(&mut self, turn: TurnId, index: usize, chunk: ChunkPlayback) {
         self.emit_to_renderer(chunk.announcement);
         let playbacks = self.start_players(&chunk.targets, &chunk.speech.audio_path);
-        self.record_playing(turn, &playbacks);
+        let playing = PlayingChunk {
+            index,
+            started_ms: self.services.clock.now_ms(),
+            seconds: chunk.speech.duration_seconds,
+        };
+        self.record_playing(turn, playing, &playbacks);
         let played = ChunkPlayed {
             turn,
             index,
@@ -67,13 +72,17 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
             .collect()
     }
 
-    fn record_playing(&mut self, turn: TurnId, playbacks: &[RunningPlayback]) {
-        let now = self.services.clock.now_ms();
+    fn record_playing(
+        &mut self,
+        turn: TurnId,
+        playing: PlayingChunk,
+        playbacks: &[RunningPlayback],
+    ) {
         self.state
             .turns
             .get_mut(&turn)
             .into_iter()
-            .for_each(|record| record.begin_playing(now, playbacks));
+            .for_each(|record| record.begin_playing(playing, playbacks));
     }
 
     fn await_playbacks(&self, played: ChunkPlayed, playbacks: Vec<RunningPlayback>) {

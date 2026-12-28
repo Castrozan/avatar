@@ -62,7 +62,7 @@ pub fn listen_after(
     wait_seconds: f64,
 ) -> Result<(), TalkFailure> {
     completed.check()?;
-    if completed.withheld.is_some() {
+    if completed.complaint().is_some() {
         print_completed(boundary, completed);
     }
     print_next_utterance(boundary, wait_seconds, &mut ListeningWatch::new())

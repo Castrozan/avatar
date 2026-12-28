@@ -45,6 +45,12 @@ pub fn speak_ack(
     with_source(ack, sources)
 }
 
+#[must_use]
+pub fn with_heard(mut ack: Value, heard: &str) -> Value {
+    ack["heard"] = Value::from(heard);
+    ack
+}
+
 fn with_source(mut ack: Value, sources: &[SpeechSource]) -> Value {
     if let Some(joined) = spoken_sources(sources) {
         ack["source"] = Value::from(joined);

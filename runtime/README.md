@@ -47,7 +47,7 @@ holds a voice conversation on that Mac alone, described under [conversation on a
 | `avatar ask TEXT [EMOTION]` | Speaks and prints the reply; one verb per turn |
 | `avatar hear [--wait SECONDS]` | Blocks for the next complete utterance and prints it; prints nothing on silence |
 | `avatar follow` | Prints each utterance as a line, for harnesses with a background watcher; each joined session hears every line, and only one of `follow`, `hear` and `ask` listens at a time per session |
-| `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply; a withheld reply was not spoken, says so on stderr and exits 1. Refused while no conversation is open |
+| `avatar say TEXT [EMOTION] [--voice VOICE]` | Speaks aloud and reports `finished` or `interrupted`, or `withheld` with a `reason` when the reply would talk over the room, answer a turn not yet heard out, or follow an interrupted or withheld reply; a withheld reply was not spoken, and an interrupted one adds `heard`, the words played by then, estimated from the time; both say so on stderr and exit 1. Refused while no conversation is open |
 | `avatar status` | Reports whether a conversation is open |
 | `avatar show` / `hide` | Starts the renderer and brings its window to the current workspace once it renders, failing after 45 seconds; `hide` closes it, or only tucks it away while a meeting holds it |
 | `avatar close` | Leaves the conversation; when the last session leaves it hides or stops the avatar and closes the microphone, and a running meeting keeps its services and a meeting transcription keeps running |
