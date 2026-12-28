@@ -64,10 +64,19 @@ let
     pkgs.defaultCrateOverrides
     // externalOverrides
     // lib.mapAttrs splitAcrossCores crateGraph.workspaceMembers;
-in
-{
+
   package = crateGraph.workspaceMembers.avatar-cli.build.override {
     inherit crateOverrides;
     features = blood.features;
   };
+in
+{
+  package = package.overrideAttrs (previous: {
+    passthru = (previous.passthru or { }) // {
+      rebuildInputs = [
+        generatedCrateGraph.inputDerivation
+        package.inputDerivation
+      ];
+    };
+  });
 }
