@@ -5,7 +5,6 @@ mod host;
 mod mac;
 mod page;
 mod process;
-mod seat;
 mod wake;
 
 pub use command::{CommandOutput, CommandRunner};
@@ -20,11 +19,10 @@ pub fn host_report(runner: &impl CommandRunner) -> Vec<Finding> {
 }
 
 #[must_use]
-pub fn seat_report(
+pub fn mac_report(
     runner: &impl CommandRunner,
     probe: &impl PageProbe,
-    host: &str,
     user_id: u32,
 ) -> Vec<Finding> {
-    examined(seat::seat_findings(runner, probe, host, user_id))
+    examined(mac::mac_findings(runner, probe, user_id))
 }

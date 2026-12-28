@@ -1,12 +1,5 @@
-use serde_json::Value;
-
-use avatar_host_reach::{ConnectPatience, ssh_argv};
-
-use crate::reach::CommandRunner;
-
 pub const ROOM_SOURCE: &str = "human";
 pub const AVATAR_SPEAKER: &str = "avatar";
-pub const ASK_TIMEOUT_SECONDS: u64 = 8;
 pub const SPEECH_IN_PROGRESS_MARKER: &str = "speech-in-progress";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -50,39 +43,4 @@ pub fn heard_within(snapshot: &ListeningSnapshot, seconds: f64, now: f64) -> boo
         return false;
     }
     snapshot.speech_in_progress || room_spoke_within(&snapshot.entries, seconds, now)
-}
-
-#[must_use]
-pub fn room_command(host: &str, seconds: f64) -> Vec<String> {
-    ssh_argv(
-        host,
-        ConnectPatience::Probe,
-        [
-            "avatar",
-            "wake",
-            "--heard-within",
-            format!("{seconds:.1}").as_str(),
-        ],
-    )
-}
-
-#[must_use]
-pub fn heard_in_room(runner: &dyn CommandRunner, host: &str, seconds: f64) -> bool {
-    runner
-        .stdout_of(&room_command(host, seconds), ASK_TIMEOUT_SECONDS)
-        .is_some_and(|reply| {
-            serde_json::from_str::<Value>(&reply).is_ok_and(|parsed| parsed == Value::Bool(true))
-        })
-}
-
-#[must_use]
-pub fn room_that_heard(
-    hosts: &[String],
-    seconds: f64,
-    runner: &dyn CommandRunner,
-) -> Option<String> {
-    hosts
-        .iter()
-        .find(|host| heard_in_room(runner, host, seconds))
-        .cloned()
 }

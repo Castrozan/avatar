@@ -33,7 +33,7 @@ pub(crate) struct WakeOptions {
     room: Option<String>,
     #[arg(
         long,
-        help = "Print whether the room spoke within this many seconds as JSON"
+        help = "Refuse the --claim when a call here heard the room within this many seconds"
     )]
     heard_within: Option<f64>,
 }
@@ -42,18 +42,16 @@ enum Mode<'options> {
     Conversation,
     Claim(&'options str),
     Sessions,
-    Heard(f64),
     Listen,
 }
 
 impl WakeOptions {
     fn mode(&self) -> Mode<'_> {
         let claim = self.claim.as_deref().filter(|pane| !pane.is_empty());
-        match (self.conversation, claim, self.sessions, self.heard_within) {
+        match (self.conversation, claim, self.sessions) {
             (true, ..) => Mode::Conversation,
             (_, Some(pane), ..) => Mode::Claim(pane),
-            (_, _, true, _) => Mode::Sessions,
-            (_, _, _, Some(seconds)) => Mode::Heard(seconds),
+            (_, _, true) => Mode::Sessions,
             _ => Mode::Listen,
         }
     }
@@ -71,9 +69,11 @@ pub(crate) fn dispatch(
 ) -> io::Result<ExitCode> {
     match options.mode() {
         Mode::Conversation => query::conversation(machine),
-        Mode::Claim(pane) => query::claim(machine, pane, options.room.as_deref()),
+        Mode::Claim(pane) => {
+            let from = (options.room.as_deref(), options.heard_within);
+            query::claim(machine, pane, from)
+        }
         Mode::Sessions => query::sessions(machine),
-        Mode::Heard(seconds) => query::heard(machine, seconds),
         Mode::Listen => Ok(listen(machine, options.dry_run)),
     }
 }

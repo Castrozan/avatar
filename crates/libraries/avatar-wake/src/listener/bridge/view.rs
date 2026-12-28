@@ -49,16 +49,12 @@ impl HoldingBoundaries for View<'_> {
         self.boundaries.effects.discord_call_host()
     }
 
-    fn room_that_heard(&self, seconds: f64) -> Option<String> {
-        self.boundaries.effects.room_that_heard(seconds)
-    }
-
     fn now(&self) -> f64 {
         self.boundaries.effects.now()
     }
 
-    fn claim_wake(&self, session: &Session) -> bool {
-        self.boundaries.effects.claim_wake(session)
+    fn claim_wake(&self, session: &Session, heard_within: f64) -> bool {
+        self.boundaries.effects.claim_wake(session, heard_within)
     }
 
     fn report(&self, text: &str) {

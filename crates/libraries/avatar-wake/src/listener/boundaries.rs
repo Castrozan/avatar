@@ -16,8 +16,7 @@ pub trait WakeEffects {
     fn discord_call_ended(&self) -> bool;
     fn transcribe(&self, segment: &[u8]) -> Boundary<String>;
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
-    fn room_that_heard(&self, seconds: f64) -> Option<String>;
-    fn claim_wake(&self, session: &Session) -> bool;
+    fn claim_wake(&self, session: &Session, heard_within: f64) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
     fn agent_panes(&self) -> Option<Vec<AgentPane>>;

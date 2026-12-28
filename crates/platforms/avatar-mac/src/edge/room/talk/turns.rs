@@ -1,10 +1,8 @@
 use avatar_conversation::talk::hearing::listen_after;
 use avatar_conversation::talk::ports::Boundaries;
 use avatar_conversation::talk::speech::{CompletedSpeech, print_completed, spoken_in_turn};
-use avatar_conversation::talk::state::addressee::addresses;
 use avatar_conversation::talk::state::channel::member_of;
 use avatar_conversation::talk::state::seat::speech_output;
-use avatar_conversation::talk::state::this_pane;
 use avatar_conversation::voice_turns::{SpeechRequest, speech_command};
 use avatar_floor::quiet::Seat;
 
@@ -17,14 +15,6 @@ use crate::turns::RoomTurns;
 impl<Boundary: Boundaries> RoomTurns for MacRoom<Boundary> {
     type Command = Vec<String>;
     type Completed = CompletedSpeech;
-
-    fn this_pane(&mut self) -> Option<String> {
-        this_pane(&self.talk)
-    }
-
-    fn room_addresses(&mut self, pane: Option<&str>) -> bool {
-        addresses(&mut self.talk, pane).unwrap_or(false)
-    }
 
     fn speech_command_on_seat(&mut self, request: &TalkRequest) -> Vec<String> {
         let speech = SpeechRequest {

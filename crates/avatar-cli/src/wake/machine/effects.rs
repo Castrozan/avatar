@@ -9,14 +9,13 @@ use avatar_routing::names::session::Session;
 use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use avatar_wake::addressing::{DecisionUnavailable, answers};
-use avatar_wake::arbitration::conversation_hearing::room_that_heard;
 use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
 use serde_json::Value;
 
 use super::Machine;
 use super::claims::{claimed_at_servant_machine, claimed_here};
-use super::commands::{Shell, exit_status, on_host, unavailable};
+use super::commands::{exit_status, on_host, unavailable};
 use super::sessions::{agent_panes, local_sessions};
 use super::transcriber::transcribed;
 use crate::support::opening::{begin_opening, end_opening};
@@ -80,14 +79,10 @@ impl WakeEffects for Machine {
         answers(&self.decisions, input, questions)
     }
 
-    fn room_that_heard(&self, seconds: f64) -> Option<String> {
-        room_that_heard(&self.peers.answering_hosts(), seconds, &Shell)
-    }
-
-    fn claim_wake(&self, session: &Session) -> bool {
+    fn claim_wake(&self, session: &Session, heard_within: f64) -> bool {
         let room = self.room_name().unwrap_or_default();
         match session.host {
-            Some(_) => claimed_at_servant_machine(session, &room),
+            Some(_) => claimed_at_servant_machine(session, &room, heard_within),
             None => claimed_here(self, session, &room),
         }
     }

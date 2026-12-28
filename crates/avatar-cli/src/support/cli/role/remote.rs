@@ -11,7 +11,6 @@ fn verb(name: &str, configuration: &Configuration) -> io::Result<ExitCode> {
 }
 
 pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Result<ExitCode> {
-    let host = configuration.machine.host.as_deref();
     match command {
         RoleCommand::Start(options) => meeting::carry_out(&options.mac_arguments(), configuration),
         RoleCommand::Stop => verb("stop", configuration),
@@ -19,6 +18,6 @@ pub(super) fn run(command: RoleCommand, configuration: &Configuration) -> io::Re
         RoleCommand::Listen(options) => meeting::listen(options.arguments(), configuration),
         RoleCommand::Meeting(options) => start::meeting::run_on_mac(&options, configuration),
         RoleCommand::Wake(options) => wake::run(&options, configuration),
-        RoleCommand::Doctor(options) => doctor::run(&options, host),
+        RoleCommand::Doctor(options) => doctor::run_on_mac(&options),
     }
 }

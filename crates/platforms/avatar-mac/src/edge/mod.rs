@@ -6,4 +6,3 @@ pub mod room_audio;
 pub mod server;
 pub mod stage;
 pub mod terminate;
-pub mod wake;
