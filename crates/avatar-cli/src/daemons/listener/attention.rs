@@ -40,6 +40,30 @@ pub(crate) fn listened_profiles(
     Ok(voices)
 }
 
+fn chosen_voices(
+    hearing: &RoomHearing,
+    configured: &[String],
+) -> Result<Option<Vec<Vec<f64>>>, String> {
+    let names = hearing.voices.as_deref().unwrap_or(configured);
+    if names.is_empty() {
+        return Ok(None);
+    }
+    listened_profiles(&voice_profiles(), names).map(Some)
+}
+
+fn note_hearing_everyone(reason: &str) {
+    StandardErrorNotes.note(&format!("Hearing everyone in the room: {reason}"));
+}
+
+pub(super) fn note_unmet_choice(avatar: &Configuration, directory: &Path) {
+    let voices = RoomHearing::chosen(directory)
+        .map_err(|error| error.to_string())
+        .and_then(|chosen| chosen_voices(&chosen, &avatar.voice.listen_only_to));
+    if let Err(reason) = voices {
+        note_hearing_everyone(&reason);
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct RoomEars {
     voices: RoomVoices,
@@ -69,18 +93,10 @@ impl RoomAttention {
         }
     }
 
-    fn chosen_voices(&self, hearing: &RoomHearing) -> Result<Option<Vec<Vec<f64>>>, String> {
-        let names = hearing.voices.as_ref().unwrap_or(&self.ears.configured);
-        if names.is_empty() {
-            return Ok(None);
-        }
-        listened_profiles(&voice_profiles(), names).map(Some)
-    }
-
     fn note_failure(&mut self, failure: Option<String>) {
         if failure != self.failure {
             if let Some(reason) = &failure {
-                StandardErrorNotes.note(&format!("Hearing everyone in the room: {reason}"));
+                note_hearing_everyone(reason);
             }
             self.failure = failure;
         }
@@ -90,7 +106,7 @@ impl RoomAttention {
         self.seconds_until_reread = CHOICE_REREAD_SECONDS;
         let chosen = RoomHearing::chosen(&self.ears.directory).map_err(|error| error.to_string());
         let hearing = chosen.as_ref().cloned().unwrap_or_default();
-        let voices = chosen.and_then(|chosen| self.chosen_voices(&chosen));
+        let voices = chosen.and_then(|chosen| chosen_voices(&chosen, &self.ears.configured));
         self.note_failure(voices.as_ref().err().cloned());
         let known = voices.ok().flatten();
         self.hears_everyone = known.is_none();
@@ -144,7 +160,7 @@ impl Attention for RoomAttention {
 pub(super) fn room_ears(avatar: &Configuration, directory: &Path) -> Option<RoomEars> {
     let embedder = embedder_of(avatar);
     if let Err(reason) = &embedder {
-        StandardErrorNotes.note(&format!("Hearing everyone in the room: {reason}"));
+        note_hearing_everyone(reason);
     }
     Some(RoomEars {
         voices: ListenedVoices::new(embedder.ok()?, Vec::new()),

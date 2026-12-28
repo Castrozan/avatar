@@ -18,7 +18,7 @@ use avatar_transcript::pending::speech_marker_file::FileSpeechMarker;
 use avatar_transcription::ReqwestSender;
 use tokio::runtime::{Builder, Handle};
 
-use super::attention::room_ears;
+use super::attention::{RoomEars, note_unmet_choice, room_ears};
 use super::identity::{identifier_for, voice_profiles};
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
@@ -85,13 +85,25 @@ fn unreadable(failure: &io::Error) -> io::Error {
     io::Error::other(format!("{CONFIGURATION_FILE}: {failure}"))
 }
 
-fn tells_voices_apart(configuration: &ListenerConfiguration) -> bool {
-    let is_enrolled = || {
-        voice_profiles()
-            .names()
-            .is_ok_and(|names| !names.is_empty())
-    };
-    configuration.hears_a_room_conversation() && is_enrolled()
+fn is_anyone_enrolled() -> bool {
+    voice_profiles()
+        .names()
+        .is_ok_and(|names| !names.is_empty())
+}
+
+fn ears_for(
+    configuration: &ListenerConfiguration,
+    avatar: &Configuration,
+    directory: &Path,
+) -> Option<RoomEars> {
+    if !configuration.hears_a_room_conversation() {
+        return None;
+    }
+    if !is_anyone_enrolled() {
+        note_unmet_choice(avatar, directory);
+        return None;
+    }
+    room_ears(avatar, directory)
 }
 
 pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
@@ -100,11 +112,7 @@ pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
     let runtime = Builder::new_multi_thread().enable_all().build()?;
     let handle = runtime.handle();
     let (voices, kit) = thread::scope(|scope| {
-        let voices = scope.spawn(|| {
-            tells_voices_apart(&configuration)
-                .then(|| room_ears(avatar, &directory))
-                .flatten()
-        });
+        let voices = scope.spawn(|| ears_for(&configuration, avatar, &directory));
         let kit = ProductionKit::load(&configuration, handle, avatar);
         (voices.join(), kit)
     });
