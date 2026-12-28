@@ -2,6 +2,7 @@ use std::io;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::thread;
 
 use avatar_listening::listener::capture::StopFlag;
 use avatar_listening::listener::daemon::{
@@ -17,7 +18,7 @@ use avatar_transcript::pending::speech_marker_file::FileSpeechMarker;
 use avatar_transcription::ReqwestSender;
 use tokio::runtime::{Builder, Handle};
 
-use super::attention::{RoomEars, room_ears};
+use super::attention::room_ears;
 use super::identity::{identifier_for, voice_profiles};
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
@@ -66,15 +67,13 @@ fn recorder_of(
 fn daemon_of(
     directory: &Path,
     configuration: ListenerConfiguration,
-    voices: Option<RoomEars>,
-    runtime: &Handle,
-    avatar: &Configuration,
+    kit: ProductionKit,
 ) -> io::Result<Daemon> {
     let stopping = StopFlag::new();
     stop_on_sigterm(stopping.clone())?;
     let marker = FileSpeechMarker::new(directory.join(SPEECH_IN_PROGRESS_MARKER));
     Ok(DaemonRequest {
-        kit: ProductionKit::load(&configuration, voices, runtime, avatar)?,
+        kit,
         pending: Arc::new(PendingSpeech::new(marker)?),
         stopping,
         notes: StandardErrorNotes,
@@ -100,14 +99,21 @@ pub(crate) fn run(avatar: &Configuration) -> io::Result<()> {
     let configuration = read_configuration(&directory).map_err(|failure| unreadable(&failure))?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
     let handle = runtime.handle();
-    let voices = tells_voices_apart(&configuration)
-        .then(|| room_ears(avatar, &directory))
-        .flatten();
+    let (voices, kit) = thread::scope(|scope| {
+        let voices = scope.spawn(|| {
+            tells_voices_apart(&configuration)
+                .then(|| room_ears(avatar, &directory))
+                .flatten()
+        });
+        let kit = ProductionKit::load(&configuration, handle, avatar);
+        (voices.join(), kit)
+    });
+    let voices = voices.map_err(|_| io::Error::other("loading the enrolled voices panicked"))?;
     let marks_strangers = voices
         .as_ref()
         .map_or_else(Arc::default, |ears| ears.marks_strangers.clone());
     let mut recorder = recorder_of(&directory, &configuration, marks_strangers, handle, avatar)?;
-    let mut daemon = daemon_of(&directory, configuration, voices, handle, avatar)?;
+    let mut daemon = daemon_of(&directory, configuration, kit?.hearing_through(voices))?;
     run_daemon(&mut daemon, &mut recorder);
     Ok(())
 }

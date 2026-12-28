@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::thread;
 
 use tract_onnx::prelude::{
     Datum, Framework, InferenceFact, InferenceModelExt, IntoRunnable, IntoTValue, RunnableModel,
@@ -60,9 +61,14 @@ impl EmbedderLoader for CampPlusLoader {
 
     fn load(&mut self, model_path: &str) -> Result<CampPlusEmbedder, String> {
         let path = Path::new(model_path);
+        let (short, long) = thread::scope(|scope| {
+            let short = scope.spawn(|| WindowNetwork::load(path, SHORT_WINDOW_FRAMES));
+            let long = WindowNetwork::load(path, LONG_WINDOW_FRAMES);
+            (short.join(), long)
+        });
         Ok(CampPlusEmbedder {
-            short: WindowNetwork::load(path, SHORT_WINDOW_FRAMES)?,
-            long: WindowNetwork::load(path, LONG_WINDOW_FRAMES)?,
+            short: short.map_err(|_| "loading the speaker model panicked".to_owned())??,
+            long: long?,
         })
     }
 }

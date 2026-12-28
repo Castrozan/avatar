@@ -67,7 +67,6 @@ pub(super) struct ProductionKit {
 impl ProductionKit {
     pub(super) fn load(
         configuration: &ListenerConfiguration,
-        voices: Option<RoomEars>,
         runtime: &Handle,
         avatar: &Configuration,
     ) -> io::Result<Self> {
@@ -79,8 +78,12 @@ impl ProductionKit {
             judge,
             barge_in: barge_in.transpose()?,
             meeting_audio: MeetingAudio::of(configuration),
-            voices,
+            voices: None,
         })
+    }
+
+    pub(super) fn hearing_through(self, voices: Option<RoomEars>) -> Self {
+        Self { voices, ..self }
     }
 }
 
