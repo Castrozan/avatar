@@ -61,6 +61,16 @@ pub(super) fn open_conversation(
     Ok(())
 }
 
+pub(super) fn keep_conversation_open(
+    room: &mut impl MacTalkRoom,
+    request: &TalkRequest,
+) -> Result<(), Failure> {
+    show_character(room, request.character.as_deref())?;
+    room.join_the_channel()?;
+    status(room);
+    Ok(())
+}
+
 pub(super) fn close_conversation(room: &mut impl MacTalkRoom) -> Result<(), Failure> {
     if room.leave_the_channel()? > 0 {
         room.print_left();

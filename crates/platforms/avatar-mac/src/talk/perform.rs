@@ -1,6 +1,6 @@
 use avatar_listening::conversation_state::ConversationAction;
 
-use super::conversation::{close_conversation, open_conversation, status};
+use super::conversation::{close_conversation, keep_conversation_open, open_conversation, status};
 use super::live::{LiveOpening, MacLiveStage};
 use super::ports::MacTalkRoom;
 use super::request::TalkRequest;
@@ -44,7 +44,8 @@ fn perform_report<Room: MacTalkRoom>(
     request: &TalkRequest,
 ) -> Result<Option<i32>, Failure> {
     match action {
-        ConversationAction::KeepOpen | ConversationAction::Report => {
+        ConversationAction::KeepOpen => keep_conversation_open(room, request).map(|()| None),
+        ConversationAction::Report => {
             status(room);
             Ok(None)
         }
