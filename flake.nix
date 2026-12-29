@@ -65,6 +65,5 @@
         default = import ./nix/development-shell.nix { pkgs = packagesFor system; };
       });
 
-      formatter = forAllSystems (system: (packagesFor system).nixfmt-tree);
     };
 }
