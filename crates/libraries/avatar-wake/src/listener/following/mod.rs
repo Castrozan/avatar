@@ -1,5 +1,5 @@
 use avatar_floor::quiet::{
-    ARM_CHECK_SECONDS, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
+    ARM_CHECK_SECONDS, AVATAR_SPEAKER, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
     close_when_the_holder_left,
 };
 use avatar_floor::channel::AddressedTo;
@@ -35,6 +35,7 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     listener.conversation.start(&entries);
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
+    listener.addressing.holder_words.clear();
     listener.holder_absence = HolderAbsence::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
@@ -99,6 +100,9 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
     let entries = boundaries.seat.transcript_entries()?;
     for entry in listener.conversation.new_entries(&entries) {
         report_conversation(boundaries.effects, entry);
+        if entry.speaker.as_deref() == Some(AVATAR_SPEAKER) {
+            listener.addressing.holder_words.clone_from(&entry.text);
+        }
         let heard_at = boundaries.effects.now();
         let turn = listener.conversation.completed_turn(entry, heard_at);
         decide_whom_it_addresses(listener, boundaries, turn)?;

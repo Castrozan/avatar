@@ -11,6 +11,8 @@ use super::voice::VoiceAddressing;
 use super::wake::{greeted_in_conversation, live_sessions_named};
 
 const CONTEXT_TURNS: usize = 6;
+const SHORT_REPLY_WORDS: usize = 4;
+const SHARED_WORD_LETTERS: usize = 5;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard {
@@ -56,7 +58,7 @@ fn remember_turn(addressing: &mut VoiceAddressing, entry: &ConversationEntry) {
 fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Session]) -> Heard {
     let holder = addressing.boundaries.addressee();
     let candidates = by_called_name(&unheld(named, holder.as_ref()));
-    if candidates.is_empty() && !entry.signals.is_doubtful() {
+    if candidates.is_empty() && !entry.signals.is_doubtful() && continues_the_holder(addressing, &entry.text) {
         return Heard::Kept;
     }
     if !candidates.is_empty() && addressing.boundaries.open_seat() == Some(Seat::Discord) {
@@ -67,6 +69,24 @@ fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Sess
         None => undecided(addressing, entry, &utterance),
         Some(verdict) => routed(addressing, entry, &verdict, &candidates),
     }
+}
+
+fn words_of(text: &str) -> Vec<String> {
+    text.split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+fn continues_the_holder(addressing: &VoiceAddressing, text: &str) -> bool {
+    let words = words_of(text);
+    if words.len() <= SHORT_REPLY_WORDS {
+        return true;
+    }
+    let said = words_of(&addressing.holder_words);
+    words
+        .iter()
+        .any(|word| word.chars().count() >= SHARED_WORD_LETTERS && said.contains(word))
 }
 
 fn discord_greeting(
