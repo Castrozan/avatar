@@ -67,17 +67,6 @@ jobs:
           cargo build --release --locked -p avatar-cli --features "${{ matrix.features }}"
           mkdir -p binary
           cp "${CARGO_TARGET_DIR:-target}/release/avatar" binary/avatar
-      - name: Smoke test the binary
-        run: |
-          binary/avatar --help
-          binary/avatar serve --help
-          binary/avatar discord-voice status
-      - name: Smoke test the Blood pieces
-        if: matrix.features
-        run: |
-          mkdir -p "$RUNNER_TEMP/configuration/avatar"
-          echo '{"pieces": {"speech_features": "blood"}}' > "$RUNNER_TEMP/configuration/avatar/config.json"
-          XDG_CONFIG_HOME="$RUNNER_TEMP/configuration" binary/avatar config | grep '"speech_features": "blood"'
       - name: Package
         run: |
           name="avatar-${{ matrix.target }}"

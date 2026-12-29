@@ -9,12 +9,9 @@ pkgs.mkShell {
   packages = [
     pkgs.cargo
     pkgs.rustc
-    pkgs.rustfmt
     pkgs.pkg-config
     pkgs.libopus
     pkgs.sqlite
-    pkgs.biome
-    pkgs.nixfmt
   ]
   ++ blood.packages;
 }
