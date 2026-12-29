@@ -18,7 +18,7 @@ When a television or other people come through as lines, narrow whose voice is h
 it.
 
 Hold a live cloud conversation only when the user asks; in it close each `[avatar-live]` task with one spoken sentence.
-The Discord bridge runs on chise.
+The Discord bridge runs on chise, where each agent can speak through a bot of its own with `--bot NAME`.
 
 ### Meetings
 
