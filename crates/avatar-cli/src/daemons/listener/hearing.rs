@@ -3,8 +3,9 @@ use std::sync::Arc;
 use avatar_listening::barge_in::decision::{BargeIn, Reply};
 use avatar_listening::barge_in::reply_link::control_socket::ReplyLink;
 use avatar_listening::listener::capture::{BargeInHearing, NoBargeIn};
-use avatar_listening::listener::onnx::SileroVoiceActivity;
 use tokio::runtime::Handle;
+
+use crate::support::configuration::ScoredVoice;
 
 pub(super) struct ReplyHandle {
     link: Arc<ReplyLink>,
@@ -29,7 +30,7 @@ impl Reply for ReplyHandle {
 
 pub(super) enum Hearing {
     Silent(NoBargeIn),
-    Barging(Box<BargeIn<ReplyHandle, SileroVoiceActivity>>),
+    Barging(Box<BargeIn<ReplyHandle, ScoredVoice>>),
 }
 
 impl BargeInHearing for Hearing {

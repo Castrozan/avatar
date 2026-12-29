@@ -7,5 +7,5 @@ mod smart_turn;
 
 pub use campplus::{CampPlusEmbedder, CampPlusLoader};
 pub use network::{ModelLoadError, Network};
-pub use silero::{SileroModel, SileroVoiceActivity};
+pub use silero::SileroModel;
 pub use smart_turn::SmartTurnModel;

@@ -9,3 +9,4 @@ links = "avatar_blood"
 
 [dependencies]
 avatar-listening = { version = "0.1.0", path = "../../avatar-listening" }
+tract-onnx.workspace = true

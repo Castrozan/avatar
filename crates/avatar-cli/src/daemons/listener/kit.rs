@@ -1,27 +1,25 @@
 use std::io;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use avatar_listening::barge_in::decision::BargeIn;
 use avatar_listening::barge_in::reply_link::control_socket::ReplyLink;
 use avatar_listening::listener::capture::{Attention, NoBargeIn, ProcessCapture, SavingCapture};
 use avatar_listening::listener::daemon::{ListenerConfiguration, ListenerKit};
-use avatar_listening::listener::onnx::SileroVoiceActivity;
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use super::attention::{RoomEars, attention_to};
 use super::hearing::{Hearing, ReplyHandle};
 use super::meeting_audio::MeetingAudio;
-use super::models::{TurnJudge, load_turn_judge, load_voice_activity, voice_activity_path};
-use crate::support::configuration::Configuration;
+use super::models::{TurnJudge, load_turn_judge, load_voice_activity};
+use crate::support::configuration::{Configuration, ScoredVoice};
 use crate::support::mac_capture::capture_words;
 
 type CaptureWords = fn(&str) -> Vec<String>;
 
 struct BargeInSetup {
     link: Arc<ReplyLink>,
-    voice_activity: PathBuf,
+    avatar: Configuration,
     runtime: Handle,
     _stop: watch::Sender<bool>,
 }
@@ -39,19 +37,18 @@ fn start_link(runtime: &Handle, url: String) -> (Arc<ReplyLink>, watch::Sender<b
 
 impl BargeInSetup {
     fn open(runtime: &Handle, configuration: &Configuration) -> io::Result<Self> {
-        let voice_activity = voice_activity_path(&configuration.asset_locations())?;
-        load_voice_activity(&voice_activity)?;
+        load_voice_activity(configuration)?;
         let (link, stop) = start_link(runtime, configuration.websocket_url());
         Ok(Self {
             link,
-            voice_activity,
+            avatar: configuration.clone(),
             runtime: runtime.clone(),
             _stop: stop,
         })
     }
 
-    fn hearing(&self) -> Option<BargeIn<ReplyHandle, SileroVoiceActivity>> {
-        let activity = load_voice_activity(&self.voice_activity).ok()?;
+    fn hearing(&self) -> Option<BargeIn<ReplyHandle, ScoredVoice>> {
+        let activity = load_voice_activity(&self.avatar).ok()?;
         let reply = ReplyHandle::new(Arc::clone(&self.link), self.runtime.clone());
         Some(BargeIn::new(reply, activity))
     }
@@ -112,6 +109,6 @@ impl ListenerKit for ProductionKit {
     }
 }
 
-fn boxed(hearing: BargeIn<ReplyHandle, SileroVoiceActivity>) -> Hearing {
+fn boxed(hearing: BargeIn<ReplyHandle, ScoredVoice>) -> Hearing {
     Hearing::Barging(Box::new(hearing))
 }

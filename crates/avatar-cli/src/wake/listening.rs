@@ -8,7 +8,7 @@ use avatar_wake::addressing::AddressingState;
 use avatar_wake::listener::{Boundaries, ConversationSeat, Microphone, WakeListener};
 
 use super::machine::Machine;
-use crate::daemons::listener::models::{load_voice_activity, voice_activity_path};
+use crate::daemons::listener::models::load_voice_activity;
 use crate::tools::report;
 
 fn addressing(locations: &AssetLocations) -> AddressingState {
@@ -20,11 +20,11 @@ fn addressing(locations: &AssetLocations) -> AddressingState {
 
 fn listener_of(machine: &Machine, dry_run: bool) -> io::Result<WakeListener> {
     let locations = machine.configuration().asset_locations();
-    let voice_activity = load_voice_activity(&voice_activity_path(&locations)?)?;
+    let voice_activity = load_voice_activity(machine.configuration())?;
     Ok(WakeListener::new(
         dry_run,
         addressing(&locations),
-        Box::new(voice_activity),
+        voice_activity,
     ))
 }
 

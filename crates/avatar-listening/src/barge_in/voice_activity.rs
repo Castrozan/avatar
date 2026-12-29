@@ -1,3 +1,5 @@
+use super::decision::VoiceActivity as BargeVoiceActivity;
+
 pub const FRAME_SAMPLES: usize = 512;
 pub const CONTEXT_SAMPLES: usize = 64;
 pub const FULL_SCALE: f32 = 32768.0;
@@ -75,5 +77,15 @@ impl<Model: VoiceModel> VoiceActivity<Model> {
         let probability = self.model.speech_probability(&model_input);
         self.context = audio[audio.len() - CONTEXT_SAMPLES..].to_vec();
         Ok(probability)
+    }
+}
+
+impl<Model: VoiceModel> BargeVoiceActivity for VoiceActivity<Model> {
+    fn reset(&mut self) {
+        VoiceActivity::reset(self);
+    }
+
+    fn speech_probability(&mut self, frame: &[u8]) -> f64 {
+        VoiceActivity::speech_probability(self, frame).map_or(0.0, f64::from)
     }
 }

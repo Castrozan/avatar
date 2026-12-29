@@ -53,7 +53,10 @@ in
   programs.search_path = map (package: "${lib.getBin package}/bin") runtimeTools ++ [
     "${profileDirectory}/bin"
   ];
-  pieces.speech_features = avatar.pieces.speechFeatures;
+  pieces = {
+    speech_features = avatar.pieces.speechFeatures;
+    voice_activity = avatar.pieces.voiceActivity;
+  };
   voice = {
     cloud_voice = (lib.head characters).cloudVoice;
     local_voice = "pt_BR-faber-medium";

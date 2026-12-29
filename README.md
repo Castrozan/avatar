@@ -97,7 +97,7 @@ the `services.avatar` options.
 | `camera` | `device` (`/dev/video10`) |
 | `meeting` | `browser_directory`, the user-data directory of the Chrome that holds the call; unset, `avatar meeting start` uses the Chrome default of the system |
 | `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |
-| `pieces` | `speech_features` (`rust` or `blood`), the language each swappable piece runs in; see [Blood pieces](#blood-pieces) |
+| `pieces` | `speech_features` and `voice_activity` (each `rust` or `blood`), the language each swappable piece runs in; see [Blood pieces](#blood-pieces) |
 
 ```json
 {
@@ -111,15 +111,21 @@ the `services.avatar` options.
 
 Parts of the avatar can be written in [Blood](https://github.com/anomalyco/blood) and run beside the Rust ones in the
 same process. `crates/platforms/avatar-blood` holds them: its build script compiles the Blood sources in `blood/` into a
-static library, and Cargo links that into `avatar`. Today there is one, the speech features that the Rust turn model
-reads to decide whether someone has finished talking. Both languages give the same features to within float
-rounding; Rust is the default because it is faster.
+static library, and Cargo links that into `avatar`. There are two today:
+
+- `speech_features`: the speech features that the Rust turn model reads to decide whether someone has finished talking.
+  Rust is faster.
+- `voice_activity`: the Silero model that tells speech from noise. Blood is faster, because it runs Silero's spectrum as
+  a fast Fourier transform instead of a matrix. The code in `blood/src/vad` comes from
+  [blood-vad](https://github.com/y0u-0/blood-vad) and reads the same `voice_activity_model` file.
+
+Both languages give the same results to within float rounding, and Rust is the default.
 
 ```json
-{ "pieces": { "speech_features": "blood" } }
+{ "pieces": { "voice_activity": "blood" } }
 ```
 
-With the Nix modules the same choice is `services.avatar.pieces.speechFeatures = "blood"`. The listener reads it when it
+With the Nix modules the same choice is `services.avatar.pieces.voiceActivity = "blood"`. The listener reads it when it
 starts.
 
 Blood is the Cargo feature `blood` of `avatar-cli`. The releases and the Nix package turn it on everywhere except

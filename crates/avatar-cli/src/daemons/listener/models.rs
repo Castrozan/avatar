@@ -1,24 +1,20 @@
 use std::io;
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use avatar_assets::{Asset, AssetLocations};
-use avatar_listening::listener::onnx::{ModelLoadError, SileroVoiceActivity, SmartTurnModel};
+use avatar_assets::Asset;
+use avatar_listening::listener::onnx::{ModelLoadError, SmartTurnModel};
 use avatar_listening::mel::MelFeatures;
 use avatar_listening::turn_detector::{TurnDecision, TurnFinishedJudge, TurnProbabilityModel};
 
-use crate::support::configuration::Configuration;
+use crate::support::configuration::{Configuration, ScoredVoice};
 
 fn unloadable(error: ModelLoadError) -> io::Error {
     io::Error::other(error.0)
 }
 
-pub(crate) fn voice_activity_path(locations: &AssetLocations) -> io::Result<PathBuf> {
-    avatar_assets::resolve(Asset::VoiceActivityModel, locations)
-}
-
-pub(crate) fn load_voice_activity(path: &Path) -> io::Result<SileroVoiceActivity> {
-    SileroVoiceActivity::load(path).map_err(unloadable)
+pub(crate) fn load_voice_activity(avatar: &Configuration) -> io::Result<ScoredVoice> {
+    let path = avatar_assets::resolve(Asset::VoiceActivityModel, &avatar.asset_locations())?;
+    avatar.pieces.voice_activity(&path).map_err(unloadable)
 }
 
 pub(super) fn load_turn_judge(avatar: &Configuration) -> io::Result<TurnJudge> {

@@ -1,0 +1,159 @@
+/// The matrix products, where nearly all the time goes.
+///
+/// Weights are far larger than the first-level cache, so speed depends on how much work each loaded row
+/// does. They are stored in blocks of 64 outputs, one row per input. Every way of walking a block adds the
+/// rows in the same order, so all of them give the same bytes.
+namespace avatar_blood.vad
+
+const BLOCK: u64 = 64
+
+/// Running sums for 32 outputs, which fit the registers of any 64-bit processor.
+struct Sums {
+    a: simd<f32, 4>, b: simd<f32, 4>, c: simd<f32, 4>, d: simd<f32, 4>
+    e: simd<f32, 4>, f: simd<f32, 4>, g: simd<f32, 4>, h: simd<f32, 4>
+}
+
+@inline(always)
+fn Sums.read(from: [f32], at: u64) -> Sums {
+    Sums {
+        a: lanes(from, at), b: lanes(from, at + 4), c: lanes(from, at + 8), d: lanes(from, at + 12),
+        e: lanes(from, at + 16), f: lanes(from, at + 20), g: lanes(from, at + 24), h: lanes(from, at + 28),
+    }
+}
+
+@inline(always)
+fn Sums.write(s: Sums, mut to: [f32], at: u64) {
+    s.a.store_slice(mut to, at)
+    s.b.store_slice(mut to, at + 4)
+    s.c.store_slice(mut to, at + 8)
+    s.d.store_slice(mut to, at + 12)
+    s.e.store_slice(mut to, at + 16)
+    s.f.store_slice(mut to, at + 20)
+    s.g.store_slice(mut to, at + 24)
+    s.h.store_slice(mut to, at + 28)
+}
+
+/// Adds `x` times 32 weights of a row.
+@inline(always)
+fn Sums.add(mut s: Sums, x: simd<f32, 4>, row: [f32], at: u64) {
+    s.a = add_product(s.a, x, lanes(row, at))
+    s.b = add_product(s.b, x, lanes(row, at + 4))
+    s.c = add_product(s.c, x, lanes(row, at + 8))
+    s.d = add_product(s.d, x, lanes(row, at + 12))
+    s.e = add_product(s.e, x, lanes(row, at + 16))
+    s.f = add_product(s.f, x, lanes(row, at + 20))
+    s.g = add_product(s.g, x, lanes(row, at + 24))
+    s.h = add_product(s.h, x, lanes(row, at + 28))
+}
+
+/// `sum + x * w`, fused where the processor can. WebAssembly has no portable fused form.
+@inline(always)
+fn add_product(sum: simd<f32, 4>, x: simd<f32, 4>, w: simd<f32, 4>) -> simd<f32, 4> {
+    if std.os.target() is .Wasm { sum + x * w } else { x.fma(w, sum) }
+}
+
+/// Whether 64 sums fit in registers. ARM has 32 vector registers and x86-64 has 16.
+///
+/// WebAssembly cannot ask which it runs on, but the sign of the NaN from `0 / 0` differs: set on x86,
+/// clear on ARM. A wrong answer would only cost speed. The zero comes from `memory`, any floats at all, or the
+/// compiler would divide on its own processor. Native code must not do this: some hosts trap on `0 / 0`.
+fn has_many_registers(memory: [f32]) -> bool {
+    if !(std.os.target() is .Wasm) { return std.os.host_cpu() is .Aarch64 }
+    let zero = memory[0] * 0.0
+    (zero / zero).to_bits() >> 31 == 0
+}
+
+/// A layer's nonzero inputs. ReLU leaves many zeros, and those rows add nothing.
+/// One slot is spare, because `gather` writes before it knows whether to keep.
+struct Active { rows: [u32; 385], values: [f32; 385], count: u64 }
+
+/// Adds `values` as rows starting at `row`. It has no branch on the values: which ones are zero is
+/// close to random, so the processor would keep guessing wrong.
+@inline(always)
+fn gather(mut into: Active, values: [f32], row: u64) {
+    let n = into.count
+    for i in 0..values.len() {
+        let x = values[i]
+        into.rows[n] = (row + i).to_u32()
+        into.values[n] = x
+        n += if x != 0.0 { 1 } else { 0 }
+    }
+    into.count = n
+}
+
+/// `out = biases + inputs * weights`, where the biases follow the weights.
+fn layer(wide: bool, weights: [f32], input: Active, row_count: u64, mut out: [f32]) {
+    let size = row_count * BLOCK
+    let biases = weights[row_count * out.len()..(row_count + 1) * out.len()]
+    for b in 0..out.len() / BLOCK {
+        let block = weights[b * size..(b + 1) * size]
+        let bias = biases[b * BLOCK..(b + 1) * BLOCK]
+        if wide {
+            layer_64(block, bias, input, mut out[b * BLOCK..(b + 1) * BLOCK])
+        } else {
+            layer_32(block, bias, input, 0, mut out[b * BLOCK..(b + 1) * BLOCK])
+            layer_32(block, bias, input, 32, mut out[b * BLOCK..(b + 1) * BLOCK])
+        }
+    }
+}
+
+@inline(always)
+fn layer_64(block: [f32], bias: [f32], input: Active, mut out: [f32]) {
+    let low = Sums.read(bias, 0)
+    let high = Sums.read(bias, 32)
+    for n in 0..input.count {
+        let at = input.rows[n].to_u64() * BLOCK
+        let row = block[at..at + BLOCK]
+        let x = splat(input.values[n])
+        low.add(x, row, 0)
+        high.add(x, row, 32)
+    }
+    low.write(mut out, 0)
+    high.write(mut out, 32)
+}
+
+@inline(always)
+fn layer_32(block: [f32], bias: [f32], input: Active, from: u64, mut out: [f32]) {
+    let sums = Sums.read(bias, from)
+    for n in 0..input.count {
+        let at = input.rows[n].to_u64() * BLOCK
+        sums.add(splat(input.values[n]), block[at..at + BLOCK], from)
+    }
+    sums.write(mut out, from)
+}
+
+/// `out += inputs * weights`, for inputs that are rarely zero, where listing the nonzero ones first costs more
+/// than it saves. They multiply the rows from `first_row` on.
+fn accumulate(wide: bool, weights: [f32], row_count: u64, first_row: u64, input: [f32], mut out: [f32]) {
+    let size = row_count * BLOCK
+    for b in 0..out.len() / BLOCK {
+        let block = weights[b * size + first_row * BLOCK..b * size + (first_row + input.len()) * BLOCK]
+        if wide {
+            dense_64(block, input, mut out[b * BLOCK..(b + 1) * BLOCK])
+        } else {
+            dense_32(block, input, 0, mut out[b * BLOCK..(b + 1) * BLOCK])
+            dense_32(block, input, 32, mut out[b * BLOCK..(b + 1) * BLOCK])
+        }
+    }
+}
+
+@inline(always)
+fn dense_64(block: [f32], input: [f32], mut out: [f32]) {
+    let low = Sums.read(out, 0)
+    let high = Sums.read(out, 32)
+    for n in 0..input.len() {
+        let row = block[n * BLOCK..(n + 1) * BLOCK]
+        let x = splat(input[n])
+        low.add(x, row, 0)
+        high.add(x, row, 32)
+    }
+    low.write(mut out, 0)
+    high.write(mut out, 32)
+}
+
+@inline(always)
+fn dense_32(block: [f32], input: [f32], from: u64, mut out: [f32]) {
+    let sums = Sums.read(out, from)
+    for n in 0..input.len() { sums.add(splat(input[n]), block[n * BLOCK..(n + 1) * BLOCK], from) }
+    sums.write(mut out, from)
+}

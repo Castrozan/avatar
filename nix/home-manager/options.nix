@@ -82,6 +82,15 @@ in
       description = "Language of the code that turns the last eight seconds of speech into features for the turn model. Blood needs a binary built with it, which is every platform but x86_64-darwin.";
     };
 
+    pieces.voiceActivity = mkOption {
+      type = types.enum [
+        "rust"
+        "blood"
+      ];
+      default = "rust";
+      description = "Language of the code that runs the voice activity model on each 32 ms of sound. Blood needs a binary built with it, which is every platform but x86_64-darwin.";
+    };
+
     a2aPackage = mkOption {
       type = types.package;
       description = "The agent-to-agent client providing `bin/a2a`.";

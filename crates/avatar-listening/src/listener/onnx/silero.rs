@@ -5,10 +5,7 @@ use tract_onnx::prelude::{Datum, InferenceFact, IntoTensor, Tensor, TractResult,
 
 use super::conditionals::resolve_conditionals;
 use super::network::{ModelLoadError, Network};
-use crate::barge_in::decision::VoiceActivity as BargeVoiceActivity;
-use crate::barge_in::voice_activity::{
-    CONTEXT_SAMPLES, FRAME_SAMPLES, STATE_SHAPE, VoiceActivity, VoiceModel,
-};
+use crate::barge_in::voice_activity::{CONTEXT_SAMPLES, FRAME_SAMPLES, STATE_SHAPE, VoiceModel};
 use crate::pcm::SAMPLE_RATE;
 
 const INPUT_SHAPE: [usize; 2] = [1, CONTEXT_SAMPLES + FRAME_SAMPLES];
@@ -80,29 +77,5 @@ impl VoiceModel for SileroModel {
 
     fn speech_probability(&mut self, model_input: &[f32]) -> f32 {
         self.advance(model_input).unwrap_or(0.0)
-    }
-}
-
-pub struct SileroVoiceActivity {
-    activity: VoiceActivity<SileroModel>,
-}
-
-impl SileroVoiceActivity {
-    pub fn load(path: &Path) -> Result<Self, ModelLoadError> {
-        Ok(Self {
-            activity: VoiceActivity::new(SileroModel::load(path)?),
-        })
-    }
-}
-
-impl BargeVoiceActivity for SileroVoiceActivity {
-    fn reset(&mut self) {
-        self.activity.reset();
-    }
-
-    fn speech_probability(&mut self, frame: &[u8]) -> f64 {
-        self.activity
-            .speech_probability(frame)
-            .map_or(0.0, f64::from)
     }
 }

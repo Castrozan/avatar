@@ -14,6 +14,7 @@ use sections::{
     MeetingConfiguration, PortConfiguration, ProgramConfiguration, VoiceConfiguration,
 };
 
+pub(crate) use pieces::ScoredVoice;
 pub(crate) use sections::Role;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]

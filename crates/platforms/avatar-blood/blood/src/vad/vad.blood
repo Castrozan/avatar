@@ -1,0 +1,293 @@
+/// Silero VAD: the chance that each 32 ms chunk of 16 kHz or 8 kHz audio is speech.
+///
+/// Chunk and the audio just before it -> four spectra -> four convolutions -> LSTM cell -> probability.
+namespace avatar_blood.vad
+
+const HIDDEN: u64 = 128
+/// Output channels of the first convolution, and the matrix products Winograd's method needs for it.
+const CHANNELS: u64 = 128
+const PRODUCTS: u64 = 6
+
+/// Room for the audio kept between chunks. 8 kHz uses the first half.
+const CONTEXT: u64 = 64
+const STATE_AT: u64 = CONTEXT
+const CELL_AT: u64 = STATE_AT + HIDDEN
+/// Floats a caller keeps per audio stream: context, hidden state and cell state. Zero to reset.
+pub const STREAM: u64 = CELL_AT + HIDDEN
+
+/// The sizes that depend on the sample rate. They all follow from the Fourier window.
+@derive(Copy)
+struct Rate { window: u64 }
+
+fn Rate.chunk(r: Rate) -> u64 { r.window * 2 }
+fn Rate.context(r: Rate) -> u64 { r.window / 4 }
+fn Rate.bins(r: Rate) -> u64 { r.window / 2 + 1 }
+
+/// Where each layer's weights start; its biases follow them.
+fn Rate.second(r: Rate) -> u64 { ENCODER_AT + PRODUCTS * r.bins() * CHANNELS + CHANNELS }
+fn Rate.third(r: Rate) -> u64 { r.second() + 3 * CHANNELS * 64 + 64 }
+fn Rate.fourth(r: Rate) -> u64 { r.third() + 2 * 64 * 64 + 64 }
+fn Rate.lstm(r: Rate) -> u64 { r.fourth() + 64 * HIDDEN + HIDDEN }
+fn Rate.output(r: Rate) -> u64 { r.lstm() + HIDDEN * 2 * HIDDEN * 4 + HIDDEN * 4 }
+fn Rate.model(r: Rate) -> u64 { r.output() + HIDDEN + 1 }
+
+/// What every entry point returns. After anything but `OK`, nothing has changed.
+pub const OK: u32 = 0
+/// The model is not one that convert.py wrote for this version.
+pub const BAD_MODEL: u32 = 1
+/// There are not `STREAM` floats per stream, or `samples` is not one whole chunk per chance.
+pub const BAD_SIZE: u32 = 2
+/// A sample is NaN, infinite or far outside [-1, 1].
+pub const BAD_SAMPLE: u32 = 3
+
+/// convert.py writes this and the sample rate into a gap in the tables. Change it with the weight layout.
+const LAYOUT: f32 = 20262.0
+const LAYOUT_AT: u64 = 508
+const RATE_AT: u64 = 509
+
+fn rate_of(model: [f32]) -> Option<Rate> {
+    if model.len() <= ENCODER_AT || model[LAYOUT_AT] != LAYOUT { return .None }
+    let rate = Rate { window: if model[RATE_AT] == 16000.0 { 256 } else { 128 } }
+    let hertz: f32 = if rate.window == 256 { 16000.0 } else { 8000.0 }
+    if model[RATE_AT] != hertz || model.len() != rate.model() { return .None }
+    .Some(rate)
+}
+
+/// Checks a whole call before it changes anything. `state` is how many floats the streams take together.
+fn check(model: [f32], streams: u64, state: u64, samples: [f32], chances: u64) -> u32 {
+    let .Some(rate) = rate_of(model) else { return BAD_MODEL }
+    if state != streams * STREAM || samples.len() != chances * rate.chunk() { return BAD_SIZE }
+    // Magnitude bits sort like nonnegative floats, with infinity and all NaNs above the limit.
+    // Compare them as integers so rejecting a sample cannot raise an FP exception in the host.
+    let limit: f32 = 32768.0
+    let peak = std.simd.u32x4.splat(0)
+    let at: u64 = 0
+    while at < samples.len() {
+        let x = lanes(samples, at).to_array()
+        let bits = std.simd.u32x4.from_array([x[0].to_bits(), x[1].to_bits(), x[2].to_bits(), x[3].to_bits()])
+        peak = std.simd.u32x4.max(peak, bits & std.simd.u32x4.splat(0x7fffffff))
+        at += 4
+    }
+    if peak.reduce_max() <= limit.to_bits() { OK } else { BAD_SAMPLE }
+}
+
+/// Gates of the LSTM: input, forget, candidate and output, `HIDDEN` of each.
+const GATES: u64 = HIDDEN * 4
+
+/// Values between the layers of one chunk, reused for the next.
+struct Work {
+    fourier: Fourier
+    spectra: [f32; 516]
+    first: [f32; 512]
+    second: [f32; 128]
+    third: [f32; 64]
+    features: [f32; 128]
+    input: Active
+}
+
+fn Work.new() -> Work {
+    Work {
+        fourier: Fourier { a: [0.0; 1024], b: [0.0; 1024] },
+        spectra: [0.0; 516],
+        first: [0.0; 512],
+        second: [0.0; 128],
+        third: [0.0; 64],
+        features: [0.0; 128],
+        input: Active { rows: [0; 385], values: [0.0; 385], count: 0 },
+    }
+}
+
+/// Scores whole chunks in order, one probability each, and leaves `stream` ready for the next call.
+pub fn run(model: [f32], mut stream: [f32], samples: [f32], mut chances: [f32]) -> u32 {
+    let status = check(model, 1, stream.len(), samples, chances.len())
+    let .Some(rate) = rate_of(model) else { return status }
+    if status != OK || chances.len() == 0 { return status }
+    score(rate, has_many_registers(stream), model, mut stream, samples, mut chances)
+    OK
+}
+
+/// `run`, for input that `check` has passed, one chunk at a time.
+fn score(rate: Rate, wide: bool, model: [f32], mut stream: [f32], samples: [f32], mut chances: [f32]) {
+    let chunk = rate.chunk()
+    let work = Work.new()
+    let audio: [f32; 640] = [0.0; 640]
+    let mixes: [f32; 774] = [0.0; 774]
+    let products: [f32; 768] = [0.0; 768]
+    let gates: [f32; 512] = [0.0; 512]
+    let first = model[ENCODER_AT..rate.second()]
+    let lstm = model[rate.lstm()..rate.output()]
+    let size = rate.bins() * CHANNELS
+    for i in 0..chances.len() {
+        pad(rate, stream[0..rate.context()], samples[i * chunk..(i + 1) * chunk], mut audio)
+        keep_context(rate, samples[0..(i + 1) * chunk], mut stream)
+        mix(rate, model, audio, mut work, mut mixes)
+        for j in 0..products.len() { products[j] = 0.0 }
+        for p in 0..PRODUCTS {
+            let input = mixes[p * rate.bins()..(p + 1) * rate.bins()]
+            accumulate(wide, first[p * size..(p + 1) * size], rate.bins(), 0, input, mut products[p * CHANNELS..(p + 1) * CHANNELS])
+        }
+        encode(rate, wide, model, products, mut work, mut gates)
+        accumulate(wide, lstm, HIDDEN * 2, HIDDEN, stream[STATE_AT..CELL_AT], mut gates)
+        chances[i] = decode(rate, model, gates, mut stream)
+    }
+}
+
+fn keep_context(rate: Rate, samples: [f32], mut stream: [f32]) {
+    let from = samples.len() - rate.context()
+    for j in 0..rate.context() { stream[j] = samples[from + j] }
+}
+
+/// Puts the audio just before a chunk in front of it, and its own last samples, mirrored, behind it.
+fn pad(rate: Rate, before: [f32], chunk: [f32], mut audio: [f32]) {
+    let context = rate.context()
+    let end = context + rate.chunk()
+    for j in 0..context { audio[j] = before[j] }
+    for j in 0..rate.chunk() { audio[context + j] = chunk[j] }
+    for j in 0..context { audio[end + j] = audio[end - 2 - j] }
+}
+
+/// From padded audio to the inputs of the first convolution's six products, by Winograd's F(4, 3).
+fn mix(rate: Rate, model: [f32], audio: [f32], mut work: Work, mut mixes: [f32]) {
+    magnitudes(rate, model, audio, mut work.fourier, mut work.spectra)
+    let bins = rate.bins()
+    for k in 0..bins {
+        let x = lanes(work.spectra, k * 4).to_array()
+        mixes[k] = x[3] - 5.0 * x[1]
+        mixes[k + bins] = (x[3] - 4.0 * x[1]) + (x[2] - 4.0 * x[0])
+        mixes[k + bins * 2] = (x[3] - 4.0 * x[1]) - (x[2] - 4.0 * x[0])
+        mixes[k + bins * 3] = (x[3] - x[1]) + 2.0 * (x[2] - x[0])
+        mixes[k + bins * 4] = (x[3] - x[1]) - 2.0 * (x[2] - x[0])
+        mixes[k + bins * 5] = 4.0 * x[0] - 5.0 * x[2]
+    }
+}
+
+/// From the six products to the LSTM's gates, less the part that depends on its state.
+fn encode(rate: Rate, wide: bool, model: [f32], products: [f32], mut work: Work, mut gates: [f32]) {
+    combine(model[rate.second() - CHANNELS..rate.second()], products, mut work.first)
+
+    // Two output frames: one centred on frame 0, one on frame 2.
+    let weights = model[rate.second()..rate.third()]
+    work.input.count = 0
+    gather(mut work.input, work.first[0..CHANNELS * 2], CHANNELS)
+    layer(wide, weights, work.input, CHANNELS * 3, mut work.second[0..64])
+    work.input.count = 0
+    gather(mut work.input, work.first[CHANNELS..CHANNELS * 4], 0)
+    layer(wide, weights, work.input, CHANNELS * 3, mut work.second[64..128])
+    relu(mut work.second)
+
+    work.input.count = 0
+    gather(mut work.input, work.second, 0)
+    layer(wide, model[rate.third()..rate.fourth()], work.input, 128, mut work.third)
+    relu(mut work.third)
+
+    work.input.count = 0
+    gather(mut work.input, work.third, 0)
+    layer(wide, model[rate.fourth()..rate.lstm()], work.input, 64, mut work.features)
+    relu(mut work.features)
+
+    work.input.count = 0
+    gather(mut work.input, work.features, 0)
+    layer(wide, model[rate.lstm()..rate.output()], work.input, HIDDEN * 2, mut gates)
+}
+
+/// Moves the stream's LSTM state on by one chunk's gates and scores it.
+fn decode(rate: Rate, model: [f32], gates: [f32], mut stream: [f32]) -> f32 {
+    advance(gates, mut stream)
+    speech_chance(model[rate.output()..rate.model()], stream[STATE_AT..CELL_AT])
+}
+
+/// Turns the six products into four frames, then adds biases and clears negatives.
+fn combine(biases: [f32], products: [f32], mut out: [f32]) {
+    let zero = splat(0.0)
+    let at: u64 = 0
+    while at < CHANNELS {
+        let bias = lanes(biases, at)
+        let m1 = lanes(products, at + CHANNELS)
+        let m2 = lanes(products, at + CHANNELS * 2)
+        let m3 = lanes(products, at + CHANNELS * 3)
+        let m4 = lanes(products, at + CHANNELS * 4)
+        let even = m1 + m2
+        let odd = m1 - m2
+        let wide_even = m3 + m4
+        let wide_odd = m3 - m4
+        let y0 = lanes(products, at) + even + wide_even + bias
+        let y1 = odd + wide_odd * splat(2.0) + bias
+        let y2 = even + wide_even * splat(4.0) + bias
+        let y3 = odd + wide_odd * splat(8.0) + lanes(products, at + CHANNELS * 5) + bias
+        std.simd.f32x4.max(y0, zero).store_slice(mut out, at)
+        std.simd.f32x4.max(y1, zero).store_slice(mut out, at + CHANNELS)
+        std.simd.f32x4.max(y2, zero).store_slice(mut out, at + CHANNELS * 2)
+        std.simd.f32x4.max(y3, zero).store_slice(mut out, at + CHANNELS * 3)
+        at += 4
+    }
+}
+
+fn relu(mut values: [f32]) {
+    let at: u64 = 0
+    while at < values.len() {
+        std.simd.f32x4.max(lanes(values, at), splat(0.0)).store_slice(mut values, at)
+        at += 4
+    }
+}
+
+/// Moves the LSTM one step on, from its input, forget, candidate and output gates.
+@inline(never)
+fn advance(gates: [f32], mut stream: [f32]) {
+    let at: u64 = 0
+    while at < HIDDEN {
+        let take = sigmoid(lanes(gates, at))
+        let keep = sigmoid(lanes(gates, at + HIDDEN))
+        let candidate = tanh(lanes(gates, at + HIDDEN * 2))
+        let show = sigmoid(lanes(gates, at + HIDDEN * 3))
+        let cell = keep * lanes(stream, CELL_AT + at) + take * candidate
+        cell.store_slice(mut stream, CELL_AT + at)
+        (show * tanh(cell)).store_slice(mut stream, STATE_AT + at)
+        at += 4
+    }
+}
+
+fn speech_chance(weights: [f32], state: [f32]) -> f32 {
+    let sum = splat(0.0)
+    let at: u64 = 0
+    while at < HIDDEN {
+        sum = sum + std.simd.f32x4.max(lanes(state, at), splat(0.0)) * lanes(weights, at)
+        at += 4
+    }
+    sigmoid(splat(sum.reduce_add() + weights[HIDDEN])).lane(0)
+}
+
+/// ONNX Runtime's rational approximation, so results stay close to the original's.
+@inline(always)
+fn sigmoid(x: simd<f32, 4>) -> simd<f32, 4> {
+    let v = std.simd.f32x4.clamp(x, -18.0, 18.0)
+    let s = v * v
+    let p = s * splat(4.37031012579801e-11) + splat(1.15627324459942e-07)
+    p = p * s + splat(6.08574864600143e-05)
+    p = p * s + splat(8.51377133304701e-03)
+    p = p * s + splat(2.48287947061529e-01)
+    p = p * v
+    let q = s * splat(6.10247389755681e-13) + splat(5.76102136993427e-09)
+    q = q * s + splat(6.29106785017040e-06)
+    q = q * s + splat(1.70198817374094e-03)
+    q = q * s + splat(1.16817656904453e-01)
+    q = q * s + splat(9.93151921023180e-01)
+    std.simd.f32x4.clamp(p / q + splat(0.5), 0.0, 1.0)
+}
+
+/// ONNX Runtime's rational approximation, as for `sigmoid`.
+@inline(always)
+fn tanh(x: simd<f32, 4>) -> simd<f32, 4> {
+    let v = std.simd.f32x4.clamp(x, -9.0, 9.0)
+    let s = v * v
+    let p = s * splat(-2.76076847742355e-16) + splat(2.00018790482477e-13)
+    p = p * s + splat(-8.60467152213735e-11)
+    p = p * s + splat(5.12229709037114e-08)
+    p = p * s + splat(1.48572235717979e-05)
+    p = p * s + splat(6.37261928875436e-04)
+    p = p * s + splat(4.89352455891786e-03)
+    p = p * v
+    let q = s * splat(1.19825839466702e-06) + splat(1.18534705686654e-04)
+    q = q * s + splat(2.26843463243900e-03)
+    q = q * s + splat(4.89352518554385e-03)
+    p / q
+}

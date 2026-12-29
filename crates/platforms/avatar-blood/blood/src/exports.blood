@@ -6,3 +6,8 @@ pub fn log_mel_features(audio: [f32], mut features: [f32]) -> bool {
     for index in 0..values.len() { features[index] = values[index] }
     true
 }
+
+@export("avatar_blood_score_voice")
+pub fn score_voice(weights: [f32], mut stream: [f32], samples: [f32], mut chances: [f32]) -> u32 {
+    vad.run(weights, mut stream, samples, mut chances)
+}

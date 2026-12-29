@@ -14,6 +14,16 @@ pub trait VoiceActivity {
     fn speech_probability(&mut self, frame: &[u8]) -> f64;
 }
 
+impl<Activity: VoiceActivity + ?Sized> VoiceActivity for Box<Activity> {
+    fn reset(&mut self) {
+        (**self).reset();
+    }
+
+    fn speech_probability(&mut self, frame: &[u8]) -> f64 {
+        (**self).speech_probability(frame)
+    }
+}
+
 pub struct BargeIn<Speaker, Activity> {
     reply: Speaker,
     voice_activity: Activity,

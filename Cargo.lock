@@ -204,6 +204,7 @@ name = "avatar-blood"
 version = "0.1.0"
 dependencies = [
  "avatar-listening",
+ "tract-onnx",
 ]
 
 [[package]]

@@ -1,0 +1,148 @@
+/// Magnitude spectra of four overlapping frames at once, one frame per SIMD lane.
+namespace avatar_blood.vad
+
+/// Fixed places in the model buffer, sized for 16 kHz. The 8 kHz tables are shorter and leave gaps.
+const TWIDDLES_AT: u64 = 256
+const SPLIT_AT: u64 = 510
+/// On a cache line, so no weight row straddles two.
+const ENCODER_AT: u64 = 768
+
+@inline(always)
+fn lanes(values: [f32], at: u64) -> simd<f32, 4> { std.simd.f32x4.load_slice(values, at) }
+
+@inline(always)
+fn splat(x: f32) -> simd<f32, 4> { std.simd.f32x4.splat(x) }
+
+/// Room for the transform; `a` and `b` swap roles after each pass.
+struct Fourier { a: [f32; 1024], b: [f32; 1024] }
+
+/// Writes `rate.bins()` bins of four lanes each, from frames half a window apart.
+@inline(never)
+fn magnitudes(rate: Rate, model: [f32], audio: [f32], mut work: Fourier, mut out: [f32]) {
+    let window = model[0..rate.window]
+    let hop = rate.window / 2
+    let second = audio[hop..hop + rate.window]
+    let third = audio[hop * 2..hop * 2 + rate.window]
+    let fourth = audio[hop * 3..hop * 3 + rate.window]
+    // Even samples are the real parts and odd samples the imaginary parts of a half-size transform.
+    for n in 0..rate.window {
+        let frame = std.simd.f32x4.from_array([audio[n], second[n], third[n], fourth[n]])
+        (frame * splat(window[n])).store_slice(mut work.a, n * 4)
+    }
+    let twiddles = model[TWIDDLES_AT..SPLIT_AT]
+    let split = model[SPLIT_AT..ENCODER_AT]
+    let quarter = hop / 4
+    radix4(work.a, mut work.b, twiddles, quarter, 1)
+    radix4(work.b, mut work.a, twiddles[quarter * 6..], quarter / 4, 4)
+    radix4(work.a, mut work.b, twiddles[(quarter + quarter / 4) * 6..], quarter / 16, 16)
+    if hop == 128 {
+        radix2(work.b, mut work.a, 64)
+        unzip(work.a, split, hop, mut out)
+    } else {
+        unzip(work.b, split, hop, mut out)
+    }
+    // A plain loop, because `f32x4.sqrt` compiles to four scalar roots and this vectorizes.
+    for i in 0..rate.bins() * 4 { out[i] = out[i].sqrt() }
+}
+
+@derive(Copy)
+struct Complex { re: simd<f32, 4>, im: simd<f32, 4> }
+
+@inline(always)
+fn read(from: [f32], at: u64) -> Complex { Complex { re: lanes(from, at), im: lanes(from, at + 4) } }
+
+@inline(always)
+fn write(z: Complex, mut to: [f32], at: u64) {
+    z.re.store_slice(mut to, at)
+    z.im.store_slice(mut to, at + 4)
+}
+
+@inline(always)
+fn plus(x: Complex, y: Complex) -> Complex { Complex { re: x.re + y.re, im: x.im + y.im } }
+
+@inline(always)
+fn minus(x: Complex, y: Complex) -> Complex { Complex { re: x.re - y.re, im: x.im - y.im } }
+
+@inline(always)
+fn times(x: Complex, c: simd<f32, 4>, s: simd<f32, 4>) -> Complex {
+    Complex { re: x.re * c - x.im * s, im: x.re * s + x.im * c }
+}
+
+/// The four outputs of a radix-4 butterfly, before their twiddles.
+struct Butterfly { w: Complex, x: Complex, y: Complex, z: Complex }
+
+@inline(always)
+fn butterfly(from: [f32], at: u64, step: u64) -> Butterfly {
+    let a = read(from, at)
+    let b = read(from, at + step)
+    let c = read(from, at + step * 2)
+    let d = read(from, at + step * 3)
+    let sum = plus(a, c)
+    let gap = minus(a, c)
+    let cross = plus(b, d)
+    // (b - d) turned a quarter circle.
+    let turn = Complex { re: d.im - b.im, im: b.re - d.re }
+    Butterfly { w: plus(sum, cross), x: minus(gap, turn), y: minus(sum, cross), z: plus(gap, turn) }
+}
+
+/// One Stockham pass: `quarter` groups of butterflies over `stride` interleaved transforms.
+@inline(always)
+fn radix4(from: [f32], mut to: [f32], twiddles: [f32], quarter: u64, stride: u64) {
+    let step = stride * quarter * 8
+    let next = stride * 8
+    // The first group's twiddles are all one.
+    for q in 0..stride {
+        let o = q * 8
+        let r = butterfly(from, o, step)
+        write(r.w, mut to, o)
+        write(r.x, mut to, o + next)
+        write(r.y, mut to, o + next * 2)
+        write(r.z, mut to, o + next * 3)
+    }
+    for p in 1..quarter {
+        let t = twiddles[p * 6..p * 6 + 6]
+        let c1 = splat(t[0])
+        let s1 = splat(t[1])
+        let c2 = splat(t[2])
+        let s2 = splat(t[3])
+        let c3 = splat(t[4])
+        let s3 = splat(t[5])
+        for q in 0..stride {
+            let r = butterfly(from, (q + stride * p) * 8, step)
+            let o = (q + stride * p * 4) * 8
+            write(r.w, mut to, o)
+            write(times(r.x, c1, s1), mut to, o + next)
+            write(times(r.y, c2, s2), mut to, o + next * 2)
+            write(times(r.z, c3, s3), mut to, o + next * 3)
+        }
+    }
+}
+
+@inline(always)
+fn radix2(from: [f32], mut to: [f32], stride: u64) {
+    for q in 0..stride {
+        let low = read(from, q * 8)
+        let high = read(from, (q + stride) * 8)
+        write(plus(low, high), mut to, q * 8)
+        write(minus(low, high), mut to, (q + stride) * 8)
+    }
+}
+
+/// Squared magnitudes of the real transform, from the half-size complex one. Bins `k` and
+/// `half - k` come from the same two inputs, so each step writes both.
+@inline(always)
+fn unzip(z: [f32], split: [f32], half: u64, mut powers: [f32]) {
+    let quarter = splat(0.25)
+    for k in 0..half / 2 + 1 {
+        let x = read(z, k * 8)
+        let y = read(z, ((half - k) % half) * 8)
+        let even = Complex { re: x.re + y.re, im: x.im - y.im }
+        let odd = Complex { re: x.im + y.im, im: y.re - x.re }
+        let turned = times(odd, splat(split[k * 2]), splat(split[k * 2 + 1]))
+        (power(plus(even, turned)) * quarter).store_slice(mut powers, k * 4)
+        (power(minus(even, turned)) * quarter).store_slice(mut powers, (half - k) * 4)
+    }
+}
+
+@inline(always)
+fn power(z: Complex) -> simd<f32, 4> { z.re * z.re + z.im * z.im }
