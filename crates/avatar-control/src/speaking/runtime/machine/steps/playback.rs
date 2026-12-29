@@ -68,7 +68,7 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
         let players = &self.services.players;
         targets
             .iter()
-            .map(|target| players.start(*target, audio_path))
+            .map(|target| players.start(target.clone(), audio_path))
             .collect()
     }
 

@@ -10,7 +10,7 @@ pub enum SinkRole {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutputRoute {
     Sinks(Vec<SinkRole>),
-    Discord,
+    Discord(Option<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,8 +32,11 @@ pub fn output_plan(output: &Value) -> OutputPlan {
 
 fn route_of(name: &str) -> OutputRoute {
     match name {
-        "discord" => OutputRoute::Discord,
-        _ => OutputRoute::Sinks(sinks_of(name)),
+        "discord" => OutputRoute::Discord(None),
+        _ => match name.strip_prefix("discord:") {
+            Some(bot) => OutputRoute::Discord(Some(bot.to_owned())),
+            None => OutputRoute::Sinks(sinks_of(name)),
+        },
     }
 }
 

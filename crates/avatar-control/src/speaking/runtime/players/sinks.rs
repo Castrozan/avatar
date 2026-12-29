@@ -30,7 +30,7 @@ pub struct SinkPlayers {
     lip_sync: PulseSinkPlayer,
     mic: PulseSinkPlayer,
     speakers: PulseSinkPlayer,
-    discord: ProgramAudioPlayer,
+    avatar: String,
     seat: ProgramAudioPlayer,
 }
 
@@ -42,18 +42,26 @@ impl SinkPlayers {
             lip_sync: PulseSinkPlayer::only_sink(paplay, LIP_SYNC_SINK, runtime_directory),
             mic: PulseSinkPlayer::only_sink(paplay, MIC_SINK, runtime_directory),
             speakers: PulseSinkPlayer::new(paplay, SPEAKER_SINK, runtime_directory),
-            discord: ProgramAudioPlayer::new(&programs.avatar, words(DISCORD_PLAY)),
+            avatar: programs.avatar.clone(),
             seat: ProgramAudioPlayer::new(&programs.avatar, words(SEAT_PLAY)),
         }
     }
 
-    fn player(&self, target: PlaybackTarget) -> &dyn AudioPlayer {
+    fn discord_player(&self, bot: Option<&str>) -> ProgramAudioPlayer {
+        let mut arguments = words(DISCORD_PLAY);
+        if let Some(bot) = bot {
+            arguments.extend(["--bot".to_owned(), bot.to_owned()]);
+        }
+        ProgramAudioPlayer::new(&self.avatar, arguments)
+    }
+
+    fn play(&self, target: &PlaybackTarget, audio_path: &Path) -> Playback {
         match target {
-            PlaybackTarget::LipSync => &self.lip_sync,
-            PlaybackTarget::Mic => &self.mic,
-            PlaybackTarget::Speakers => &self.speakers,
-            PlaybackTarget::Discord => &self.discord,
-            PlaybackTarget::Seat => &self.seat,
+            PlaybackTarget::LipSync => self.lip_sync.play(audio_path),
+            PlaybackTarget::Mic => self.mic.play(audio_path),
+            PlaybackTarget::Speakers => self.speakers.play(audio_path),
+            PlaybackTarget::Discord(bot) => self.discord_player(bot.as_deref()).play(audio_path),
+            PlaybackTarget::Seat => self.seat.play(audio_path),
         }
     }
 }
@@ -64,7 +72,7 @@ impl Players for SinkPlayers {
             PlaybackTarget::Seat => seat_failure,
             _ => |_: &PlaybackReport| None,
         };
-        running(self.player(target).play(audio_path), failure_of)
+        running(self.play(&target, audio_path), failure_of)
     }
 }
 
