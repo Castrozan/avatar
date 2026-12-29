@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
 
 use super::configuration::{BotConfiguration, BridgeConfiguration};
 use super::slot::Slot;
@@ -8,7 +7,6 @@ use crate::presence::Snowflake;
 pub(super) struct Hub {
     pub(super) listener: Snowflake,
     pub(super) default_bot: String,
-    pub(super) sounding: Arc<AtomicUsize>,
     slots: Vec<Arc<Slot>>,
 }
 
@@ -21,7 +19,6 @@ impl Hub {
         Self {
             listener: configuration.listener,
             default_bot: configuration.default_bot.clone(),
-            sounding: Arc::default(),
             slots: configuration.bots.iter().map(slot_of).collect(),
         }
     }

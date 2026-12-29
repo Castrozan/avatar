@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
 
 use tokio::sync::Mutex as TurnMutex;
 
@@ -8,6 +9,7 @@ use super::room::Bridge;
 pub(super) struct Slot {
     pub(super) name: String,
     pub(super) token_file: PathBuf,
+    pub(super) sounding: Arc<AtomicUsize>,
     pub(super) bridge: TurnMutex<Option<Arc<Bridge>>>,
 }
 
@@ -16,6 +18,7 @@ impl Slot {
         Self {
             name,
             token_file,
+            sounding: Arc::default(),
             bridge: TurnMutex::default(),
         }
     }

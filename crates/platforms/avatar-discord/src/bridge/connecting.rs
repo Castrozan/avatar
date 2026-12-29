@@ -42,7 +42,7 @@ pub(super) async fn connect(hub: &Hub, slot: &Arc<Slot>) -> Result<Arc<Bridge>, 
     let identity = identity_of(&mut shard).await?;
     let bot = identity.user.id.into_nonzero();
     let songbird = songbird_of(&shard, bot);
-    let sounding = Arc::clone(&hub.sounding);
+    let sounding = Arc::clone(&slot.sounding);
     let bridge = Arc::new(Bridge::new(songbird, bot, hub.listener, sounding));
     gateway::learn_guilds(&mut shard, &bridge, identity.guilds.len()).await;
     tokio::spawn(keeping::keep(shard, Arc::clone(&bridge), Arc::clone(slot)));

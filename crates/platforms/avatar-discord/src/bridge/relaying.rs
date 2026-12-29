@@ -9,7 +9,7 @@ use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::RecvError;
 
 use super::room::Bridge;
-use crate::mixing::{HeardVoice, Hearing, Tick, frame_bytes, heard, mix};
+use crate::mixing::{Audience, HeardVoice, Hearing, Tick, frame_bytes, heard, mix};
 
 async fn next_tick(ticks: &mut Receiver<Arc<Tick>>) -> Option<Arc<Tick>> {
     let mut received = ticks.recv().await;
@@ -20,7 +20,11 @@ async fn next_tick(ticks: &mut Receiver<Arc<Tick>>) -> Option<Arc<Tick>> {
 }
 
 fn audible<'tick>(bridge: &Bridge, hearing: Hearing, tick: &'tick Tick) -> Vec<&'tick HeardVoice> {
-    let audience = bridge.audience();
+    let audience = if hearing.separate {
+        Audience::Everyone
+    } else {
+        bridge.audience()
+    };
     let voices = tick.voices.iter();
     voices
         .filter(|voice| heard(voice.speaker, audience, hearing.bots))
