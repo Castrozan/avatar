@@ -25,6 +25,7 @@ pub(super) fn wait_until_the_seat_attaches(room: &mut impl MacTalkRoom) -> Resul
 pub(super) fn end_conversation(room: &mut impl MacTalkRoom) -> Result<(), Failure> {
     room.hush();
     room.stop_listening()?;
+    room.drop_queued_voice_lines();
     room.close_browser()?;
     strike(room)?;
     room.erase_session_records()

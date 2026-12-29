@@ -5,6 +5,7 @@ use avatar_listening::conversation_state::ConversationPhase;
 use super::COMMAND_TIMEOUT_SECONDS;
 use crate::talk::effects::leave::leave_the_conversation;
 use crate::talk::effects::report_lines::{closed_line, room_held_by_line};
+use crate::talk::effects::voice_lines::drop_queued_voice_lines;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::{run_checked, run_unchecked};
 use crate::talk::ports::{Boundaries, Console, Files};
@@ -28,6 +29,7 @@ pub fn close_conversation(boundary: &mut impl Boundaries) -> Result<(), TalkFail
     let seat = current_seat(boundary)?;
     silence_and_leave(boundary, seat)?;
     boundary.stop(CONVERSATION_TARGET)?;
+    drop_queued_voice_lines(boundary);
     boundary.erase_session_records()?;
     stop_the_avatar(boundary)?;
     boundary.print_out(&format!("{}\n", closed_line()));

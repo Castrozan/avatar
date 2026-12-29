@@ -3,6 +3,7 @@ use avatar_floor::quiet::{
     close_when_the_holder_left,
 };
 use closing::{QuietView, holder_gone_seconds};
+use serde_json::Value;
 
 use super::boundaries::Boundaries;
 use super::bridge::with_addressing;
@@ -90,6 +91,12 @@ pub(super) fn read_conversation(listener: &mut WakeListener, boundaries: Boundar
 fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> Boundary<()> {
     let entries = boundaries.seat.transcript_entries()?;
     for entry in listener.conversation.new_entries(&entries) {
+        if dictated(boundaries, entry) {
+            boundaries
+                .effects
+                .report("Dropped a conversation line: Hex was dictating while it was spoken");
+            continue;
+        }
         report_conversation(boundaries.effects, entry);
         let heard_at = boundaries.effects.now();
         let turn = listener.conversation.completed_turn(entry, heard_at);
@@ -97,6 +104,14 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
     }
     let quiet_turn = quiet_turn(listener, boundaries);
     decide_whom_it_addresses(listener, boundaries, quiet_turn)
+}
+
+fn dictated(boundaries: Boundaries, entry: &Entry) -> bool {
+    let moment = |name| entry.details.get(name).and_then(Value::as_f64);
+    match (moment("segment_opened"), moment("segment_closed")) {
+        (Some(from), Some(to)) => boundaries.effects.dictated_between(from, to),
+        _ => false,
+    }
 }
 
 fn quiet_turn(listener: &mut WakeListener, boundaries: Boundaries) -> Option<Entry> {

@@ -9,6 +9,7 @@ use avatar_floor::floor::{ServantCharacter, give_the_room_to};
 
 use super::a2a::A2aLookup;
 use super::process::TalkProcess;
+use super::voice_queue::VoiceQueue;
 
 const SWITCH_SECONDS: f64 = 30.0;
 const SEPARATOR: &str = " | ";
@@ -16,6 +17,7 @@ const SEPARATOR: &str = " | ";
 pub struct RoomFloor {
     directory: PathBuf,
     lookup: A2aLookup,
+    queue: VoiceQueue,
     process: TalkProcess,
     characters_file: Option<PathBuf>,
 }
@@ -30,6 +32,7 @@ impl RoomFloor {
         Self {
             directory: directory.into(),
             lookup: A2aLookup::new(process.clone()),
+            queue: VoiceQueue::new(process.clone()),
             process,
             characters_file,
         }
@@ -94,5 +97,10 @@ impl Floor for RoomFloor {
 
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
         hand_to_servant(self, agent)
+    }
+
+    fn drop_queued_voice_lines(&mut self, addressee: &Addressee) -> Result<usize, TalkFailure> {
+        self.queue
+            .drop_for(addressee.host.as_deref(), &addressee.pane)
     }
 }

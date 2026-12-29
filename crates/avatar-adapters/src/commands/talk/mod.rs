@@ -7,6 +7,7 @@ mod listening;
 mod lock;
 mod process;
 mod units;
+mod voice_queue;
 
 pub use a2a::A2aLookup;
 pub use channel::RoomChannel;

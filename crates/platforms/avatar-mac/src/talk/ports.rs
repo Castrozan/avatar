@@ -20,6 +20,7 @@ pub trait RoomCommands {
     fn follow(&mut self, request: &TalkRequest) -> Result<(), Failure>;
     fn join_the_channel(&mut self) -> Result<(), Failure>;
     fn leave_the_channel(&mut self) -> Result<usize, Failure>;
+    fn drop_queued_voice_lines(&mut self);
 }
 
 pub trait MacTalkRoom:

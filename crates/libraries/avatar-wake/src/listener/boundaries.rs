@@ -24,6 +24,7 @@ pub trait WakeEffects {
     fn end_opening(&self);
     fn close_conversation(&self);
     fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
+    fn dictated_between(&self, from: f64, to: f64) -> bool;
     fn report(&self, line: &str);
     fn alert(&self, line: &str);
     fn room_name(&self) -> Option<String>;

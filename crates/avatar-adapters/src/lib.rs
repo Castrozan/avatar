@@ -2,6 +2,7 @@ pub mod archive;
 pub mod clock;
 pub mod commands;
 pub mod decisions;
+pub mod dictation;
 pub mod holder;
 pub mod microphone;
 pub mod process;

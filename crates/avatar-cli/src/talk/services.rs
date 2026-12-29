@@ -68,6 +68,10 @@ impl<Booted, Listening> Floor for TalkBoundaries<Booted, Listening> {
     fn hand_to_remote_agent(&mut self, agent: &AgentPane) -> Result<bool, TalkFailure> {
         self.floor.hand_to_remote_agent(agent)
     }
+
+    fn drop_queued_voice_lines(&mut self, addressee: &Addressee) -> Result<usize, TalkFailure> {
+        self.floor.drop_queued_voice_lines(addressee)
+    }
 }
 
 impl<Booted, Listening> ConsumerLock for TalkBoundaries<Booted, Listening> {

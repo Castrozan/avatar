@@ -23,9 +23,13 @@ fn audio_seconds(audio: &[u8]) -> f64 {
     count_as_f64(audio.len()) / count_as_f64(SAMPLE_RATE * BYTES_PER_SAMPLE)
 }
 
+pub(super) fn segment_opened(segment: &QueuedSegment) -> f64 {
+    segment.heard.segment_closed - audio_seconds(&segment.audio)
+}
+
 fn utterance_of(segment: &QueuedSegment, text: &str, heard: &Heard) -> HeardUtterance {
     HeardUtterance {
-        started_at: segment.heard.segment_closed - audio_seconds(&segment.audio),
+        started_at: segment_opened(segment),
         ended_at: segment.heard.speech_ended,
         source: segment.source.clone(),
         text: text.to_owned(),

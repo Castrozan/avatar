@@ -1,6 +1,7 @@
 use avatar_routing::names::session::Session;
 
 use super::boundaries::{Boundaries, WakeEffects};
+use super::records::audio_seconds;
 use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::WakeListener;
@@ -50,8 +51,19 @@ fn received(effects: &dyn WakeEffects, segment: &[u8]) -> (HeardSegment, f64) {
     (audio, received_at)
 }
 
+fn spoken_during_dictation(effects: &dyn WakeEffects, audio: &HeardSegment, closed_at: f64) -> bool {
+    let began_at = closed_at - audio_seconds(audio.audio_byte_count);
+    effects.dictated_between(began_at, closed_at)
+}
+
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
     let (audio, received_at) = received(boundaries.effects, segment);
+    if spoken_during_dictation(boundaries.effects, &audio, received_at) {
+        boundaries
+            .effects
+            .report("Dropped a heard segment: Hex was dictating while it was spoken");
+        return Ok(());
+    }
     let heard = if holds_speech(&mut *listener.voice_activity, segment) {
         transcribed(
             &mut listener.transcriber_is_silent,

@@ -120,6 +120,10 @@ impl WakeEffects for Machine {
             .map_err(|error| BoundaryFailure::Unavailable(error.to_string()))
     }
 
+    fn dictated_between(&self, from: f64, to: f64) -> bool {
+        self.dictation.overlapped(from, to)
+    }
+
     fn report(&self, line: &str) {
         report_to_log(line);
     }

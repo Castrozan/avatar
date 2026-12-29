@@ -7,6 +7,7 @@ mod open;
 mod refusals;
 pub mod report_lines;
 mod status;
+mod voice_lines;
 
 pub use character::show_chosen_character;
 pub use close::{close_conversation, close_or_return_the_floor, leave_meeting};
@@ -17,5 +18,6 @@ pub use refusals::{
     refuse_meeting, refuse_seat_change,
 };
 pub use status::status;
+pub use voice_lines::drop_queued_voice_lines;
 
 pub const COMMAND_TIMEOUT_SECONDS: f64 = 120.0;

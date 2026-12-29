@@ -4,6 +4,7 @@ use avatar_transcript::echo::EchoFilter;
 use avatar_transcript::json::{Json, JsonObject};
 use avatar_transcript::transcript::Utterance;
 
+use super::archiving::segment_opened;
 use super::error::RecordError;
 use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
@@ -17,6 +18,7 @@ pub(super) fn details_of(
     let mut details = JsonObject::default();
     details.set("turn_finished", Json::Bool(segment.turn_finished));
     details.set("speech_ended", Json::Float(segment.heard.speech_ended));
+    details.set("segment_opened", Json::Float(segment_opened(segment)));
     details.set("segment_closed", Json::Float(segment.heard.segment_closed));
     details.set("transcription_started", Json::Float(transcription_started));
     if is_stranger {

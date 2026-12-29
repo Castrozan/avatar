@@ -1,7 +1,7 @@
 use avatar_conversation::talk::cli::arguments::{
     SpeechArguments, TalkArguments, TalkCommand, WaitArguments, parse_talk_arguments,
 };
-use avatar_conversation::talk::effects::leave_the_channel;
+use avatar_conversation::talk::effects::{drop_queued_voice_lines, leave_the_channel};
 use avatar_conversation::talk::effects::refuse_a_brief_without_live;
 use avatar_conversation::talk::hearing::{follow, hear};
 use avatar_conversation::talk::ports::Boundaries;
@@ -76,5 +76,9 @@ impl<Boundary: Boundaries> RoomCommands for MacRoom<Boundary> {
 
     fn leave_the_channel(&mut self) -> Result<usize, Failure> {
         leave_the_channel(&mut self.talk).map_err(|error| talk_failure(&error))
+    }
+
+    fn drop_queued_voice_lines(&mut self) {
+        drop_queued_voice_lines(&mut self.talk);
     }
 }

@@ -42,7 +42,7 @@ fn session_pane(session: &Value) -> Option<&str> {
     session.get("paneId")?.as_str()
 }
 
-fn on_host(host: Option<&str>, command: &[&str]) -> Vec<String> {
+pub(super) fn on_host(host: Option<&str>, command: &[&str]) -> Vec<String> {
     let words: Vec<String> = command.iter().map(|word| (*word).to_owned()).collect();
     let Some(name) = host else {
         return words;
