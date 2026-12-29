@@ -33,6 +33,10 @@ pub enum Command {
     Stream {
         rate: u32,
     },
+    Hear {
+        #[serde(default)]
+        bots: bool,
+    },
 }
 
 impl Request {

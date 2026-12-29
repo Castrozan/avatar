@@ -5,7 +5,7 @@ mod pace;
 mod service;
 mod voice;
 
-pub use commands::{capture, leave, play, status};
+pub use commands::{capture, hear, leave, play, status};
 pub use join::{Starting, join};
 pub use pace::{LEAD, Pace};
 pub use service::SystemBridge;

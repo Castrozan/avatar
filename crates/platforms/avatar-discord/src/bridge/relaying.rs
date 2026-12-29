@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt;
 use tokio::net::unix::OwnedWriteHalf;
 use tokio::sync::broadcast::Receiver;
@@ -11,7 +11,7 @@ use tokio::sync::broadcast::error::RecvError;
 use super::room::Bridge;
 use crate::mixing::{Audience, HeardVoice, Hearing, Tick, frame_bytes, heard, mix};
 
-async fn next_tick(ticks: &mut Receiver<Arc<Tick>>) -> Option<Arc<Tick>> {
+pub(super) async fn next_tick(ticks: &mut Receiver<Arc<Tick>>) -> Option<Arc<Tick>> {
     let mut received = ticks.recv().await;
     while matches!(received, Err(RecvError::Lagged(_))) {
         received = ticks.recv().await;
@@ -19,7 +19,11 @@ async fn next_tick(ticks: &mut Receiver<Arc<Tick>>) -> Option<Arc<Tick>> {
     received.ok()
 }
 
-fn audible<'tick>(bridge: &Bridge, hearing: Hearing, tick: &'tick Tick) -> Vec<&'tick HeardVoice> {
+pub(super) fn audible<'tick>(
+    bridge: &Bridge,
+    hearing: Hearing,
+    tick: &'tick Tick,
+) -> Vec<&'tick HeardVoice> {
     let audience = if hearing.separate {
         Audience::Everyone
     } else {
@@ -36,15 +40,19 @@ fn mixed(voices: &[&HeardVoice]) -> Vec<u8> {
     frame_bytes(&mix(pcm))
 }
 
-fn line_of(bridge: &Bridge, voice: &HeardVoice) -> Option<Vec<u8>> {
+pub(super) fn speech_of(bridge: &Bridge, voice: &HeardVoice) -> Option<Value> {
     let user = voice.user?;
     let room = bridge.room();
-    let speech = json!({
+    Some(json!({
         "user": user.to_string(),
         "name": room.presence.name_of(user),
         "bot": room.presence.is_bot(user),
         "pcm": STANDARD.encode(frame_bytes(&voice.pcm)),
-    });
+    }))
+}
+
+fn line_of(bridge: &Bridge, voice: &HeardVoice) -> Option<Vec<u8>> {
+    let speech = speech_of(bridge, voice)?;
     let mut line = serde_json::to_vec(&speech).ok()?;
     line.push(b'\n');
     Some(line)

@@ -7,7 +7,7 @@ use tokio::sync::{Mutex as TurnMutex, Notify, broadcast, watch};
 
 use crate::mixing::{Audience, Speaker, Tick, speaker};
 use crate::presence::{
-    CallStatus, Snowflake, Stay, VoiceChannel, VoicePresence, call_status, staying,
+    CallStatus, Occupant, Snowflake, Stay, VoiceChannel, VoicePresence, call_status, staying,
 };
 
 const BUFFERED_TICKS: usize = 256;
@@ -19,6 +19,7 @@ pub(super) struct Room {
     pub(super) sources: HashMap<u32, Snowflake>,
     stay: Stay,
     joined: watch::Sender<bool>,
+    crowd: watch::Sender<Vec<Occupant>>,
 }
 
 pub(super) struct Bridge {
@@ -70,9 +71,12 @@ impl Bridge {
     }
 
     fn announce(&self, room: &Room) {
-        let joined = self.status_in(room).joined;
+        let status = self.status_in(room);
+        let joined = status.joined;
         room.joined
             .send_if_modified(|known| std::mem::replace(known, joined) != joined);
+        room.crowd
+            .send_if_modified(|known| std::mem::replace(known, status.present.clone()) != status.present);
     }
 
     pub(super) fn enter(&self, place: VoiceChannel, stay: Stay) {
@@ -97,6 +101,10 @@ impl Bridge {
     pub(super) async fn left(&self) {
         let mut joined = self.room().joined.subscribe();
         drop(joined.wait_for(|joined| !joined).await);
+    }
+
+    pub(super) fn crowd(&self) -> watch::Receiver<Vec<Occupant>> {
+        self.room().crowd.subscribe()
     }
 
     pub(super) fn listener_place(&self) -> Option<VoiceChannel> {

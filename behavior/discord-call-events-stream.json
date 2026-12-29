@@ -1,0 +1,1 @@
+{"does":"A Discord call can be watched as a stream of events: every 20 ms the voices heard apart with their speaker, and a line whenever a person joins or leaves and when the bot itself leaves.","paths":["crates/platforms/avatar-discord/src/bridge/watching.rs","crates/platforms/avatar-discord/src/bridge/room.rs"]}

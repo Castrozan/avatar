@@ -1,4 +1,5 @@
 use std::io::{self, Write};
+use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 use super::connection::{answered, connect, send};
@@ -40,4 +41,10 @@ pub fn capture(
     let mut stream = connect(socket)?;
     send(&mut stream, &Request::to(bot, Command::Capture { bots, separate }))?;
     io::copy(&mut stream, output).map(drop)
+}
+
+pub fn hear(socket: &Path, bot: Option<&str>, bots: bool) -> io::Result<UnixStream> {
+    let mut stream = connect(socket)?;
+    send(&mut stream, &Request::to(bot, Command::Hear { bots }))?;
+    Ok(stream)
 }

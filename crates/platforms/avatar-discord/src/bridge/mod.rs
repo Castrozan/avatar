@@ -12,6 +12,7 @@ mod room;
 mod server;
 mod serving;
 mod slot;
+mod watching;
 
 pub use configuration::{BotConfiguration, BridgeConfiguration};
 pub use serving::serve;

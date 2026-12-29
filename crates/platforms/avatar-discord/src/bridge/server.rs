@@ -10,7 +10,7 @@ use tokio::net::{UnixListener, UnixStream};
 
 use super::hub::Hub;
 use super::slot::Slot;
-use super::{calls, connecting, keeping, playback, relaying};
+use super::{calls, connecting, keeping, playback, relaying, watching};
 use crate::control::{BotStatus, Command, Outcome, Refusal, Request, Status};
 use crate::mixing::Hearing;
 use crate::presence::Snowflake;
@@ -72,6 +72,7 @@ async fn dispatch(
             capture(slot, Hearing { bots, separate }, lines, writing).await;
         }
         Command::Stream { rate } => stream(slot, rate, lines, writing).await,
+        Command::Hear { bots } => hear(slot, bots, lines, writing).await,
     }
 }
 
@@ -144,6 +145,16 @@ async fn stream(slot: &Slot, rate: u32, lines: RequestLines, writing: OwnedWrite
         None => Outcome::refused(Refusal::NotInACall),
     };
     reply(writing, &outcome).await;
+}
+
+async fn hear(slot: &Slot, bots: bool, lines: RequestLines, mut writing: OwnedWriteHalf) {
+    let Some(bridge) = slot.connected().await else {
+        return reply(writing, &Outcome::refused(Refusal::NotInACall)).await;
+    };
+    tokio::select! {
+        _ = watching::watch(&bridge, bots, &mut writing) => {}
+        () = abandoned(lines) => {}
+    }
 }
 
 async fn capture(slot: &Slot, hearing: Hearing, lines: RequestLines, writing: OwnedWriteHalf) {
