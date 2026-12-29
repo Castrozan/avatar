@@ -4,7 +4,7 @@ use crate::talk::failure::TalkFailure;
 use crate::talk::ports::{Channel, Clock, Units};
 
 const WAKE_UNIT: &str = "avatar-wake.service";
-const WAKE_VERDICT_SECONDS: f64 = 2.0;
+const WAKE_VERDICT_SECONDS: f64 = 3.5;
 const POLL_SECONDS: f64 = 0.1;
 
 fn verdict_due(boundary: &mut impl Clock, deadline: f64) -> bool {

@@ -34,6 +34,7 @@ fn request_for(utterance: &Utterance, names: &[String]) -> (Value, Value) {
     request(
         &utterance.text,
         &utterance.context,
+        &utterance.observations,
         holder.as_deref(),
         names,
     )

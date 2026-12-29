@@ -19,6 +19,7 @@ mod speaking;
 mod texts;
 mod transcribing;
 use crate::arbitration::room_holding::{HeardSegment, holds_the_room};
+use crate::addressing::HeardLine;
 use avatar_floor::addressee::Addressee;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 
@@ -51,19 +52,19 @@ fn received(effects: &dyn WakeEffects, segment: &[u8]) -> (HeardSegment, f64) {
     (audio, received_at)
 }
 
-fn spoken_during_dictation(effects: &dyn WakeEffects, audio: &HeardSegment, closed_at: f64) -> bool {
-    let began_at = closed_at - audio_seconds(audio.audio_byte_count);
-    effects.dictated_between(began_at, closed_at)
+fn heard_line(effects: &dyn WakeEffects, heard: &str, audio: &HeardSegment, received_at: f64) -> HeardLine {
+    let started_at = received_at - audio_seconds(audio.audio_byte_count);
+    HeardLine {
+        text: heard.to_owned(),
+        started_at,
+        ended_at: received_at,
+        held_keys: effects.held_keys(started_at, received_at),
+    }
 }
 
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
     let (audio, received_at) = received(boundaries.effects, segment);
-    if spoken_during_dictation(boundaries.effects, &audio, received_at) {
-        boundaries
-            .effects
-            .report("Dropped a heard segment: Hex was dictating while it was spoken");
-        return Ok(());
-    }
+    boundaries.effects.prepare_to_decide();
     let heard = if holds_speech(&mut *listener.voice_activity, segment) {
         transcribed(
             &mut listener.transcriber_is_silent,
@@ -77,13 +78,14 @@ fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -
     if !recorded_nonempty(dry_run, boundaries.effects, (&heard, &audio, received_at)) {
         return Ok(());
     }
-    wake(listener, boundaries, (&heard, &audio))
+    let line = heard_line(boundaries.effects, &heard, &audio, received_at);
+    wake(listener, boundaries, (&line, &audio))
 }
 
 fn wake(
     listener: &mut WakeListener,
     boundaries: Boundaries,
-    (heard, audio): (&str, &HeardSegment),
+    (heard, audio): (&HeardLine, &HeardSegment),
 ) -> Boundary<()> {
     match held_match(listener, boundaries, (heard, audio)) {
         Some(matched) => open_for(listener.dry_run, boundaries, &matched),
@@ -123,7 +125,7 @@ fn open_and_hand(boundaries: Boundaries, matched: &WakeMatch) -> Boundary<()> {
 fn held_match(
     listener: &mut WakeListener,
     boundaries: Boundaries,
-    (heard, audio): (&str, &HeardSegment),
+    (heard, audio): (&HeardLine, &HeardSegment),
 ) -> Option<WakeMatch> {
     let dry_run = listener.dry_run;
     with_addressing(listener, boundaries, |addressing, view| {

@@ -3,6 +3,8 @@ use avatar_routing::addressing::request::Turn;
 use avatar_routing::names::session::Session;
 use avatar_routing::names::spoken_names::called_name;
 
+use super::speaking::Signals;
+
 const MICROPHONE_SOURCE: &str = "human";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +30,7 @@ pub struct Utterance {
     pub sequence: Option<i64>,
     pub holder: Option<Addressee>,
     pub context: Vec<Turn>,
+    pub observations: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,6 +39,7 @@ pub struct ConversationEntry {
     pub speaker: Option<String>,
     pub text: String,
     pub sequence: Option<i64>,
+    pub signals: Signals,
 }
 
 impl ConversationEntry {
@@ -85,13 +89,14 @@ fn with_called_name(
 
 impl Utterance {
     #[must_use]
-    pub fn wake(text: &str) -> Self {
+    pub fn wake(text: &str, context: Vec<Turn>, observations: Vec<String>) -> Self {
         Self {
             phase: Phase::Wake,
             text: text.to_owned(),
             sequence: None,
             holder: None,
-            context: Vec::new(),
+            context,
+            observations,
         }
     }
 }

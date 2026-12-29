@@ -1,5 +1,6 @@
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
+use avatar_routing::addressing::decision::{CONVERSATION_CONFIDENCE_FLOOR, Route, Verdict};
 use avatar_routing::addressing::request::Turn;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
@@ -11,20 +12,35 @@ use super::wake::{greeted_in_conversation, live_sessions_named};
 
 const CONTEXT_TURNS: usize = 6;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Heard {
+    Turned(WakeMatch),
+    Kept,
+    Nobody,
+}
+
+impl Heard {
+    fn turned_or_kept(found: Option<WakeMatch>) -> Self {
+        found.map_or(Self::Kept, Self::Turned)
+    }
+}
+
 pub(super) fn conversation_match(
     addressing: &mut VoiceAddressing,
     entry: &ConversationEntry,
-) -> Option<WakeMatch> {
+) -> Heard {
     if !entry.from_the_microphone() {
         let holder_of = || addressing.boundaries.addressee();
-        return greeted_in_conversation(addressing, &entry.text, &holder_of);
+        return Heard::turned_or_kept(greeted_in_conversation(
+            addressing,
+            &entry.text,
+            &holder_of,
+        ));
     }
     let named = live_sessions_named(addressing, &entry.text);
-    let found = (!named.is_empty())
-        .then(|| turned_to(addressing, entry, &named))
-        .flatten();
+    let heard = judged(addressing, entry, &named);
     remember_turn(addressing, entry);
-    found
+    heard
 }
 
 fn remember_turn(addressing: &mut VoiceAddressing, entry: &ConversationEntry) {
@@ -37,20 +53,20 @@ fn remember_turn(addressing: &mut VoiceAddressing, entry: &ConversationEntry) {
     }
 }
 
-fn turned_to(
-    addressing: &VoiceAddressing,
-    entry: &ConversationEntry,
-    named: &[Session],
-) -> Option<WakeMatch> {
+fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Session]) -> Heard {
     let holder = addressing.boundaries.addressee();
     let candidates = by_called_name(&unheld(named, holder.as_ref()));
-    if candidates.is_empty() {
-        return None;
+    if candidates.is_empty() && !entry.signals.is_doubtful() {
+        return Heard::Kept;
     }
-    if addressing.boundaries.open_seat() == Some(Seat::Discord) {
-        return discord_greeting(addressing, entry, holder.as_ref());
+    if !candidates.is_empty() && addressing.boundaries.open_seat() == Some(Seat::Discord) {
+        return Heard::turned_or_kept(discord_greeting(addressing, entry, holder.as_ref()));
     }
-    turned_utterance(addressing, entry, holder, &candidates)
+    let utterance = conversation_utterance(addressing, entry, holder);
+    match decided(addressing, &utterance, &candidates) {
+        None => undecided(addressing, entry, &utterance),
+        Some(verdict) => routed(addressing, entry, &verdict, &candidates),
+    }
 }
 
 fn discord_greeting(
@@ -60,16 +76,6 @@ fn discord_greeting(
 ) -> Option<WakeMatch> {
     let holder_of = || holder.cloned();
     greeted_in_conversation(addressing, &entry.text, &holder_of)
-}
-
-fn turned_utterance(
-    addressing: &VoiceAddressing,
-    entry: &ConversationEntry,
-    holder: Option<Addressee>,
-    candidates: &[(String, Session)],
-) -> Option<WakeMatch> {
-    let utterance = conversation_utterance(addressing, entry, holder);
-    decided_or_greeted(addressing, &utterance, candidates)
 }
 
 fn conversation_utterance(
@@ -83,19 +89,37 @@ fn conversation_utterance(
         sequence: entry.sequence,
         holder,
         context: addressing.recent_turns.iter().cloned().collect(),
+        observations: entry.signals.observations.clone(),
     }
 }
 
-fn decided_or_greeted(
-    addressing: &VoiceAddressing,
-    utterance: &Utterance,
-    candidates: &[(String, Session)],
-) -> Option<WakeMatch> {
-    match decided(addressing, utterance, candidates) {
-        None => {
-            let holder_of = || utterance.holder.clone();
-            greeted_in_conversation(addressing, &utterance.text, &holder_of)
-        }
-        Some(verdict) => chosen(addressing, &verdict, candidates, &utterance.text),
+fn undecided(addressing: &VoiceAddressing, entry: &ConversationEntry, utterance: &Utterance) -> Heard {
+    if entry.signals.pushed_to_talk {
+        return Heard::Nobody;
     }
+    let holder_of = || utterance.holder.clone();
+    Heard::turned_or_kept(greeted_in_conversation(
+        addressing,
+        &utterance.text,
+        &holder_of,
+    ))
+}
+
+fn routed(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+    verdict: &Verdict,
+    candidates: &[(String, Session)],
+) -> Heard {
+    match verdict.route {
+        Route::Nobody if is_sure(verdict) || entry.signals.pushed_to_talk => Heard::Nobody,
+        Route::Candidate => Heard::turned_or_kept(chosen(addressing, verdict, candidates, &entry.text)),
+        Route::Nobody | Route::Keep => Heard::Kept,
+    }
+}
+
+fn is_sure(verdict: &Verdict) -> bool {
+    verdict
+        .confidence
+        .is_some_and(|confidence| confidence >= CONVERSATION_CONFIDENCE_FLOOR)
 }

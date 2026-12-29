@@ -1,19 +1,43 @@
 pub const SPEECH: &str = "Every utterance is a speech-to-text transcript of the person, so names and words may be misheard.";
 
-pub const QUESTION_INSTRUCTIONS: &str = "Whom does the person speak to in their latest utterance, the last message, expecting that agent to answer or act right now? An agent counts only when the person calls it by name as the one they are talking to. Hearing a name does not make its agent the addressee: mentioning or talking about an agent, asking someone to tell, ask, contact or write to an agent, doing something for or about an agent, quoting or singing its name, or repeating the name while discussing names all leave that agent out.";
+pub const QUESTION_INSTRUCTIONS: &str = "Whom does the person speak to in their latest utterance, the last message, expecting that agent to answer or act right now? An agent counts only when the person turns to it and calls it by name as the one they are talking to. Hearing a name does not make its agent the addressee: mentioning or talking about an agent, asking someone to tell, ask, contact or write to an agent, doing something for or about an agent, quoting or singing its name, or repeating the name while discussing names all leave that agent out. The person also speaks to things these agents never hear: dictation apps they hold a key to talk into, calls and meetings, and people in the room. That speech is meant for nobody here even when it calls an agent by name. The observations say when it is likely: a key held down while speaking, a line that continues long unbroken speech, or earlier lines that read like dictation or a talk with someone else.";
 
-pub const NOBODY_DESCRIPTION: &str = "The speech is not directed at any agent: singing, thinking aloud, reading aloud, or talking to another person.";
+pub const NOBODY_DESCRIPTION: &str = "The speech is not directed at any agent here: dictation into another app, a call or meeting, talking to another person, singing, thinking aloud, or reading aloud.";
+
+const OBSERVATIONS_HEADING: &str = "Observed while the person said the latest line:";
 
 #[must_use]
 pub fn developer_context(holder: Option<&str>, listed_candidates: &str) -> String {
     match holder {
         None => format!(
-            "A room microphone hears a person near voice-activated AI agents named {listed_candidates}. Nobody is in a conversation with them yet; an agent wakes only when the person calls it to speak with it. {SPEECH}"
+            "A room microphone hears a person near voice-activated AI agents named {listed_candidates}. Nobody is in a conversation with them yet; an agent wakes only when the person turns to it to start talking with it, usually in a fresh line after a pause that opens with a greeting or its name. Waking an agent wrongly costs more than missing a call, because the person can simply call again. {SPEECH} Earlier lines are what the microphone heard just before, oldest first."
         ),
         Some(holder) => format!(
-            "A person is talking by voice with an AI agent named {holder}. Other live AI agents named {listed_candidates} can take over the conversation when the person turns to address them. {SPEECH}"
+            "A person is talking by voice with an AI agent named {holder}.{} Not every line is for {holder}: the person may stop to dictate into another app, take a call or talk to someone in the room. {SPEECH}",
+            other_agents(listed_candidates)
         ),
     }
+}
+
+fn other_agents(listed_candidates: &str) -> String {
+    if listed_candidates.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " Other live AI agents named {listed_candidates} can take over the conversation when the person turns to address them."
+        )
+    }
+}
+
+#[must_use]
+pub fn observations_message(observations: &[String]) -> Option<String> {
+    (!observations.is_empty()).then(|| {
+        observations
+            .iter()
+            .fold(OBSERVATIONS_HEADING.to_owned(), |message, observation| {
+                format!("{message}\n- {observation}")
+            })
+    })
 }
 
 #[must_use]

@@ -1,4 +1,4 @@
-use crate::hearing::wake_listener::WakeListener;
+use crate::hearing::wake_listener::{Call, WakeListener};
 use crate::hearing::wake_windows::is_greeting;
 use crate::names::session::Session;
 use crate::names::vocabulary::Vocabulary;
@@ -53,4 +53,13 @@ pub fn named_in_turn(
     vocabulary: Option<&Vocabulary>,
 ) -> Option<WakeMatch> {
     WakeListener::new(sessions, vocabulary).named_in_turn(text)
+}
+
+#[must_use]
+pub fn called_session(
+    text: &str,
+    sessions: &[Session],
+    vocabulary: Option<&Vocabulary>,
+) -> Option<Call> {
+    WakeListener::new(sessions, vocabulary).called(text)
 }

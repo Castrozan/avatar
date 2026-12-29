@@ -9,7 +9,7 @@ use crate::listener::failure::Boundary;
 use crate::listener::hearing::prompts::handed_the_prompt_at;
 use crate::listener::machine::WakeListener;
 
-const STRANGER_DETAIL: &str = "stranger";
+pub(super) const STRANGER_DETAIL: &str = "stranger";
 const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
 
 #[derive(Debug)]
@@ -39,6 +39,7 @@ impl Untold {
         match self.to {
             AddressedTo::Servant(_) => holder().is_some_and(|held| held.pane == pane),
             AddressedTo::Everyone | AddressedTo::Unknown => true,
+            AddressedTo::Nobody => false,
         }
     }
 }

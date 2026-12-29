@@ -3,14 +3,30 @@ use crate::hearing::sounded_name::{is_clear_call, sounded_name};
 use crate::hearing::spoken_name_index::sessions_by_spoken_name;
 use crate::hearing::wake_phrase::WakeMatch;
 use crate::hearing::wake_windows::{
-    folded_texts, greeting_lead, leading_greetings, leading_windows, push_distinct,
+    folded_texts, greeting_lead, is_calling_greeting, leading_greetings, leading_lead,
+    leading_windows, push_distinct,
     trailing_windows,
 };
 use crate::names::session::Session;
 use crate::names::vocabulary::Vocabulary;
-use crate::text::folding::word_matches;
+use crate::text::folding::{WordMatch, word_matches};
 
 const MESSAGE_EDGE: &[char] = &[' ', ',', '.', ';', ':', '!', '?', '-'];
+
+const CLOSING_NAME_WORDS: [usize; 3] = [1, 2, 3];
+const CALL_PUNCTUATION: &[char] = &[',', '.', '!', '?', ';', ':'];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallPosition {
+    Opening,
+    Closing,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Call {
+    pub session: Session,
+    pub position: CallPosition,
+}
 
 pub struct WakeListener<'a> {
     candidates: Vec<(String, Session)>,
@@ -58,6 +74,71 @@ impl<'a> WakeListener<'a> {
     }
 
     #[must_use]
+    pub fn called(&self, text: &str) -> Option<Call> {
+        let words = word_matches(text);
+        let texts = folded_texts(&words);
+        let lead = leading_lead(&texts);
+        let opening = || {
+            self.opening_call(text, &words, &texts, lead)
+                .map(|session| Call {
+                    session,
+                    position: CallPosition::Opening,
+                })
+        };
+        let closing = || {
+            self.closing_call(text, &words, &texts, lead)
+                .map(|session| Call {
+                    session,
+                    position: CallPosition::Closing,
+                })
+        };
+        opening().or_else(closing)
+    }
+
+    fn opening_call(
+        &self,
+        text: &str,
+        words: &[WordMatch],
+        texts: &[String],
+        lead: usize,
+    ) -> Option<Session> {
+        if lead >= texts.len() {
+            return None;
+        }
+        let windows = leading_windows(texts, lead);
+        let by_sound = || self.hear_by_sound(texts.first()?, &windows);
+        let (session, size) = self.hear(&windows).or_else(by_sound)?;
+        let greeted = texts[..lead].iter().any(|word| is_calling_greeting(word));
+        let last = &words[lead + size - 1];
+        let set_apart = words
+            .get(lead + size)
+            .is_none_or(|next| set_apart_by(text, last, next, CALL_PUNCTUATION));
+        (greeted || set_apart).then_some(session)
+    }
+
+    fn closing_call(
+        &self,
+        text: &str,
+        words: &[WordMatch],
+        texts: &[String],
+        lead: usize,
+    ) -> Option<Session> {
+        CLOSING_NAME_WORDS
+            .iter()
+            .filter(|&&size| lead + size < texts.len())
+            .find_map(|&size| {
+                let start = texts.len() - size;
+                let before = words.get(start - 1)?;
+                let called = set_apart_by(text, before, words.get(start)?, &[','])
+                    || is_calling_greeting(&texts[start - 1]);
+                called
+                    .then(|| self.hear(&[texts[start..].to_vec()]))
+                    .flatten()
+                    .map(|(session, _)| session)
+            })
+    }
+
+    #[must_use]
     pub fn named_in_turn(&self, text: &str) -> Option<WakeMatch> {
         self.addressed(text).or_else(|| self.vocative(text))
     }
@@ -102,6 +183,12 @@ fn vocative_windows(texts: &[String]) -> Option<Vec<Vec<String>>> {
     let mut windows = leading_windows(texts, greetings);
     windows.extend(trailing_windows(texts, greetings));
     Some(windows)
+}
+
+fn set_apart_by(text: &str, before: &WordMatch, after: &WordMatch, marks: &[char]) -> bool {
+    let after_start = after.end - after.text.len();
+    text.get(before.end..after_start)
+        .is_some_and(|gap| gap.contains(marks))
 }
 
 fn wake_match(session: Session, raw_message: &str) -> WakeMatch {

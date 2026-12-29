@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use avatar_adapters::decisions::{DecisionsApi, URL};
-use avatar_adapters::dictation::HexDictation;
+use avatar_adapters::keyboard::HeldKeysWatch;
 use avatar_transcription::{ReqwestSender, RunningHex};
 use tokio::runtime::{Builder, Runtime};
 
@@ -36,7 +36,7 @@ pub(crate) struct Machine {
     decisions: DecisionsApi,
     transcriber: RunningHex<ReqwestSender>,
     archive: OnDemandArchive,
-    dictation: HexDictation,
+    keyboard: HeldKeysWatch,
     runtime: Runtime,
     configuration: Configuration,
 }
@@ -64,8 +64,8 @@ impl Machine {
         capture: Box<dyn LocalCapture>,
         configuration: &Configuration,
     ) -> std::io::Result<Self> {
-        let dictation = HexDictation::of_blood_hex();
-        dictation.watch();
+        let keyboard = HeldKeysWatch::default();
+        keyboard.watch()?;
         Ok(Self {
             capture,
             directory: session_directory(),
@@ -73,7 +73,7 @@ impl Machine {
             decisions: DecisionsApi::new(URL, key_file()),
             transcriber: fastest_hex(),
             archive: OnDemandArchive::at_default_path(),
-            dictation,
+            keyboard,
             runtime: single_worker_runtime()?,
             configuration: configuration.clone(),
         })

@@ -1,23 +1,75 @@
 use avatar_floor::addressee::Addressee;
 use avatar_routing::addressing::decision::Verdict;
+use avatar_routing::hearing::wake_listener::CallPosition;
 use avatar_routing::hearing::wake_phrase::{
-    WakeMatch, addressed_session, opens_with_greeting, sessions_heard_anywhere,
+    WakeMatch, addressed_session, called_session, opens_with_greeting, sessions_heard_anywhere,
 };
 use avatar_routing::names::session::Session;
 
 use super::decide::{chosen, decided};
+use super::room::HeardLine;
 use super::utterance::{Utterance, answers_as_the_holder, by_called_name};
 use super::voice::VoiceAddressing;
 
-pub(super) fn wake_match(addressing: &VoiceAddressing, heard: &str) -> Option<WakeMatch> {
+pub(super) fn wake_match(addressing: &mut VoiceAddressing, line: &HeardLine) -> Option<WakeMatch> {
+    let found = called_at_the_wake(addressing, line);
+    addressing.room.remember(line);
+    found
+}
+
+fn called_at_the_wake(addressing: &VoiceAddressing, line: &HeardLine) -> Option<WakeMatch> {
+    let heard = line.text.as_str();
     let named = by_called_name(&live_sessions_named(addressing, heard));
     if named.is_empty() {
         return ignored(addressing, "Ignored wake: no unique live servant named");
     }
-    match decided(addressing, &Utterance::wake(heard), &named) {
+    let sessions: Vec<Session> = named.iter().map(|(_, session)| session.clone()).collect();
+    let Some(call) = called_session(heard, &sessions, addressing.vocabulary.as_ref()) else {
+        return ignored(addressing, "Ignored wake: a servant was named but not called");
+    };
+    let called: Vec<(String, Session)> = named
+        .into_iter()
+        .filter(|(_, session)| *session == call.session)
+        .collect();
+    let utterance = Utterance::wake(
+        heard,
+        addressing.room.turns(line),
+        wake_observations(addressing, line, call.position),
+    );
+    match decided(addressing, &utterance, &called) {
+        None if line.held_keys.pushed_to_talk(line.spoke_for()) => ignored(
+            addressing,
+            "Ignored wake: spoken with a key held down and no decision came",
+        ),
         None => greeted_at_the_wake(addressing, heard),
-        Some(verdict) => chosen_at_the_wake(addressing, &verdict, &named, heard),
+        Some(verdict) => chosen_at_the_wake(addressing, &verdict, &called, heard),
     }
+}
+
+fn wake_observations(
+    addressing: &VoiceAddressing,
+    line: &HeardLine,
+    position: CallPosition,
+) -> Vec<String> {
+    addressing
+        .room
+        .observations(line)
+        .into_iter()
+        .chain(std::iter::once(call_observation(
+            position,
+            opens_with_greeting(&line.text),
+        )))
+        .chain(line.held_keys.push_to_talk_observation(line.spoke_for()))
+        .collect()
+}
+
+fn call_observation(position: CallPosition, greeted: bool) -> String {
+    let observation = match (position, greeted) {
+        (CallPosition::Opening, true) => "The line opens with a greeting and the name.",
+        (CallPosition::Opening, false) => "The name opens the line.",
+        (CallPosition::Closing, _) => "The name ends the line, after a comma.",
+    };
+    observation.to_owned()
 }
 
 fn chosen_at_the_wake(

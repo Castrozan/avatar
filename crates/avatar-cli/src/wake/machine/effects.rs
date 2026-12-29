@@ -8,7 +8,7 @@ use avatar_floor::quiet::Seat;
 use avatar_routing::names::session::Session;
 use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
-use avatar_wake::addressing::{DecisionUnavailable, answers};
+use avatar_wake::addressing::{DecisionUnavailable, HeldKeys, answers};
 use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
 use serde_json::Value;
@@ -120,8 +120,12 @@ impl WakeEffects for Machine {
             .map_err(|error| BoundaryFailure::Unavailable(error.to_string()))
     }
 
-    fn dictated_between(&self, from: f64, to: f64) -> bool {
-        self.dictation.overlapped(from, to)
+    fn held_keys(&self, from: f64, to: f64) -> HeldKeys {
+        self.keyboard.held_between(from, to)
+    }
+
+    fn prepare_to_decide(&self) {
+        self.decisions.warm();
     }
 
     fn report(&self, line: &str) {

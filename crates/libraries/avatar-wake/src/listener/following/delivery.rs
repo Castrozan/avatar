@@ -2,7 +2,7 @@ use avatar_floor::quiet::Entry;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 
 use super::MEETING_SOURCE;
-use crate::addressing::ConversationEntry;
+use crate::addressing::{ConversationEntry, Signals};
 use crate::listener::boundaries::Boundaries;
 use crate::listener::failure::Boundary;
 use crate::listener::hearing::addressee_of;
@@ -47,11 +47,12 @@ fn from_the_meeting(turn: &Entry) -> bool {
     turn.source.as_deref() == Some(MEETING_SOURCE)
 }
 
-pub(super) fn conversation_entry(turn: &Entry) -> ConversationEntry {
+pub(super) fn conversation_entry(turn: &Entry, signals: Signals) -> ConversationEntry {
     ConversationEntry {
         source: turn.source.clone(),
         speaker: turn.speaker.clone(),
         text: turn.text.clone(),
         sequence: Some(turn.sequence),
+        signals,
     }
 }

@@ -12,6 +12,7 @@ pub enum AddressedTo {
     Servant(String),
     Everyone,
     Unknown,
+    Nobody,
 }
 
 impl AddressedTo {
@@ -21,6 +22,7 @@ impl AddressedTo {
             Self::Servant(servant) => format!("[to: {servant}]"),
             Self::Everyone => "[to: everyone]".to_owned(),
             Self::Unknown => "[to: unknown]".to_owned(),
+            Self::Nobody => "[to: nobody]".to_owned(),
         }
     }
 }

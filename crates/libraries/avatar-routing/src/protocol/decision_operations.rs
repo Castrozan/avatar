@@ -23,6 +23,8 @@ impl From<&TurnRequest> for Turn {
 pub struct DecisionPromptRequest {
     pub utterance: String,
     pub turns: Vec<TurnRequest>,
+    #[serde(default)]
+    pub observations: Vec<String>,
     pub holder: Option<String>,
     pub candidates: Vec<String>,
 }
@@ -34,6 +36,7 @@ impl DecisionPromptRequest {
         let (messages, questions) = request(
             &self.utterance,
             &turns,
+            &self.observations,
             self.holder.as_deref(),
             &self.candidates,
         );

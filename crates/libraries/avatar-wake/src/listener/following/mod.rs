@@ -2,6 +2,7 @@ use avatar_floor::quiet::{
     ARM_CHECK_SECONDS, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
     close_when_the_holder_left,
 };
+use avatar_floor::channel::AddressedTo;
 use closing::{QuietView, holder_gone_seconds};
 use serde_json::Value;
 
@@ -10,6 +11,7 @@ use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::{Phase, WakeListener};
 use super::records::report_conversation;
+use crate::addressing::{Heard, HeldKeys, Signals};
 use crate::arbitration::holder_presence::HolderAbsence;
 
 mod closing;
@@ -22,9 +24,11 @@ use delivery::{conversation_entry, hand_and_deliver};
 use label::note_the_addressee;
 use moving::follow_moved_sessions;
 pub(super) use telling::Untold;
-use telling::tell_the_joined;
+use telling::{STRANGER_DETAIL, tell_the_joined};
 
 pub(super) const MEETING_SOURCE: &str = "meeting";
+const SEGMENT_OPENED: &str = "segment_opened";
+const SPEECH_ENDED: &str = "speech_ended";
 
 pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
     let entries = boundaries.seat.transcript_entries().unwrap_or_default();
@@ -70,6 +74,7 @@ fn next_check(boundaries: Boundaries) -> Phase {
 }
 
 fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
+    boundaries.effects.prepare_to_decide();
     read_conversation(listener, boundaries);
     tell_the_joined(listener, boundaries);
     boundaries.effects.sleep(TRANSCRIPT_POLL_SECONDS);
@@ -91,12 +96,6 @@ pub(super) fn read_conversation(listener: &mut WakeListener, boundaries: Boundar
 fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> Boundary<()> {
     let entries = boundaries.seat.transcript_entries()?;
     for entry in listener.conversation.new_entries(&entries) {
-        if dictated(boundaries, entry) {
-            boundaries
-                .effects
-                .report("Dropped a conversation line: Hex was dictating while it was spoken");
-            continue;
-        }
         report_conversation(boundaries.effects, entry);
         let heard_at = boundaries.effects.now();
         let turn = listener.conversation.completed_turn(entry, heard_at);
@@ -106,12 +105,24 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
     decide_whom_it_addresses(listener, boundaries, quiet_turn)
 }
 
-fn dictated(boundaries: Boundaries, entry: &Entry) -> bool {
-    let moment = |name| entry.details.get(name).and_then(Value::as_f64);
-    match (moment("segment_opened"), moment("segment_closed")) {
-        (Some(from), Some(to)) => boundaries.effects.dictated_between(from, to),
-        _ => false,
+fn signals_of(boundaries: Boundaries, turn: &Entry) -> Signals {
+    let moment = |name| turn.details.get(name).and_then(Value::as_f64);
+    let stranger = turn.details.get(STRANGER_DETAIL) == Some(&Value::Bool(true));
+    match (moment(SEGMENT_OPENED), moment(SPEECH_ENDED)) {
+        (Some(from), Some(to)) => {
+            Signals::of(&boundaries.effects.held_keys(from, to), to - from, stranger)
+        }
+        _ => Signals::of(&HeldKeys::default(), 0.0, stranger),
     }
+}
+
+fn meant_for_nobody(boundaries: Boundaries, turn: &Entry) -> Boundary<()> {
+    let sequence = u64::try_from(turn.sequence).unwrap_or_default();
+    boundaries.seat.note_addressee(sequence, &AddressedTo::Nobody)?;
+    boundaries
+        .effects
+        .report("Dropped a conversation line: the decision model judged it meant for nobody");
+    Ok(())
 }
 
 fn quiet_turn(listener: &mut WakeListener, boundaries: Boundaries) -> Option<Entry> {
@@ -126,10 +137,15 @@ fn decide_whom_it_addresses(
     turn: Option<Entry>,
 ) -> Boundary<()> {
     let Some(turn) = turn else { return Ok(()) };
-    let entry = conversation_entry(&turn);
-    let found = with_addressing(listener, boundaries, |addressing, _| {
+    let entry = conversation_entry(&turn, signals_of(boundaries, &turn));
+    let heard = with_addressing(listener, boundaries, |addressing, _| {
         addressing.conversation_match(&entry)
     });
+    let found = match heard {
+        Heard::Nobody => return meant_for_nobody(boundaries, &turn),
+        Heard::Turned(matched) => Some(matched),
+        Heard::Kept => None,
+    };
     let to = note_the_addressee(boundaries, &turn, found.as_ref())?;
     listener.untold.push(Untold::new(&turn, to, found.as_ref()));
     match found {

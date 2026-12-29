@@ -70,6 +70,7 @@ fn decision_fields(utterance: &Utterance, names: &[String], elapsed: f64) -> Val
         "decision": "addressing",
         "sequence": utterance.sequence,
         "candidates": names,
+        "observations": utterance.observations,
         "latency_ms": whole_milliseconds(elapsed),
     })
 }

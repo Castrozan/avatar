@@ -1,6 +1,6 @@
 use crate::addressing::texts::{
     NOBODY_DESCRIPTION, QUESTION_INSTRUCTIONS, candidate_description, developer_context,
-    holder_description,
+    holder_description, observations_message,
 };
 use serde_json::{Value, json};
 
@@ -18,6 +18,7 @@ pub struct Turn {
 pub fn request(
     utterance: &str,
     turns: &[Turn],
+    observations: &[String],
     holder: Option<&str>,
     candidates: &[String],
 ) -> (Value, Value) {
@@ -26,6 +27,10 @@ pub fn request(
         json!({"role": "developer", "content": developer_context(holder, &listed_candidates)}),
     ];
     messages.extend(turns.iter().map(turn_message));
+    messages.extend(
+        observations_message(observations)
+            .map(|content| json!({"role": "developer", "content": content})),
+    );
     messages.push(json!({"role": "user", "content": utterance}));
     (
         Value::Array(messages),

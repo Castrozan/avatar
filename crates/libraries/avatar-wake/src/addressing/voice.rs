@@ -5,7 +5,8 @@ use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::vocabulary::Vocabulary;
 
 use super::boundaries::{AddressingBoundaries, SessionSource};
-use super::conversation;
+use super::conversation::{self, Heard};
+use super::room::{HeardLine, RoomSpeech};
 use super::utterance::ConversationEntry;
 use super::wake;
 
@@ -14,12 +15,14 @@ pub struct VoiceAddressing<'a> {
     pub(super) sessions: &'a dyn SessionSource,
     pub(super) vocabulary: Option<Vocabulary>,
     pub(super) recent_turns: VecDeque<Turn>,
+    pub(super) room: RoomSpeech,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct AddressingState {
     pub vocabulary: Option<Vocabulary>,
     pub recent_turns: VecDeque<Turn>,
+    pub room: RoomSpeech,
 }
 
 impl<'a> VoiceAddressing<'a> {
@@ -34,6 +37,7 @@ impl<'a> VoiceAddressing<'a> {
             sessions,
             vocabulary,
             recent_turns: VecDeque::new(),
+            room: RoomSpeech::default(),
         }
     }
 
@@ -48,6 +52,7 @@ impl<'a> VoiceAddressing<'a> {
             sessions,
             vocabulary: state.vocabulary,
             recent_turns: state.recent_turns,
+            room: state.room,
         }
     }
 
@@ -56,15 +61,15 @@ impl<'a> VoiceAddressing<'a> {
         AddressingState {
             vocabulary: self.vocabulary,
             recent_turns: self.recent_turns,
+            room: self.room,
         }
     }
 
-    #[must_use]
-    pub fn wake_match(&self, heard: &str) -> Option<WakeMatch> {
-        wake::wake_match(self, heard)
+    pub fn wake_match(&mut self, line: &HeardLine) -> Option<WakeMatch> {
+        wake::wake_match(self, line)
     }
 
-    pub fn conversation_match(&mut self, entry: &ConversationEntry) -> Option<WakeMatch> {
+    pub fn conversation_match(&mut self, entry: &ConversationEntry) -> Heard {
         conversation::conversation_match(self, entry)
     }
 }

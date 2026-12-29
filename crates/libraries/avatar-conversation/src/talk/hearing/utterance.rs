@@ -80,10 +80,17 @@ pub fn next_utterance(
     wait_seconds: f64,
     watch: &mut ListeningWatch,
 ) -> Result<Option<HeardLine>, TalkFailure> {
-    let first = wait_for_first_entries(boundary, wait_seconds, watch)?;
-    if first.is_empty() {
-        return Ok(None);
+    let deadline = boundary.monotonic() + wait_seconds;
+    loop {
+        let left = (deadline - boundary.monotonic()).max(0.0);
+        let first = wait_for_first_entries(boundary, left, watch)?;
+        if first.is_empty() {
+            return Ok(None);
+        }
+        let entries = wait_for_finished_speech(boundary, first, watch)?;
+        match consume(boundary, &entries)? {
+            Some(line) if line.addressee == AddressedTo::Nobody => {}
+            line => return Ok(line),
+        }
     }
-    let entries = wait_for_finished_speech(boundary, first, watch)?;
-    consume(boundary, &entries)
 }

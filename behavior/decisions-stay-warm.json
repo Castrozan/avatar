@@ -1,0 +1,1 @@
+{"does":"When speech arrives, the wake opens a connection to the decision service while the speech is transcribed, so a decision never waits for a new connection.","paths":["crates/avatar-adapters/src/decisions","crates/libraries/avatar-wake/src/listener/hearing/mod.rs","crates/libraries/avatar-wake/src/listener/following/mod.rs"]}
