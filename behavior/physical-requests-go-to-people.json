@@ -1,0 +1,1 @@
+{"does":"In a conversation the decision model is told the agent has no body, so a request for physical help such as passing an object is judged meant for a person in the room.","paths":["crates/libraries/avatar-routing/src/addressing/texts.rs"]}

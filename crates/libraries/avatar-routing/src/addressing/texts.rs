@@ -13,7 +13,7 @@ pub fn developer_context(holder: Option<&str>, listed_candidates: &str) -> Strin
             "A room microphone hears a person near voice-activated AI agents named {listed_candidates}. Nobody is in a conversation with them yet; an agent wakes only when the person turns to it to start talking with it, usually in a line that opens or closes with its name. {SPEECH} Earlier lines are what the microphone heard just before, oldest first."
         ),
         Some(holder) => format!(
-            "A person is talking by voice with an AI agent named {holder}.{} Not every line is for {holder}: the person may stop to dictate into another app, take a call or talk to someone in the room. {SPEECH}",
+            "A person is talking by voice with an AI agent named {holder}.{} Not every line is for {holder}: the person may stop to dictate into another app, take a call or talk to someone in the room. {holder} lives in a computer and has no body, so a request for physical help, such as passing, holding or fetching an object, is meant for a person in the room. {SPEECH}",
             other_agents(listed_candidates)
         ),
     }
