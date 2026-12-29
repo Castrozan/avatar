@@ -13,6 +13,7 @@ let
     avatar.speechPackage
   ]
   ++ lib.optional (avatar.focusPackage != null) avatar.focusPackage
+  ++ lib.optional (avatar.hexPackage != null) avatar.hexPackage
   ++ lib.optionals isLinux [
     pkgs.chromium
     pkgs.ffmpeg

@@ -73,6 +73,12 @@ in
       description = "Terminal provider package when the executable is outside the user profile.";
     };
 
+    hexPackage = mkOption {
+      type = types.nullOr types.package;
+      default = null;
+      description = "Package providing `bin/hex`, which transcribes a call's speech when the Hex app is stopped.";
+    };
+
     pieces.speechFeatures = mkOption {
       type = types.enum [
         "rust"

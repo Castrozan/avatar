@@ -263,7 +263,7 @@ people entering and leaving, with a `joined` line for each person already there;
 leaves. `bot` says whether the speaker is a bot, `at_ms`, `start_ms` and `end_ms` count milliseconds from the moment
 `hear` started, and bots are heard only with `--with-bots`. Each person is segmented and judged for the end of the turn
 on their own with the avatar's listening models, and the utterances wait in one queue, oldest first, so Hex never
-receives two at once; a Hex that refuses with a full queue is asked again, and a dictation in progress goes first. No
+receives two at once; a Hex that refuses with a full queue is asked again, and a dictation in progress goes first. When Hex's app is stopped, each utterance goes through `hex transcribe` instead (set `services.avatar.hexPackage` so the bridge finds it), and the app is used again as soon as it answers; when neither works, one `cannot_hear` line (`user`, `name`, `reason`) is printed until something transcribes again. No
 audio and no text is written anywhere but that output. Closing a `stream` connection stops the bot's voice within a
 frame; to let the last of the audio finish instead, shut the connection's writing side and wait for the answer, as
 `avatar discord-voice stream` does.

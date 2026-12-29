@@ -1,0 +1,1 @@
+{"does":"Hearing a call keeps working with the Hex app stopped: speech goes through hex transcribe, back to the app when it answers. If neither works one cannot_hear line is printed. Speech never stays on disk.","paths":["crates/avatar-transcription/src/hex_command.rs","crates/avatar-cli/src/daemons/discord_voice/hear"]}
