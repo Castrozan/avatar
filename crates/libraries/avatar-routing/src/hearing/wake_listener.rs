@@ -14,6 +14,7 @@ use crate::text::folding::{WordMatch, word_matches};
 const MESSAGE_EDGE: &[char] = &[' ', ',', '.', ';', ':', '!', '?', '-'];
 
 const CLOSING_NAME_WORDS: [usize; 3] = [1, 2, 3];
+const SENTENCE_ENDINGS: [char; 3] = ['.', '!', '?'];
 const CALL_PUNCTUATION: &[char] = &[',', '.', '!', '?', ';', ':'];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +22,7 @@ pub enum CallPosition {
     Greeted,
     Opening,
     Closing,
+    LaterSentence,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,7 +99,25 @@ impl<'a> WakeListener<'a> {
                     position: CallPosition::Closing,
                 })
         };
-        opening().or_else(closing)
+        opening()
+            .or_else(closing)
+            .or_else(|| self.later_sentence_call(text))
+    }
+
+    fn later_sentence_call(&self, text: &str) -> Option<Call> {
+        text.match_indices(SENTENCE_ENDINGS)
+            .map(|(end, mark)| text[end + mark.len()..].trim_start())
+            .filter(|rest| !rest.is_empty())
+            .find_map(|rest| {
+                let words = word_matches(rest);
+                let texts = folded_texts(&words);
+                let lead = leading_lead(&texts);
+                let (session, greeted) = self.opening_call(rest, &words, &texts, lead)?;
+                greeted.then_some(Call {
+                    session,
+                    position: CallPosition::LaterSentence,
+                })
+            })
     }
 
     fn opening_call(

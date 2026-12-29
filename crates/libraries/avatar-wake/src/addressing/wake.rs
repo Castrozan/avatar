@@ -69,6 +69,7 @@ fn call_observation(position: CallPosition) -> String {
         CallPosition::Greeted => "The line opens with a greeting and the name.",
         CallPosition::Opening => "The name opens the line.",
         CallPosition::Closing => "The name ends the line, after a comma.",
+        CallPosition::LaterSentence => "A later sentence opens with a greeting and the name.",
     };
     observation.to_owned()
 }
