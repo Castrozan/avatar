@@ -240,7 +240,7 @@ call. Every `avatar discord-voice` subcommand takes `--bot NAME` and uses the de
 `avatar open --seat discord --bot NAME` makes that agent speak through that bot, in the normal and in the live
 conversation. When several agents share one call and the floor passes between them, each speaks through the bot it
 opened with, and an agent that named none uses the default bot. The conversation hears the call once, through the bot of
-the agent that opened it, not once per bot.
+the agent that opened it, not once per bot. A bot leaves when the last agent using it leaves the conversation; if the conversation was hearing through it, the hearing moves to the bot of an agent that remains within a second or two. Each bot counts its own speaking, so one bot speaking never changes what another hears, and `--separate` capture is never gated on it.
 
 `avatar discord-voice join --bot NAME` enters the owner's channel and stays while the owner is in it.
 `avatar discord-voice join --bot NAME --channel ID` enters that voice channel instead and stays while any person is in it.
