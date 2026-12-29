@@ -138,7 +138,9 @@ async fn play(slot: &Slot, clip: PathBuf, lines: RequestLines, writing: OwnedWri
 
 async fn stream(slot: &Slot, rate: u32, lines: RequestLines, writing: OwnedWriteHalf) {
     let outcome = match slot.connected().await {
-        Some(bridge) => playback::stream(&bridge, rate, lines.into_inner()).await,
+        Some(bridge) => {
+            playback::stream(&bridge, rate, lines.into_inner(), writing.as_ref()).await
+        }
         None => Outcome::refused(Refusal::NotInACall),
     };
     reply(writing, &outcome).await;

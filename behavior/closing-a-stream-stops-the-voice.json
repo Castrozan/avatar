@@ -1,0 +1,1 @@
+{"does":"Closing the connection a voice is streamed through stops the bot's voice within a frame instead of letting what was already sent play out; finishing the writing side and waiting for the answer still lets it play to the end.","paths":["crates/platforms/avatar-discord/src/bridge/playback/stream.rs","crates/platforms/avatar-discord/src/bridge/server.rs"]}
