@@ -1,3 +1,5 @@
+mod hear;
+
 use std::fs::File;
 use std::io::{self, Write};
 use std::num::NonZeroU64;
@@ -67,6 +69,17 @@ enum DiscordVoiceCommand {
         #[arg(long, default_value_t = LIVE_VOICE_RATE)]
         rate: u32,
     },
+    #[command(about = "Print what each person in the call says as JSON lines until the call ends")]
+    Hear {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+        #[arg(long)]
+        with_bots: bool,
+        #[arg(long, value_name = "CODE", default_value = "pt")]
+        language: String,
+        #[arg(long, value_name = "MODEL", default_value = "cohere_transcribe_2")]
+        model: String,
+    },
     #[command(about = "Run the bridge until the call ends")]
     Serve,
 }
@@ -89,6 +102,21 @@ impl DiscordVoiceCommand {
                 separate,
             } => capture(&socket, bot.as_deref(), *with_bots, *separate),
             Self::Stream { rate, bot } => stream(&socket, bot.as_deref(), *rate),
+            Self::Hear {
+                bot,
+                with_bots,
+                language,
+                model,
+            } => hear::hear(
+                &socket,
+                &hear::HearOptions {
+                    bot: bot.as_deref(),
+                    with_bots: *with_bots,
+                    language,
+                    model,
+                },
+                configuration,
+            ),
             Self::Serve => serve_the_bridge(socket, configuration),
         }
     }

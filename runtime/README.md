@@ -254,6 +254,20 @@ apart: it writes one JSON line per speaker for every 20 ms, with `user` (Discord
 the 16-bit PCM). While the avatar speaks, no person but the owner is heard in either form; bots are heard whenever
 `--with-bots` is set.
 
+`avatar discord-voice hear [--bot NAME] [--with-bots] [--language CODE] [--model MODEL]` prints one JSON line for each
+event until the call ends, hearing every person apart: `speech_started` (`user`, `name`, `at_ms`) as soon as someone
+starts speaking, so a caller can stop talking within about a fifth of a second; `utterance` (`user`, `name`, `bot`,
+`text`, `start_ms`, `end_ms`) once that person has finished a turn, transcribed locally through Hex in Portuguese with
+`cohere_transcribe_2` unless `--language` or `--model` say otherwise; `joined` and `left` (`user`, `name`, `bot`) for
+people entering and leaving, with a `joined` line for each person already there; and `bot_left` when the bot itself
+leaves. `bot` says whether the speaker is a bot, `at_ms`, `start_ms` and `end_ms` count milliseconds from the moment
+`hear` started, and bots are heard only with `--with-bots`. Each person is segmented and judged for the end of the turn
+on their own with the avatar's listening models, and the utterances wait in one queue, oldest first, so Hex never
+receives two at once; a Hex that refuses with a full queue is asked again, and a dictation in progress goes first. No
+audio and no text is written anywhere but that output. Closing a `stream` connection stops the bot's voice within a
+frame; to let the last of the audio finish instead, shut the connection's writing side and wait for the answer, as
+`avatar discord-voice stream` does.
+
 `services.avatar.discordVoice` sets the bridge up on that machine: `enable`, `bots` (a list of `{ name, tokenFile }`),
 `defaultBot` (one of those names) and `listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service`
 user unit, which runs only during a call.

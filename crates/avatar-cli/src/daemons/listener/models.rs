@@ -17,7 +17,7 @@ pub(crate) fn load_voice_activity(avatar: &Configuration) -> io::Result<ScoredVo
     avatar.pieces.voice_activity(&path).map_err(unloadable)
 }
 
-pub(super) fn load_turn_judge(avatar: &Configuration) -> io::Result<TurnJudge> {
+pub(crate) fn load_turn_judge(avatar: &Configuration) -> io::Result<TurnJudge> {
     let path = avatar_assets::resolve(Asset::TurnModel, &avatar.asset_locations())?;
     let model = SmartTurnModel::load(&path).map_err(unloadable)?;
     let shared = SharedTurnModel(Arc::new(Mutex::new(model)));
@@ -36,7 +36,7 @@ impl TurnProbabilityModel for SharedTurnModel {
 }
 
 #[derive(Clone)]
-pub(super) struct TurnJudge(TurnDecision<SharedTurnModel>);
+pub(crate) struct TurnJudge(TurnDecision<SharedTurnModel>);
 
 impl TurnFinishedJudge for TurnJudge {
     fn finished(&mut self, audio: &[u8]) -> bool {
