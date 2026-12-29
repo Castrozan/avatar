@@ -113,6 +113,7 @@ fn conversation_utterance(
         holder,
         context: addressing.recent_turns.iter().cloned().collect(),
         observations: entry.signals.observations.clone(),
+        wake_floor: CONVERSATION_CONFIDENCE_FLOOR,
     }
 }
 

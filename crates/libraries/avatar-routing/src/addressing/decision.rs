@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use crate::addressing::request::{NOBODY, QUESTION};
 
 pub const WAKE_CONFIDENCE_FLOOR: f64 = 0.8;
+pub const GREETED_CALL_CONFIDENCE_FLOOR: f64 = 0.6;
 pub const CONVERSATION_CONFIDENCE_FLOOR: f64 = 0.6;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,5 +1,5 @@
 use avatar_routing::addressing::decision::{
-    CONVERSATION_CONFIDENCE_FLOOR, Verdict, WAKE_CONFIDENCE_FLOOR, verdict,
+    CONVERSATION_CONFIDENCE_FLOOR, Verdict, verdict,
 };
 use serde_json::{Value, json};
 
@@ -31,7 +31,7 @@ impl<'a> DecisionReport<'a> {
 
     pub(super) fn answered(&self, answers: &Value) -> Verdict {
         let confidence_floor = match self.utterance.phase {
-            Phase::Wake => WAKE_CONFIDENCE_FLOOR,
+            Phase::Wake => self.utterance.wake_floor,
             Phase::Conversation => CONVERSATION_CONFIDENCE_FLOOR,
         };
         let decided = verdict(answers, self.names, confidence_floor);

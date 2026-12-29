@@ -23,7 +23,7 @@ impl Phase {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Utterance {
     pub phase: Phase,
     pub text: String,
@@ -31,6 +31,7 @@ pub struct Utterance {
     pub holder: Option<Addressee>,
     pub context: Vec<Turn>,
     pub observations: Vec<String>,
+    pub wake_floor: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,7 +90,7 @@ fn with_called_name(
 
 impl Utterance {
     #[must_use]
-    pub fn wake(text: &str, context: Vec<Turn>, observations: Vec<String>) -> Self {
+    pub fn wake(text: &str, context: Vec<Turn>, observations: Vec<String>, wake_floor: f64) -> Self {
         Self {
             phase: Phase::Wake,
             text: text.to_owned(),
@@ -97,6 +98,7 @@ impl Utterance {
             holder: None,
             context,
             observations,
+            wake_floor,
         }
     }
 }
