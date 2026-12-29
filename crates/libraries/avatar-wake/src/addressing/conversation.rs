@@ -65,6 +65,9 @@ fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Sess
         return Heard::turned_or_kept(discord_greeting(addressing, entry, holder.as_ref()));
     }
     let utterance = conversation_utterance(addressing, entry, holder);
+    if utterance.holder.is_none() && candidates.is_empty() {
+        return undecided(addressing, entry, &utterance);
+    }
     match decided(addressing, &utterance, &candidates) {
         None => undecided(addressing, entry, &utterance),
         Some(verdict) => routed(addressing, entry, &verdict, &candidates),

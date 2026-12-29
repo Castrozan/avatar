@@ -18,9 +18,29 @@ impl SessionSource for View<'_> {
     }
 }
 
+impl View<'_> {
+    fn only_member(&self) -> Option<Addressee> {
+        let joined = self.boundaries.seat.sessions_to_tell(u64::MAX).ok()?;
+        let [member] = joined.as_slice() else {
+            return None;
+        };
+        let session = self
+            .known()
+            .into_iter()
+            .find(|session| session.pane == member.pane)?;
+        Some(Addressee {
+            pane: session.pane,
+            servant: session.servant,
+            heard_through: 0,
+            host: session.host,
+        })
+    }
+}
+
 impl AddressingBoundaries for View<'_> {
     fn addressee(&self) -> Option<Addressee> {
-        self.boundaries.seat.addressee().ok().flatten()
+        let held = self.boundaries.seat.addressee().ok().flatten();
+        held.or_else(|| self.only_member())
     }
 
     fn open_seat(&self) -> Option<Seat> {
