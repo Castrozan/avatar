@@ -73,9 +73,9 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing>
         notes: &mut dyn Diagnostics,
     ) -> Result<(), RecordError> {
         let heard = self.identifier.identify(&segment.audio, notes);
+        let details = details_of(segment, &text, started);
         let utterance = utterance_of(segment, text, heard.speaker);
         let now = self.timing.wall_seconds();
-        let details = details_of(segment, started);
         let entry = self.transcript.append(utterance, now, &details)?;
         self.keep_embedding(sequence_of(&entry), &heard.embedding)
     }
