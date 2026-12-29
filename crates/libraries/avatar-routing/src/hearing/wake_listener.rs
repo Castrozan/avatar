@@ -18,6 +18,7 @@ const CALL_PUNCTUATION: &[char] = &[',', '.', '!', '?', ';', ':'];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallPosition {
+    Greeted,
     Opening,
     Closing,
 }
@@ -80,9 +81,13 @@ impl<'a> WakeListener<'a> {
         let lead = leading_lead(&texts);
         let opening = || {
             self.opening_call(text, &words, &texts, lead)
-                .map(|session| Call {
+                .map(|(session, greeted)| Call {
                     session,
-                    position: CallPosition::Opening,
+                    position: if greeted {
+                        CallPosition::Greeted
+                    } else {
+                        CallPosition::Opening
+                    },
                 })
         };
         let closing = || {
@@ -101,7 +106,7 @@ impl<'a> WakeListener<'a> {
         words: &[WordMatch],
         texts: &[String],
         lead: usize,
-    ) -> Option<Session> {
+    ) -> Option<(Session, bool)> {
         if lead >= texts.len() {
             return None;
         }
@@ -113,7 +118,7 @@ impl<'a> WakeListener<'a> {
         let set_apart = words
             .get(lead + size)
             .is_none_or(|next| set_apart_by(text, last, next, CALL_PUNCTUATION));
-        (greeted || set_apart).then_some(session)
+        (greeted || set_apart).then_some((session, greeted))
     }
 
     fn closing_call(

@@ -6,8 +6,7 @@ use super::speaking::HeldKeys;
 
 const CONTEXT_SECONDS: f64 = 120.0;
 const CONTEXT_LINES: usize = 8;
-const UNBROKEN_PAUSE_SECONDS: f64 = 4.0;
-const LONG_SPEECH_SECONDS: f64 = 20.0;
+const QUIET_SECONDS: f64 = 2.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeardLine {
@@ -27,7 +26,6 @@ impl HeardLine {
 #[derive(Clone, Debug)]
 struct SpokenLine {
     text: String,
-    started_at: f64,
     ended_at: f64,
 }
 
@@ -40,7 +38,6 @@ impl RoomSpeech {
     pub(super) fn remember(&mut self, line: &HeardLine) {
         self.lines.push_back(SpokenLine {
             text: line.text.clone(),
-            started_at: line.started_at,
             ended_at: line.ended_at,
         });
         while self.lines.len() > CONTEXT_LINES
@@ -63,9 +60,7 @@ impl RoomSpeech {
     }
 
     pub(super) fn observations(&self, line: &HeardLine) -> Vec<String> {
-        std::iter::once(self.pause_before(line))
-            .chain(self.unbroken_speech(line))
-            .collect()
+        self.quiet_before(line).into_iter().collect()
     }
 
     fn recent<'a>(&'a self, line: &'a HeardLine) -> impl Iterator<Item = &'a SpokenLine> {
@@ -74,34 +69,14 @@ impl RoomSpeech {
         })
     }
 
-    fn pause_before(&self, line: &HeardLine) -> String {
-        match self.recent(line).last() {
-            None => format!("Nothing was heard in the {CONTEXT_SECONDS:.0} s before this line."),
-            Some(previous) => format!(
-                "The person paused {:.0} s before this line.",
-                (line.started_at - previous.ended_at).max(0.0)
-            ),
-        }
-    }
-
-    fn unbroken_speech(&self, line: &HeardLine) -> Option<String> {
-        let began = self
-            .lines
-            .iter()
-            .rev()
-            .try_fold(line.started_at, |began, previous| {
-                if began - previous.ended_at > UNBROKEN_PAUSE_SECONDS {
-                    Err(began)
-                } else {
-                    Ok(began.min(previous.started_at))
-                }
-            })
-            .unwrap_or_else(|began| began);
-        let seconds = line.ended_at - began;
-        (seconds >= LONG_SPEECH_SECONDS).then(|| {
-            format!(
-                "This line continues speech kept up for {seconds:.0} s with no pause over {UNBROKEN_PAUSE_SECONDS:.0} s."
-            )
-        })
+    fn quiet_before(&self, line: &HeardLine) -> Option<String> {
+        let Some(previous) = self.recent(line).last() else {
+            return Some(format!(
+                "Nothing was heard in the {CONTEXT_SECONDS:.0} s before this line."
+            ));
+        };
+        let quiet = line.started_at - previous.ended_at;
+        (quiet >= QUIET_SECONDS)
+            .then(|| format!("The person was quiet for at least {quiet:.0} s before this line."))
     }
 }

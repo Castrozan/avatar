@@ -31,13 +31,17 @@ fn called_at_the_wake(addressing: &VoiceAddressing, line: &HeardLine) -> Option<
         .into_iter()
         .filter(|(_, session)| *session == call.session)
         .collect();
+    let pushed = line.held_keys.pushed_to_talk(line.spoke_for());
+    if call.position == CallPosition::Greeted && !pushed {
+        return greeted_at_the_wake(addressing, heard);
+    }
     let utterance = Utterance::wake(
         heard,
         addressing.room.turns(line),
         wake_observations(addressing, line, call.position),
     );
     match decided(addressing, &utterance, &called) {
-        None if line.held_keys.pushed_to_talk(line.spoke_for()) => ignored(
+        None if pushed => ignored(
             addressing,
             "Ignored wake: spoken with a key held down and no decision came",
         ),
@@ -55,19 +59,16 @@ fn wake_observations(
         .room
         .observations(line)
         .into_iter()
-        .chain(std::iter::once(call_observation(
-            position,
-            opens_with_greeting(&line.text),
-        )))
+        .chain(std::iter::once(call_observation(position)))
         .chain(line.held_keys.push_to_talk_observation(line.spoke_for()))
         .collect()
 }
 
-fn call_observation(position: CallPosition, greeted: bool) -> String {
-    let observation = match (position, greeted) {
-        (CallPosition::Opening, true) => "The line opens with a greeting and the name.",
-        (CallPosition::Opening, false) => "The name opens the line.",
-        (CallPosition::Closing, _) => "The name ends the line, after a comma.",
+fn call_observation(position: CallPosition) -> String {
+    let observation = match position {
+        CallPosition::Greeted => "The line opens with a greeting and the name.",
+        CallPosition::Opening => "The name opens the line.",
+        CallPosition::Closing => "The name ends the line, after a comma.",
     };
     observation.to_owned()
 }
