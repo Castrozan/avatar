@@ -13,6 +13,7 @@ use crate::synthesis::contract::SpeechGenerator;
 
 const REFUSAL: &str = "Missing required field: text";
 const MAXIMUM_CHUNK_CHARACTERS: usize = 200;
+const LEADING_CHUNK_CHARACTERS: [usize; 2] = [40, 100];
 
 struct Order {
     client: ClientId,
@@ -20,12 +21,34 @@ struct Order {
 }
 
 fn speakable_chunks(text: &str) -> Result<Vec<String>, String> {
-    let chunks =
-        split_into_chunks(text, MAXIMUM_CHUNK_CHARACTERS).map_err(|fault| fault.to_string())?;
+    let mut remaining = text;
+    let mut chunks = Vec::new();
+    for maximum in LEADING_CHUNK_CHARACTERS {
+        let leading = first_chunk(remaining, maximum)?;
+        remaining = &remaining[leading.len()..];
+        chunks.push(leading);
+    }
+    chunks.extend(split(remaining, MAXIMUM_CHUNK_CHARACTERS)?);
     Ok(chunks
         .into_iter()
         .filter(|chunk| !is_blank(chunk))
         .collect())
+}
+
+fn first_chunk(text: &str, maximum: usize) -> Result<String, String> {
+    let minimum = maximum / 2;
+    let mut leading = String::new();
+    for piece in split(text, maximum)? {
+        if leading.chars().count() >= minimum {
+            break;
+        }
+        leading.push_str(&piece);
+    }
+    Ok(leading)
+}
+
+fn split(text: &str, maximum: usize) -> Result<Vec<String>, String> {
+    split_into_chunks(text, maximum).map_err(|fault| fault.to_string())
 }
 
 fn enqueue_event(turn_id: TurnId, plan: &OutputPlan) -> FloorEvent {

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::session::ClientId;
 use crate::speaking::runtime::channel::ChannelRelease;
@@ -13,6 +13,9 @@ pub(super) struct Progress {
     pub(super) sources: Vec<SpeechSource>,
     pub(super) failure: Option<String>,
     pub(super) chunk_error: Option<String>,
+    pub(super) requested: HashSet<usize>,
+    pub(super) wanted: HashSet<usize>,
+    pub(super) failed: HashMap<usize, String>,
     pub(super) sequence: Option<SpeechChunkSequence>,
     pub(super) ready: HashMap<usize, GeneratedSpeech>,
     pub(super) stops: Vec<StopAction>,
@@ -53,16 +56,18 @@ impl Turn {
         }
     }
 
-    pub(super) fn begin_synthesis(&mut self, index: usize, now_ms: u64) -> SpeechRequest {
+    pub(super) fn begin_synthesis(&mut self, index: usize, now_ms: u64) -> Option<SpeechRequest> {
+        let text = self.chunks.get(index)?.clone();
+        self.progress.requested.insert(index).then_some(())?;
         self.progress.timing.synthesis_started.get_or_insert(now_ms);
-        SpeechRequest {
-            text: self.chunks.get(index).cloned().unwrap_or_default(),
+        Some(SpeechRequest {
+            text,
             output_id: self.request.output_id(index),
             voice: self.request.voice.clone(),
             emotion: self.request.emotion.clone(),
             model: self.request.model.clone(),
             ..SpeechRequest::default()
-        }
+        })
     }
 
     pub(super) fn record_synthesis(&mut self, index: usize, speech: GeneratedSpeech, now_ms: u64) {
