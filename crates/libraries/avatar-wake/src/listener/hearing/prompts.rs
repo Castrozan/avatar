@@ -31,6 +31,7 @@ pub(in crate::listener) struct Dispatch<'a> {
     pub(in crate::listener) matched: &'a WakeMatch,
     pub(in crate::listener) setting: Setting,
     pub(in crate::listener) sequence: Option<i64>,
+    pub(in crate::listener) ordinary: bool,
 }
 
 impl Dispatch<'_> {
@@ -40,6 +41,10 @@ impl Dispatch<'_> {
     }
 
     fn prompt(&self, effects: &dyn WakeEffects) -> String {
+        if self.ordinary {
+            let session = &self.matched.session;
+            return format!("[to: {}] {}", session.servant, self.matched.message);
+        }
         let room = effects.room_name().unwrap_or_default();
         spoken_prompt(
             &self.matched.message,

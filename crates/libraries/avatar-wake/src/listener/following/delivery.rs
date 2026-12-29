@@ -5,7 +5,7 @@ use super::MEETING_SOURCE;
 use crate::addressing::{ConversationEntry, Signals};
 use crate::listener::boundaries::Boundaries;
 use crate::listener::failure::Boundary;
-use crate::listener::hearing::addressee_of;
+use crate::listener::hearing::{addressee_of, room_open_for};
 use crate::listener::hearing::prompts::{Dispatch, deliver};
 use crate::listener::hearing::setting::Setting;
 
@@ -14,17 +14,30 @@ pub(super) fn hand_and_deliver(
     boundaries: Boundaries,
     (matched, turn): (&WakeMatch, &Entry),
 ) -> Boundary<()> {
-    if !dry_run {
+    let ordinary = already_holding(boundaries, matched, turn)?;
+    if !dry_run && !ordinary {
         let addressee = addressee_of(&matched.session, turn.sequence);
         boundaries.seat.hand_to(&addressee)?;
     }
-    deliver_to_the_purpose(dry_run, boundaries, (matched, turn))
+    deliver_to_the_purpose(dry_run, boundaries, (matched, turn), ordinary)
+}
+
+fn already_holding(
+    boundaries: Boundaries,
+    matched: &WakeMatch,
+    turn: &Entry,
+) -> Boundary<bool> {
+    if from_the_meeting(turn) {
+        return Ok(false);
+    }
+    room_open_for(boundaries, &matched.session)
 }
 
 fn deliver_to_the_purpose(
     dry_run: bool,
     boundaries: Boundaries,
     (matched, turn): (&WakeMatch, &Entry),
+    ordinary: bool,
 ) -> Boundary<()> {
     let Some(setting) = setting_of(boundaries, turn)? else {
         return Ok(());
@@ -34,6 +47,7 @@ fn deliver_to_the_purpose(
         matched,
         setting,
         sequence: Some(turn.sequence),
+        ordinary,
     };
     deliver(boundaries.effects, &dispatch).map(|_| ())
 }
