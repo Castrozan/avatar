@@ -70,8 +70,12 @@ impl DecisionsApi {
 
     fn claim_the_connection(&self) -> bool {
         let now = millis_of(monotonic_seconds());
-        let used = self.used_at_millis.swap(now, Ordering::SeqCst);
-        used == 0 || now.saturating_sub(used) >= millis_of(WARM_FOR_SECONDS)
+        let used = self.used_at_millis.load(Ordering::SeqCst);
+        let idle = used == 0 || now.saturating_sub(used) >= millis_of(WARM_FOR_SECONDS);
+        idle && self
+            .used_at_millis
+            .compare_exchange(used, now, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
     }
 
     fn send(&self, body: &Value) -> Result<Value, String> {

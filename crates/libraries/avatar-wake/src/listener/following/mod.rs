@@ -74,7 +74,9 @@ fn next_check(boundaries: Boundaries) -> Phase {
 }
 
 fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
-    boundaries.effects.prepare_to_decide();
+    if boundaries.seat.speech_in_progress() {
+        boundaries.effects.prepare_to_decide();
+    }
     read_conversation(listener, boundaries);
     tell_the_joined(listener, boundaries);
     boundaries.effects.sleep(TRANSCRIPT_POLL_SECONDS);
