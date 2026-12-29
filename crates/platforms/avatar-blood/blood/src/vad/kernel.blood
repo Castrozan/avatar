@@ -46,10 +46,10 @@ fn Sums.add(mut s: Sums, x: simd<f32, 4>, row: [f32], at: u64) {
     s.h = add_product(s.h, x, lanes(row, at + 28))
 }
 
-/// `sum + x * w`, fused where the processor can. WebAssembly has no portable fused form.
+/// `sum + x * w`, fused on a Mac. A portable x86-64 build has no fused instruction and would call a slow function.
 @inline(always)
 fn add_product(sum: simd<f32, 4>, x: simd<f32, 4>, w: simd<f32, 4>) -> simd<f32, 4> {
-    if std.os.target() is .Wasm { sum + x * w } else { x.fma(w, sum) }
+    if std.os.target() is .MacOs { x.fma(w, sum) } else { sum + x * w }
 }
 
 /// Whether 64 sums fit in registers. ARM has 32 vector registers and x86-64 has 16.
