@@ -27,12 +27,26 @@ async fn synthesize_and_report<Generator: SpeechGenerator>(
     })));
 }
 
+const LOOKAHEAD: usize = 2;
+
 impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
     pub(crate) fn synthesize(&mut self, turn: TurnId, index: usize) {
+        self.state
+            .turns
+            .get_mut(&turn)
+            .into_iter()
+            .for_each(|record| {
+                record.progress.wanted.insert(index);
+            });
+        (index..=index + LOOKAHEAD).for_each(|ahead| self.request_synthesis(turn, ahead));
+        self.announce_settled(turn, index);
+    }
+
+    fn request_synthesis(&mut self, turn: TurnId, index: usize) {
         let now = self.services.clock.now_ms();
         let record = self.state.turns.get_mut(&turn);
         record
-            .map(|record| record.begin_synthesis(index, now))
+            .and_then(|record| record.begin_synthesis(index, now))
             .into_iter()
             .for_each(|request| self.spawn_synthesis(request, ChunkAddress { turn, index }));
     }
@@ -55,17 +69,19 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
         } = synthesized;
         match result {
             Ok(speech) => self.chunk_ready(turn, index, speech),
-            Err(fault) => self.chunk_failed(turn, &fault.to_string()),
+            Err(fault) => self.chunk_failed(turn, index, fault.to_string()),
         }
     }
 
-    fn chunk_failed(&mut self, turn: TurnId, message: &str) {
+    fn chunk_failed(&mut self, turn: TurnId, index: usize, message: String) {
         self.state
             .turns
             .get_mut(&turn)
             .into_iter()
-            .for_each(|record| record.progress.chunk_error = Some(message.to_owned()));
-        self.sequence_event(turn, SequenceEvent::ChunkFailed);
+            .for_each(|record| {
+                record.progress.failed.insert(index, message.clone());
+            });
+        self.announce_if_wanted(turn, index);
     }
 
     fn chunk_ready(&mut self, turn: TurnId, index: usize, speech: GeneratedSpeech) {
@@ -74,7 +90,42 @@ impl<Generator: SpeechGenerator + 'static> Runtime<Generator> {
         record
             .map(|record| record.record_synthesis(index, speech, now))
             .into_iter()
-            .for_each(|()| self.announce_ready(turn, index));
+            .for_each(|()| self.announce_if_wanted(turn, index));
+    }
+
+    fn announce_if_wanted(&mut self, turn: TurnId, index: usize) {
+        let wanted = self
+            .state
+            .turns
+            .get(&turn)
+            .is_some_and(|record| record.progress.wanted.contains(&index));
+        wanted
+            .then_some(())
+            .into_iter()
+            .for_each(|()| self.announce_settled(turn, index));
+    }
+
+    fn announce_settled(&mut self, turn: TurnId, index: usize) {
+        let settled = self.state.turns.get(&turn).map(|record| {
+            (
+                record.progress.ready.contains_key(&index),
+                record.progress.failed.get(&index).cloned(),
+            )
+        });
+        match settled {
+            Some((true, _)) => self.announce_ready(turn, index),
+            Some((false, Some(message))) => self.announce_failed(turn, &message),
+            _ => {}
+        }
+    }
+
+    fn announce_failed(&mut self, turn: TurnId, message: &str) {
+        self.state
+            .turns
+            .get_mut(&turn)
+            .into_iter()
+            .for_each(|record| record.progress.chunk_error = Some(message.to_owned()));
+        self.sequence_event(turn, SequenceEvent::ChunkFailed);
     }
 
     fn announce_ready(&mut self, turn: TurnId, index: usize) {
