@@ -1,7 +1,6 @@
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::pin::Pin;
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -9,12 +8,14 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
 
-use super::room::Bridge;
-use super::{audio, calls, playback};
-use crate::control::{Outcome, Refusal, Request};
+use super::hub::Hub;
+use super::slot::Slot;
+use super::{calls, connecting, keeping, playback, relaying};
+use crate::control::{BotStatus, Command, Outcome, Refusal, Request, Status};
+use crate::mixing::Hearing;
+use crate::presence::Snowflake;
 
 type RequestLines = Lines<BufReader<OwnedReadHalf>>;
-type Answering<'bridge> = Pin<Box<dyn Future<Output = ()> + Send + 'bridge>>;
 
 pub(super) fn only_instance(socket: &Path) -> io::Result<File> {
     socket.parent().map_or(Ok(()), std::fs::create_dir_all)?;
@@ -29,72 +30,133 @@ pub(super) fn bind(socket: &Path) -> io::Result<UnixListener> {
     UnixListener::bind(socket)
 }
 
-pub(super) async fn serve(listener: UnixListener, bridge: Arc<Bridge>) {
+pub(super) async fn serve(listener: UnixListener, hub: Arc<Hub>) {
     while let Ok((stream, _)) = listener.accept().await {
-        tokio::spawn(answer(Arc::clone(&bridge), stream));
+        tokio::spawn(answer(Arc::clone(&hub), stream));
     }
 }
 
-async fn answer(bridge: Arc<Bridge>, stream: UnixStream) {
+async fn answer(hub: Arc<Hub>, stream: UnixStream) {
     let (reading, writing) = stream.into_split();
     let mut lines = BufReader::new(reading).lines();
     let line = lines.next_line().await.ok().flatten().unwrap_or_default();
     match serde_json::from_str(&line) {
-        Ok(request) => answering(&bridge, request, lines, writing).await,
+        Ok(request) => answering(&hub, request, lines, writing).await,
         Err(_) => reply(writing, &Outcome::refused(Refusal::UnknownRequest)).await,
     }
 }
 
-fn answering(
-    bridge: &Arc<Bridge>,
-    request: Request,
+async fn answering(hub: &Arc<Hub>, request: Request, lines: RequestLines, writing: OwnedWriteHalf) {
+    if let Command::Status = request.command {
+        return status(hub, request.bot.as_deref(), writing).await;
+    }
+    let Some(slot) = hub.slot(request.bot.as_deref()) else {
+        return reply(writing, &Outcome::refused(Refusal::UnknownBot)).await;
+    };
+    dispatch(hub, slot, request.command, lines, writing).await;
+}
+
+async fn dispatch(
+    hub: &Arc<Hub>,
+    slot: &Arc<Slot>,
+    command: Command,
     lines: RequestLines,
     writing: OwnedWriteHalf,
-) -> Answering<'_> {
-    match request {
-        Request::Status => Box::pin(status(bridge, writing)),
-        Request::Join => Box::pin(join(bridge, writing)),
-        Request::Leave => Box::pin(leave(bridge, writing)),
-        Request::Play { path } => Box::pin(play(bridge, path, lines, writing)),
-        Request::Capture => Box::pin(capture(bridge, lines, writing)),
-        Request::Stream { rate } => Box::pin(stream(bridge, rate, lines, writing)),
+) {
+    match command {
+        Command::Status => {}
+        Command::Join { channel } => join(hub, slot, channel, writing).await,
+        Command::Leave => leave(slot, writing).await,
+        Command::Play { path } => play(slot, path, lines, writing).await,
+        Command::Capture { bots, separate } => {
+            capture(slot, Hearing { bots, separate }, lines, writing).await;
+        }
+        Command::Stream { rate } => stream(slot, rate, lines, writing).await,
     }
 }
 
-async fn status(bridge: &Bridge, writing: OwnedWriteHalf) {
-    reply(writing, &bridge.status()).await;
+async fn status(hub: &Hub, bot: Option<&str>, writing: OwnedWriteHalf) {
+    let Some(slots) = listed(hub, bot) else {
+        return reply(writing, &Outcome::refused(Refusal::UnknownBot)).await;
+    };
+    let mut bots = Vec::new();
+    for slot in slots {
+        let call = slot.connected().await.map(|bridge| bridge.status());
+        bots.push(BotStatus {
+            name: slot.name.clone(),
+            default: slot.name == hub.default_bot,
+            call: call.unwrap_or_default(),
+        });
+    }
+    reply(writing, &Status { bots }).await;
 }
 
-async fn join(bridge: &Arc<Bridge>, writing: OwnedWriteHalf) {
-    reply(writing, &calls::join(bridge).await).await;
+fn listed<'hub>(hub: &'hub Hub, bot: Option<&str>) -> Option<Vec<&'hub Arc<Slot>>> {
+    match bot {
+        None => Some(hub.slots().iter().collect()),
+        Some(_) => hub.slot(bot).map(|slot| vec![slot]),
+    }
 }
 
-async fn leave(bridge: &Bridge, writing: OwnedWriteHalf) {
-    calls::hang_up(bridge).await;
+async fn join(
+    hub: &Arc<Hub>,
+    slot: &Arc<Slot>,
+    channel: Option<Snowflake>,
+    writing: OwnedWriteHalf,
+) {
+    let mut held = slot.bridge.lock().await;
+    let bridge = match held.clone() {
+        Some(bridge) => bridge,
+        None => match connecting::connect(hub, slot).await {
+            Ok(bridge) => held.insert(bridge).clone(),
+            Err(refusal) => return reply(writing, &Outcome::refused(refusal)).await,
+        },
+    };
+    let outcome = calls::join(&bridge, channel).await;
+    if !outcome.succeeded() && !bridge.status().joined {
+        held.take();
+        keeping::close(&bridge).await;
+    }
+    reply(writing, &outcome).await;
+}
+
+async fn leave(slot: &Slot, writing: OwnedWriteHalf) {
+    let left = slot.bridge.lock().await.take();
+    if let Some(bridge) = left {
+        keeping::close(&bridge).await;
+    }
     reply(writing, &Outcome::DONE).await;
-    bridge.hung_up.notify_one();
 }
 
-async fn play(bridge: &Bridge, clip: PathBuf, lines: RequestLines, writing: OwnedWriteHalf) {
-    let outcome = playback::play(bridge, clip, abandoned(lines)).await;
+async fn play(slot: &Slot, clip: PathBuf, lines: RequestLines, writing: OwnedWriteHalf) {
+    let outcome = match slot.connected().await {
+        Some(bridge) => playback::play(&bridge, clip, abandoned(lines)).await,
+        None => Outcome::refused(Refusal::NotInACall),
+    };
     reply(writing, &outcome).await;
 }
 
-async fn stream(bridge: &Bridge, rate: u32, lines: RequestLines, writing: OwnedWriteHalf) {
-    let outcome = playback::stream(bridge, rate, lines.into_inner()).await;
+async fn stream(slot: &Slot, rate: u32, lines: RequestLines, writing: OwnedWriteHalf) {
+    let outcome = match slot.connected().await {
+        Some(bridge) => playback::stream(&bridge, rate, lines.into_inner()).await,
+        None => Outcome::refused(Refusal::NotInACall),
+    };
     reply(writing, &outcome).await;
 }
 
-async fn capture(bridge: &Bridge, lines: RequestLines, writing: OwnedWriteHalf) {
+async fn capture(slot: &Slot, hearing: Hearing, lines: RequestLines, writing: OwnedWriteHalf) {
+    let Some(bridge) = slot.connected().await else {
+        return;
+    };
     tokio::select! {
-        () = carried(bridge, writing) => {}
+        () = carried(&bridge, hearing, writing) => {}
         () = abandoned(lines) => {}
     }
 }
 
-async fn carried(bridge: &Bridge, writing: OwnedWriteHalf) {
+async fn carried(bridge: &super::room::Bridge, hearing: Hearing, writing: OwnedWriteHalf) {
     tokio::select! {
-        () = audio::relay(bridge, writing) => {}
+        () = relaying::relay(bridge, hearing, writing) => {}
         () = bridge.left() => {}
     }
 }

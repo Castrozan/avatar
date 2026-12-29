@@ -4,13 +4,9 @@ use async_trait::async_trait;
 use songbird::events::context_data::VoiceTick;
 use songbird::model::payload::{ClientDisconnect, Speaking};
 use songbird::{Event, EventContext, EventHandler};
-use tokio::io::AsyncWriteExt;
-use tokio::net::unix::OwnedWriteHalf;
-use tokio::sync::broadcast::Receiver;
-use tokio::sync::broadcast::error::RecvError;
 
-use super::room::{Bridge, Room};
-use crate::mixing::{Audience, frame_bytes, heard, mix};
+use super::room::Bridge;
+use crate::mixing::{HeardVoice, Tick};
 use crate::presence::Snowflake;
 
 pub(super) struct CallAudio {
@@ -43,39 +39,22 @@ impl CallAudio {
     }
 
     fn broadcast(&self, tick: &VoiceTick) {
-        let audience = self.bridge.audience();
-        let frame = mix(self.heard_voices(&self.bridge.room(), tick, audience));
-        drop(self.bridge.frames.send(frame_bytes(&frame).into()));
+        let voices = self.heard_voices(tick);
+        drop(self.bridge.ticks.send(Arc::new(Tick { voices })));
     }
 
-    fn heard_voices<'tick>(
-        &self,
-        room: &Room,
-        tick: &'tick VoiceTick,
-        audience: Audience,
-    ) -> Vec<&'tick [i16]> {
-        let voices = tick.speaking.iter();
-        voices
-            .filter(|(source, _)| heard(self.bridge.speaker(room, **source), audience))
-            .filter_map(|(_, voice)| voice.decoded_voice.as_deref())
+    fn heard_voices(&self, tick: &VoiceTick) -> Vec<HeardVoice> {
+        let room = self.bridge.room();
+        tick.speaking
+            .iter()
+            .filter_map(|(source, voice)| {
+                let pcm = voice.decoded_voice.as_deref()?;
+                Some(HeardVoice {
+                    user: room.sources.get(source).copied(),
+                    speaker: self.bridge.speaker(&room, *source),
+                    pcm: pcm.to_vec(),
+                })
+            })
             .collect()
     }
-}
-
-async fn next_frame(frames: &mut Receiver<Arc<[u8]>>) -> Option<Arc<[u8]>> {
-    let mut received = frames.recv().await;
-    while matches!(received, Err(RecvError::Lagged(_))) {
-        received = frames.recv().await;
-    }
-    received.ok()
-}
-
-async fn relayed(frames: &mut Receiver<Arc<[u8]>>, output: &mut OwnedWriteHalf) -> Option<()> {
-    let frame = next_frame(frames).await?;
-    output.write_all(&frame).await.ok()
-}
-
-pub(super) async fn relay(bridge: &Bridge, mut output: OwnedWriteHalf) {
-    let mut frames = bridge.frames.subscribe();
-    while relayed(&mut frames, &mut output).await.is_some() {}
 }

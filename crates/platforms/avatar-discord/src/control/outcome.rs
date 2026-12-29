@@ -11,6 +11,9 @@ pub enum Refusal {
     BridgeNotRunning,
     BridgeClosedTheConnection,
     UnknownRequest,
+    UnknownBot,
+    UnknownChannel,
+    GatewayRefused,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

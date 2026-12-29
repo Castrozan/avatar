@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use super::connection::{connect, send};
 use super::pace::Pace;
-use crate::control::{Outcome, Refusal, Request};
+use crate::control::{Command, Outcome, Refusal, Request};
 use crate::mixing::PCM_SAMPLE_BYTES;
 
 const NANOSECONDS_PER_SECOND: u64 = 1_000_000_000;
@@ -18,9 +18,9 @@ pub struct CallVoice {
     bytes_per_second: u64,
 }
 
-pub fn speak(socket: &Path, rate: u32) -> io::Result<CallVoice> {
+pub fn speak(socket: &Path, bot: Option<&str>, rate: u32) -> io::Result<CallVoice> {
     let mut stream = connect(socket)?;
-    send(&mut stream, &Request::Stream { rate })?;
+    send(&mut stream, &Request::to(bot, Command::Stream { rate }))?;
     let sample_bytes = u64::try_from(PCM_SAMPLE_BYTES).unwrap_or_default();
     Ok(CallVoice {
         stream,

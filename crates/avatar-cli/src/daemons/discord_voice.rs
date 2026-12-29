@@ -1,5 +1,6 @@
 use std::fs::File;
 use std::io::{self, Write};
+use std::num::NonZeroU64;
 use std::os::fd::AsFd;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -25,18 +26,44 @@ pub(crate) struct DiscordVoiceOptions {
 
 #[derive(Subcommand)]
 enum DiscordVoiceCommand {
-    #[command(about = "Start the bridge when needed and join the listener's voice channel")]
-    Join,
-    #[command(about = "Print whether the bot is in a call and the listener is with it")]
-    Status,
+    #[command(
+        about = "Start the bridge when needed and join the listener's voice channel, or the one given by --channel"
+    )]
+    Join {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+        #[arg(long, value_name = "ID")]
+        channel: Option<NonZeroU64>,
+    },
+    #[command(about = "Print every bot, its channel and who is there")]
+    Status {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+    },
     #[command(about = "Leave the call and stop the bridge")]
-    Leave,
+    Leave {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+    },
     #[command(about = "Play one WAV clip into the call and wait until it ends")]
-    Play { clip: PathBuf },
+    Play {
+        clip: PathBuf,
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+    },
     #[command(about = "Write the call's voices to stdout as 16 kHz mono signed 16-bit PCM")]
-    Capture,
+    Capture {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
+        #[arg(long)]
+        with_bots: bool,
+        #[arg(long)]
+        separate: bool,
+    },
     #[command(about = "Play 16-bit mono PCM from stdin into the call as it arrives")]
     Stream {
+        #[arg(long, value_name = "NAME")]
+        bot: Option<String>,
         #[arg(long, default_value_t = LIVE_VOICE_RATE)]
         rate: u32,
     },
@@ -47,12 +74,21 @@ enum DiscordVoiceCommand {
 impl DiscordVoiceCommand {
     fn run(&self, socket: PathBuf, configuration: &Configuration) -> io::Result<ExitCode> {
         match self {
-            Self::Join => reported(client::join(&socket, &mut SystemBridge::default())),
-            Self::Leave => reported(client::leave(&socket)),
-            Self::Play { clip } => reported(client::play(&socket, clip)),
-            Self::Status => status(&socket),
-            Self::Capture => capture(&socket),
-            Self::Stream { rate } => stream(&socket, *rate),
+            Self::Join { bot, channel } => reported(client::join(
+                &socket,
+                bot.as_deref(),
+                *channel,
+                &mut SystemBridge::default(),
+            )),
+            Self::Leave { bot } => reported(client::leave(&socket, bot.as_deref())),
+            Self::Play { clip, bot } => reported(client::play(&socket, bot.as_deref(), clip)),
+            Self::Status { bot } => status(&socket, bot.as_deref()),
+            Self::Capture {
+                bot,
+                with_bots,
+                separate,
+            } => capture(&socket, bot.as_deref(), *with_bots, *separate),
+            Self::Stream { rate, bot } => stream(&socket, bot.as_deref(), *rate),
             Self::Serve => serve_the_bridge(socket, configuration),
         }
     }
@@ -68,19 +104,24 @@ fn reported(outcome: Outcome) -> io::Result<ExitCode> {
     Ok(ExitCode::from(code))
 }
 
-fn status(socket: &Path) -> io::Result<ExitCode> {
-    printed(&serde_json::to_string(&client::status(socket))?)?;
+fn status(socket: &Path, bot: Option<&str>) -> io::Result<ExitCode> {
+    printed(&serde_json::to_string(&client::status(socket, bot))?)?;
     Ok(ExitCode::SUCCESS)
 }
 
-fn capture(socket: &Path) -> io::Result<ExitCode> {
+fn capture(
+    socket: &Path,
+    bot: Option<&str>,
+    with_bots: bool,
+    separate: bool,
+) -> io::Result<ExitCode> {
     let mut output = File::from(io::stdout().as_fd().try_clone_to_owned()?);
-    client::capture(socket, &mut output)?;
+    client::capture(socket, bot, with_bots, separate, &mut output)?;
     Ok(ExitCode::SUCCESS)
 }
 
-fn stream(socket: &Path, rate: u32) -> io::Result<ExitCode> {
-    let Ok(mut voice) = client::speak(socket, rate) else {
+fn stream(socket: &Path, bot: Option<&str>, rate: u32) -> io::Result<ExitCode> {
+    let Ok(mut voice) = client::speak(socket, bot, rate) else {
         return reported(Outcome::refused(Refusal::BridgeNotRunning));
     };
     drop(io::copy(&mut io::stdin().lock(), &mut voice));

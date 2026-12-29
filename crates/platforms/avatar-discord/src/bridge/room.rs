@@ -5,16 +5,19 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use songbird::{Call, Songbird};
 use tokio::sync::{Mutex as TurnMutex, Notify, broadcast, watch};
 
-use crate::mixing::{Audience, Speaker, speaker};
-use crate::presence::{CallStatus, Snowflake, VoiceChannel, VoicePresence, call_status};
+use crate::mixing::{Audience, Speaker, Tick, speaker};
+use crate::presence::{
+    CallStatus, Snowflake, Stay, VoiceChannel, VoicePresence, call_status, staying,
+};
 
-const BUFFERED_FRAMES: usize = 256;
+const BUFFERED_TICKS: usize = 256;
 
 #[derive(Default)]
 pub(super) struct Room {
     pub(super) presence: VoicePresence,
     pub(super) call: Option<VoiceChannel>,
     pub(super) sources: HashMap<u32, Snowflake>,
+    stay: Stay,
     joined: watch::Sender<bool>,
 }
 
@@ -22,23 +25,28 @@ pub(super) struct Bridge {
     pub(super) songbird: Songbird,
     pub(super) bot: Snowflake,
     pub(super) listener: Snowflake,
-    pub(super) frames: broadcast::Sender<Arc<[u8]>>,
+    pub(super) ticks: broadcast::Sender<Arc<Tick>>,
     pub(super) hung_up: Notify,
-    pub(super) connecting: TurnMutex<()>,
+    pub(super) closed: watch::Sender<bool>,
     pub(super) sounding: Arc<AtomicUsize>,
     room: Mutex<Room>,
 }
 
 impl Bridge {
-    pub(super) fn new(songbird: Songbird, bot: Snowflake, listener: Snowflake) -> Self {
+    pub(super) fn new(
+        songbird: Songbird,
+        bot: Snowflake,
+        listener: Snowflake,
+        sounding: Arc<AtomicUsize>,
+    ) -> Self {
         Self {
             songbird,
             bot,
             listener,
-            frames: broadcast::channel(BUFFERED_FRAMES).0,
+            ticks: broadcast::channel(BUFFERED_TICKS).0,
             hung_up: Notify::new(),
-            connecting: TurnMutex::default(),
-            sounding: Arc::default(),
+            closed: watch::channel(false).0,
+            sounding,
             room: Mutex::default(),
         }
     }
@@ -55,15 +63,22 @@ impl Bridge {
         call_status(&room.presence, room.call, self.bot, self.listener)
     }
 
+    pub(super) fn staying(&self) -> bool {
+        let room = self.room();
+        let (call, stay) = (room.call, room.stay);
+        staying(&room.presence, call, self.bot, self.listener, stay)
+    }
+
     fn announce(&self, room: &Room) {
         let joined = self.status_in(room).joined;
         room.joined
             .send_if_modified(|known| std::mem::replace(known, joined) != joined);
     }
 
-    pub(super) fn enter(&self, place: VoiceChannel) {
+    pub(super) fn enter(&self, place: VoiceChannel, stay: Stay) {
         let mut room = self.room();
         room.call = Some(place);
+        room.stay = stay;
         self.announce(&room);
     }
 
@@ -86,6 +101,15 @@ impl Bridge {
 
     pub(super) fn listener_place(&self) -> Option<VoiceChannel> {
         self.room().presence.channel_of(self.listener)
+    }
+
+    pub(super) fn is_in(&self, place: VoiceChannel) -> bool {
+        let room = self.room();
+        room.call == Some(place) && self.status_in(&room).joined
+    }
+
+    pub(super) fn place_of(&self, channel: Snowflake) -> Option<VoiceChannel> {
+        self.room().presence.voice_channel(channel)
     }
 
     pub(super) fn call(&self) -> Option<Arc<TurnMutex<Call>>> {

@@ -6,7 +6,7 @@ use avatar_control::camera::VirtualCameraEndpoints;
 use avatar_control::command::CommandEndpoints;
 use avatar_control::control::ControlPorts;
 use avatar_control::synthesis::assembly::SpeechVoiceSettings;
-use avatar_discord::bridge::BridgeConfiguration;
+use avatar_discord::bridge::{BotConfiguration, BridgeConfiguration};
 
 use super::Configuration;
 
@@ -77,7 +77,16 @@ impl Configuration {
             .discord
             .as_ref()
             .ok_or_else(|| io::Error::other(MISSING_DISCORD_SECTION))?;
-        BridgeConfiguration::new(&discord.bot_token_file, &discord.listener_user_id, socket)
+        let bots = discord.bots.iter().map(|bot| BotConfiguration {
+            name: bot.name.clone(),
+            token_file: bot.token_file.clone(),
+        });
+        BridgeConfiguration::new(
+            bots.collect(),
+            &discord.default_bot,
+            &discord.listener_user_id,
+            socket,
+        )
     }
 
     pub(crate) fn virtual_camera_endpoints(&self, devtools_port: u16) -> VirtualCameraEndpoints {

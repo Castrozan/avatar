@@ -1,6 +1,7 @@
 use twilight_gateway::Event;
+use twilight_model::channel::ChannelType;
 use twilight_model::gateway::payload::incoming::GuildCreate;
-use twilight_model::guild::Member;
+use twilight_model::guild::{Guild, Member};
 use twilight_model::id::Id;
 use twilight_model::voice::VoiceState;
 
@@ -25,7 +26,16 @@ fn learn(bridge: &Bridge, guild: &GuildCreate) {
     let states: Vec<_> = states
         .map(|state| seen(place, state, &guild.members))
         .collect();
-    bridge.room().presence.replace_guild(place, &states);
+    let mut room = bridge.room();
+    room.presence.replace_guild(place, &states);
+    room.presence.learn_voice_channels(place, voice_channels(guild));
+}
+
+fn voice_channels(guild: &Guild) -> Vec<Snowflake> {
+    let voice = [ChannelType::GuildVoice, ChannelType::GuildStageVoice];
+    let channels = guild.channels.iter();
+    let channels = channels.filter(|channel| voice.contains(&channel.kind));
+    channels.map(|channel| channel.id.into_nonzero()).collect()
 }
 
 fn record(bridge: &Bridge, state: &VoiceState) {
@@ -37,20 +47,27 @@ fn record(bridge: &Bridge, state: &VoiceState) {
 }
 
 fn seen(guild: Snowflake, state: &VoiceState, members: &[Member]) -> VoiceStateSeen {
+    let member = member_of(state, members);
     VoiceStateSeen {
         guild,
         user: state.user_id.into_nonzero(),
         channel: state.channel_id.map(Id::into_nonzero),
-        bot: is_bot(state, members),
+        bot: member.is_some_and(|member| member.user.bot),
+        name: member.map(display_name),
     }
 }
 
-fn is_bot(state: &VoiceState, members: &[Member]) -> bool {
+fn member_of<'a>(state: &'a VoiceState, members: &'a [Member]) -> Option<&'a Member> {
     let listed = || {
         members
             .iter()
             .find(|member| member.user.id == state.user_id)
     };
-    let member = state.member.as_ref().or_else(listed);
-    member.is_some_and(|member| member.user.bot)
+    state.member.as_ref().or_else(listed)
+}
+
+fn display_name(member: &Member) -> String {
+    let user = &member.user;
+    let name = member.nick.as_ref().or(user.global_name.as_ref());
+    name.unwrap_or(&user.name).clone()
 }

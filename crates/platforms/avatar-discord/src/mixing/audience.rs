@@ -15,11 +15,12 @@ pub enum Audience {
 }
 
 #[must_use]
-pub fn heard(speaker: Speaker, audience: Audience) -> bool {
+pub fn heard(speaker: Speaker, audience: Audience, bots: bool) -> bool {
     match speaker {
         Speaker::Listener => true,
         Speaker::Person => audience == Audience::Everyone,
-        Speaker::Bot | Speaker::Unknown => false,
+        Speaker::Bot => bots,
+        Speaker::Unknown => false,
     }
 }
 

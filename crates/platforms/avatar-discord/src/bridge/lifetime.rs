@@ -3,24 +3,27 @@ use std::time::Duration;
 
 use tokio::signal::unix::{SignalKind, signal};
 
+use super::hub::Hub;
 use super::room::Bridge;
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(5);
 const ABSENCE_LIMIT: Duration = Duration::from_mins(1);
+const VACANCY_INTERVAL: Duration = Duration::from_secs(2);
+const VACANCY_CHECKS: u32 = 2;
 
-fn absence_after(absence: Duration, listener_present: bool) -> Duration {
-    if listener_present {
+fn absence_after(absence: Duration, staying: bool) -> Duration {
+    if staying {
         Duration::ZERO
     } else {
         absence + CHECK_INTERVAL
     }
 }
 
-async fn listener_gone(bridge: &Bridge) {
+pub(super) async fn stay_over(bridge: &Bridge) {
     let mut absence = Duration::ZERO;
     while absence < ABSENCE_LIMIT {
         tokio::time::sleep(CHECK_INTERVAL).await;
-        absence = absence_after(absence, bridge.status().listener_present);
+        absence = absence_after(absence, bridge.staying());
     }
 }
 
@@ -33,16 +36,17 @@ async fn terminated() -> io::Result<()> {
     }
 }
 
-async fn dismissed(bridge: &Bridge) {
-    tokio::select! {
-        () = bridge.hung_up.notified() => {}
-        _ = terminated() => {}
+async fn vacated(hub: &Hub) {
+    let mut vacant = 0;
+    while vacant < VACANCY_CHECKS {
+        tokio::time::sleep(VACANCY_INTERVAL).await;
+        vacant = if hub.vacant() { vacant + 1 } else { 0 };
     }
 }
 
-pub(super) async fn ended(bridge: &Bridge) {
+pub(super) async fn ended(hub: &Hub) {
     tokio::select! {
-        () = listener_gone(bridge) => {}
-        () = dismissed(bridge) => {}
+        () = vacated(hub) => {}
+        _ = terminated() => {}
     }
 }

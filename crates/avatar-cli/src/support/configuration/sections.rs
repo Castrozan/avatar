@@ -99,8 +99,16 @@ pub(crate) struct MeetingConfiguration {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct DiscordConfiguration {
-    pub(crate) bot_token_file: PathBuf,
+    pub(crate) bots: Vec<DiscordBot>,
+    pub(crate) default_bot: String,
     pub(crate) listener_user_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DiscordBot {
+    pub(crate) name: String,
+    pub(crate) token_file: PathBuf,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]

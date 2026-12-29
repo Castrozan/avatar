@@ -2,7 +2,8 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 use super::connection::{answered, connect};
-use crate::control::{Outcome, Refusal, Request};
+use crate::control::{Command, Outcome, Refusal, Request};
+use crate::presence::Snowflake;
 
 const START_SECONDS: f64 = 30.0;
 const RETRY_SECONDS: f64 = 0.5;
@@ -14,11 +15,17 @@ pub trait Starting {
 }
 
 #[must_use]
-pub fn join(socket: &Path, starting: &mut impl Starting) -> Outcome {
+pub fn join(
+    socket: &Path,
+    bot: Option<&str>,
+    channel: Option<Snowflake>,
+    starting: &mut impl Starting,
+) -> Outcome {
     let Some(stream) = running_bridge(socket, starting) else {
         return Outcome::refused(Refusal::BridgeDidNotStart);
     };
-    answered(stream, &Request::Join).unwrap_or(Outcome::refused(Refusal::BridgeClosedTheConnection))
+    let request = Request::to(bot, Command::Join { channel });
+    answered(stream, &request).unwrap_or(Outcome::refused(Refusal::BridgeClosedTheConnection))
 }
 
 fn running_bridge(socket: &Path, starting: &mut impl Starting) -> Option<UnixStream> {

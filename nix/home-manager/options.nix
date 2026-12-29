@@ -108,9 +108,26 @@ in
     };
     discordVoice = {
       enable = lib.mkEnableOption "the Discord voice bridge that carries `avatar open --seat discord`";
-      botTokenFile = mkOption {
+      bots = mkOption {
+        type = types.listOf (
+          types.submodule {
+            options = {
+              name = mkOption {
+                type = types.strMatching "[a-z0-9][a-z0-9-]*";
+                description = "Name an agent gives to `avatar open --bot` and `avatar discord-voice --bot`.";
+              };
+              tokenFile = mkOption {
+                type = types.str;
+                description = "Path of a file holding the Discord bot token, read each time the bot connects.";
+              };
+            };
+          }
+        );
+        description = "Discord bots the bridge can connect, each when it is first asked to join a call and until it leaves.";
+      };
+      defaultBot = mkOption {
         type = types.str;
-        description = "Path of a file holding the Discord bot token, read each time the bridge starts.";
+        description = "Name of the bot used when a command names none; it must be one of `bots`.";
       };
       listenerUserId = mkOption {
         type = types.strMatching "[1-9][0-9]{16,19}";
@@ -145,6 +162,15 @@ in
       {
         assertion = cfg.discordVoice.enable -> pkgs.stdenv.hostPlatform.isLinux;
         message = "services.avatar: the Discord voice bridge runs on Linux only.";
+      }
+      {
+        assertion =
+          !cfg.discordVoice.enable
+          || (
+            lib.allUnique (map (bot: bot.name) cfg.discordVoice.bots)
+            && lib.elem cfg.discordVoice.defaultBot (map (bot: bot.name) cfg.discordVoice.bots)
+          );
+        message = "services.avatar: discordVoice.bots needs unique names and discordVoice.defaultBot must be one of them.";
       }
       {
         assertion =

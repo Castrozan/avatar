@@ -72,7 +72,11 @@ in
 }
 // lib.optionalAttrs (isLinux && avatar.discordVoice.enable) {
   discord = {
-    bot_token_file = avatar.discordVoice.botTokenFile;
+    bots = map (bot: {
+      inherit (bot) name;
+      token_file = bot.tokenFile;
+    }) avatar.discordVoice.bots;
+    default_bot = avatar.discordVoice.defaultBot;
     listener_user_id = avatar.discordVoice.listenerUserId;
   };
 }
