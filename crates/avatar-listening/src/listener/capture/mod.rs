@@ -11,7 +11,10 @@ pub use attention::{
     Attention, EveryVoice, FRAME_BYTES, Ignored, KNOWN_SIMILARITY, Kept, KnownVoices, Notice,
     VoiceMatch,
 };
-pub use commands::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device};
+pub use commands::{
+    DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device, discord_command,
+    is_discord_device,
+};
 pub use hearing::{BargeInHearing, NoBargeIn};
 pub use process::ProcessCapture;
 pub use saving::{AudioShelf, SavingCapture, SavingStream};

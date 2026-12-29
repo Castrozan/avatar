@@ -1,6 +1,7 @@
 pub mod addressee;
 pub mod channel;
 pub mod configuration;
+pub mod discord_bots;
 pub mod phase;
 pub mod seat;
 

@@ -12,7 +12,7 @@ use tokio::task::JoinHandle;
 
 use super::Environment;
 use super::brief::configured_brief;
-use super::seat::configured_seat;
+use super::seat::{configured_bot, configured_seat};
 use super::tasks::Launch;
 use crate::daemons::live::records::{RoomHolder, RunClock, StandardOutput, VoiceChoice};
 use crate::daemons::live::room::Room;
@@ -29,6 +29,7 @@ pub(super) struct Running {
 
 pub(super) struct Foundation {
     pub(super) seat: Seat,
+    pub(super) bot: Option<String>,
     pub(super) holders: RoomHolder,
     pub(super) choice: VoiceChoice,
     pub(super) connector: Connector,
@@ -74,6 +75,7 @@ impl Foundation {
         let (mut holders, choice, first_voice) = awaited_floor(environment).await;
         Ok(Self {
             seat: configured_seat(&environment.directory)?,
+            bot: configured_bot(&environment.directory)?,
             connector: provisioned(environment, &mut holders).await?,
             holders,
             choice,

@@ -19,6 +19,12 @@ pub(super) fn configuration_of(directory: &Path) -> io::Result<Value> {
     }
 }
 
+pub(super) fn configured_bot(directory: &Path) -> io::Result<Option<String>> {
+    let configuration = configuration_of(directory)?;
+    let bot = configuration.get("bot").and_then(Value::as_str);
+    Ok(bot.map(str::to_owned))
+}
+
 pub(super) fn configured_seat(directory: &Path) -> io::Result<Seat> {
     match configuration_of(directory)?.get("seat") {
         None => Ok(Seat::Room),

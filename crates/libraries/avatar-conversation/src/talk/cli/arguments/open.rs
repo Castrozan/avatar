@@ -26,6 +26,13 @@ pub struct OpenArguments {
         help = "room for this machine's microphone, discord for the Discord call, on the machine that runs its bridge"
     )]
     pub seat: Option<Seat>,
+    #[arg(
+        long,
+        value_name = "NAME",
+        overrides_with = "bot",
+        help = "Discord bot this agent speaks through in a Discord call; the default bot when left out"
+    )]
+    pub bot: Option<String>,
     #[arg(long, value_name = "HOST:PANE", value_parser = parse_agent, overrides_with = "agent")]
     pub agent: Option<AgentSpec>,
     #[arg(long, value_name = "TEXT", overrides_with = "brief")]

@@ -18,15 +18,27 @@ pub fn capture_command(device: &str) -> Vec<String> {
     words
 }
 
-fn discord_command() -> Vec<String> {
-    DISCORD_CAPTURE_COMMAND.map(str::to_owned).to_vec()
+const DISCORD_BOT_PREFIX: &str = "discord:";
+
+#[must_use]
+pub fn is_discord_device(device: &str) -> bool {
+    device == DISCORD_DEVICE || device.starts_with(DISCORD_BOT_PREFIX)
+}
+
+#[must_use]
+pub fn discord_command(device: &str) -> Vec<String> {
+    let mut words = DISCORD_CAPTURE_COMMAND.map(str::to_owned).to_vec();
+    if let Some(bot) = device.strip_prefix(DISCORD_BOT_PREFIX) {
+        words.extend(["--bot".to_owned(), bot.to_owned()]);
+    }
+    words
 }
 
 pub fn command_by_device(
     machine_command: impl Fn(&str) -> Vec<String>,
 ) -> impl Fn(&str) -> Vec<String> {
     move |device| match device {
-        DISCORD_DEVICE => discord_command(),
+        discord if is_discord_device(discord) => discord_command(discord),
         other => machine_command(other),
     }
 }

@@ -38,6 +38,22 @@ pub const fn speech_output(seat: Seat) -> &'static str {
 }
 
 #[must_use]
+pub fn human_source(seat: Seat, bot: Option<&str>) -> String {
+    match (seat, bot) {
+        (Seat::Discord, Some(bot)) => format!("discord:{bot}"),
+        _ => microphone_source(seat).to_owned(),
+    }
+}
+
+#[must_use]
+pub fn speech_output_through(seat: Seat, bot: Option<&str>) -> String {
+    match (seat, bot) {
+        (Seat::Discord, Some(bot)) => format!("discord:{bot}"),
+        _ => speech_output(seat).to_owned(),
+    }
+}
+
+#[must_use]
 pub fn seat_microphone_ready(seat: Seat, existing_sources: &[String]) -> bool {
     seat == Seat::Discord
         || existing_sources

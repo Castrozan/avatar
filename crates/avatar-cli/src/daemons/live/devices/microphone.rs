@@ -3,7 +3,7 @@ use std::io::ErrorKind::UnexpectedEof;
 use std::num::NonZeroUsize;
 use std::process::Stdio;
 
-use avatar_listening::listener::capture::{DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE};
+use avatar_listening::listener::capture::{discord_command, is_discord_device};
 use avatar_live::session::RATE;
 use avatar_room_audio::resampler::BandLimitedResampler;
 use tokio::io::AsyncReadExt;
@@ -57,14 +57,14 @@ fn machine_capture(device: &str) -> io::Result<Capture> {
 
 fn capture_of(device: &str) -> io::Result<Capture> {
     match device {
-        DISCORD_DEVICE => resampled(DISCORD_CAPTURE_COMMAND.map(str::to_owned).to_vec()),
+        discord if is_discord_device(discord) => resampled(discord_command(discord)),
         other => machine_capture(other),
     }
 }
 
 fn ended_with_the_call(device: &str, ended: io::Result<()>) -> io::Result<()> {
     match ended {
-        Err(failure) if device == DISCORD_DEVICE && failure.kind() == UnexpectedEof => Ok(()),
+        Err(failure) if is_discord_device(device) && failure.kind() == UnexpectedEof => Ok(()),
         other => other,
     }
 }

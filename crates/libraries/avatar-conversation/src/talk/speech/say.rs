@@ -6,7 +6,8 @@ use crate::talk::cli::arguments::SpeechArguments;
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::exec::run_checked;
 use crate::talk::ports::{Boundaries, Console};
-use crate::talk::state::seat::{current, speech_output};
+use crate::talk::state::discord_bots::bot_of_this_pane;
+use crate::talk::state::seat::{current, speech_output_through};
 use crate::voice_turns::{SpeechRequest, speech_command};
 
 fn request_of(speech: &SpeechArguments) -> SpeechRequest {
@@ -22,7 +23,9 @@ pub fn speech_argv(
     speech: &SpeechArguments,
 ) -> Result<Vec<String>, TalkFailure> {
     let seat = current(boundary)?;
-    Ok(speech_command(&request_of(speech), speech_output(seat)))
+    let bot = bot_of_this_pane(boundary);
+    let output = speech_output_through(seat, bot.as_deref());
+    Ok(speech_command(&request_of(speech), &output))
 }
 
 pub fn print_completed(console: &mut impl Console, completed: &CompletedSpeech) -> i32 {
@@ -60,6 +63,8 @@ pub fn speak_on_seat(
         emotion: "neutral".to_owned(),
         voice: None,
     };
-    let argv = speech_command(&request, speech_output(seat));
+    let bot = bot_of_this_pane(boundary);
+    let output = speech_output_through(seat, bot.as_deref());
+    let argv = speech_command(&request, &output);
     run_checked(boundary, &argv, Some(SPEECH_TIMEOUT_SECONDS)).map(|_| ())
 }

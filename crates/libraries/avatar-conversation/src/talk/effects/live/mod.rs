@@ -9,10 +9,10 @@ use floor::{give_the_floor, holds_the_floor, receiving_agent};
 pub use stage::{LiveStage, RoomStage};
 
 use crate::talk::cli::arguments::OpenArguments;
-use crate::talk::effects::{show_chosen_character, status};
+use crate::talk::effects::{enlist, show_chosen_character, status};
 use crate::talk::failure::TalkFailure;
 use crate::talk::ports::{AgentPane, Boundaries, ListeningRequest};
-use crate::talk::state::seat::{microphone_source, seat_name};
+use crate::talk::state::seat::{human_source, seat_name};
 use crate::talk::surfaces::seat_preparation::prepare;
 
 const LIVE_NEEDS_A_PANE: &str = "avatar open --live must run from an agent's herdr pane or Rex block: the live voice hands the room's tasks to that agent";
@@ -21,6 +21,9 @@ const LIVE_NEEDS_A_SERVANT: &str = "The live voice could not give the floor to t
 fn live_settings(open: &OpenArguments, seat: Seat) -> Map<String, Value> {
     let mut settings = Map::new();
     settings.insert("seat".to_owned(), json!(seat_name(seat)));
+    if let Some(bot) = &open.bot {
+        settings.insert("bot".to_owned(), json!(bot));
+    }
     if let Some(brief) = &open.brief {
         settings.insert("brief".to_owned(), json!(brief));
     }
@@ -34,13 +37,14 @@ fn listen_for_the_live_voice<Boundary: Boundaries>(
     stage: &mut impl LiveStage<Boundary>,
 ) -> Result<(), TalkFailure> {
     stage.bring_up(boundary, seat)?;
-    prepare(boundary, seat)?;
+    prepare(boundary, seat, open.bot.as_deref())?;
     show_chosen_character(boundary, open)?;
     boundary.begin_listening(&ListeningRequest {
         purpose: ListenerPurpose::Live,
-        human_source: microphone_source(seat).to_owned(),
+        human_source: human_source(seat, open.bot.as_deref()),
         settings: live_settings(open, seat),
-    })
+    })?;
+    enlist(boundary, seat, open.bot.as_deref(), false)
 }
 
 fn seat_the_live_voice<Boundary: Boundaries>(

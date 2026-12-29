@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use avatar_conversation::talk::state::seat::microphone_source;
+use avatar_conversation::talk::state::seat::human_source;
 use avatar_live::client::LiveClient;
 use avatar_live::conversation::Conversation;
 use tokio::task::{JoinHandle, spawn_local};
@@ -78,7 +78,7 @@ impl<'a> Launch<'a> {
     }
 
     fn microphone(&self) -> JoinHandle<()> {
-        let device = microphone_source(self.foundation.seat).to_owned();
+        let device = human_source(self.foundation.seat, self.foundation.bot.as_deref());
         let (voice, shutdown) = (self.voice.clone(), Arc::clone(self.shutdown));
         spawn_local(report_microphone(device, voice, shutdown))
     }

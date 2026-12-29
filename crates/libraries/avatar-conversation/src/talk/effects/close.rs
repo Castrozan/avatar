@@ -20,7 +20,7 @@ fn silence_and_leave(boundary: &mut impl Boundaries, seat: Seat) -> Result<(), T
     let argv = ["avatar", "command", "stop-speaking"];
     run_unchecked(boundary, &argv, Some(COMMAND_TIMEOUT_SECONDS))?;
     if seat == Seat::Discord {
-        discord::leave(boundary);
+        discord::leave_all(boundary, None);
     }
     Ok(())
 }
