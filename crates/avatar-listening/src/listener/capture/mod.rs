@@ -13,7 +13,7 @@ pub use attention::{
 };
 pub use commands::{
     DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device, discord_command,
-    is_discord_device,
+    hearing_device, is_discord_device,
 };
 pub use hearing::{BargeInHearing, NoBargeIn};
 pub use process::ProcessCapture;

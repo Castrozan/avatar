@@ -1,0 +1,1 @@
+{"does":"Each Discord bot keeps its own count of its own speaking: while one bot speaks, no other bot hears less, and separate capture never gates on speaking at all so people can interrupt.","paths":["crates/platforms/avatar-discord/src/bridge/slot.rs","crates/platforms/avatar-discord/src/bridge/relaying.rs"]}

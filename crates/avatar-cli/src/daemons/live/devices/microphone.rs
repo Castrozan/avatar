@@ -2,8 +2,10 @@ use std::io;
 use std::io::ErrorKind::UnexpectedEof;
 use std::num::NonZeroUsize;
 use std::process::Stdio;
+use std::time::Duration;
 
-use avatar_listening::listener::capture::{discord_command, is_discord_device};
+use avatar_listening::listener::capture::{discord_command, hearing_device, is_discord_device};
+use avatar_listening::listener::session::bots_of_directory;
 use avatar_live::session::RATE;
 use avatar_room_audio::resampler::BandLimitedResampler;
 use tokio::io::AsyncReadExt;
@@ -11,7 +13,9 @@ use tokio::process::{Child, ChildStdout, Command};
 
 use crate::daemons::live::voice::VoiceHandle;
 use crate::support::mac_capture::mac_capture_command;
+use crate::support::runtime::session_directory;
 
+const RELAUNCH_WAIT: Duration = Duration::from_secs(1);
 const CHUNKS_PER_SECOND: u32 = 10;
 const SAMPLE_WIDTH_BYTES: usize = 2;
 const SEAT_MICROPHONE_RATE: u32 = 16000;
@@ -102,9 +106,31 @@ async fn forward(
     }
 }
 
+fn heard_through(device: &str) -> String {
+    if is_discord_device(device) {
+        hearing_device(device, &bots_of_directory(&session_directory()))
+    } else {
+        device.to_owned()
+    }
+}
+
+fn some_bot_remains(device: &str) -> bool {
+    is_discord_device(device) && !bots_of_directory(&session_directory()).is_empty()
+}
+
+fn moved_to_another_bot(device: &str, ended: &io::Result<()>) -> bool {
+    matches!(ended, Err(failure) if failure.kind() == UnexpectedEof) && some_bot_remains(device)
+}
+
 pub(crate) async fn stream_microphone(device: String, voice: VoiceHandle) -> io::Result<()> {
-    let capture = capture_of(&device)?;
-    let mut recorder = start_recorder(&capture.command)?;
-    let output = recorder.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-    ended_with_the_call(&device, forward(output, capture, &voice).await)
+    loop {
+        let capture = capture_of(&heard_through(&device))?;
+        let mut recorder = start_recorder(&capture.command)?;
+        let output = recorder.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        let ended = forward(output, capture, &voice).await;
+        if !moved_to_another_bot(&device, &ended) {
+            return ended_with_the_call(&device, ended);
+        }
+        tokio::time::sleep(RELAUNCH_WAIT).await;
+    }
 }

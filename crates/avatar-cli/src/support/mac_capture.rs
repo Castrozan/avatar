@@ -1,8 +1,13 @@
 use std::env::current_exe;
 use std::path::PathBuf;
 
-use avatar_listening::listener::capture::{capture_command, command_by_device};
+use avatar_listening::listener::capture::{
+    capture_command, command_by_device, hearing_device, is_discord_device,
+};
+use avatar_listening::listener::session::bots_of_directory;
 use avatar_mac::client::{CALL_DEVICE, MEETING_FLAG, MEETING_MICROPHONE};
+
+use super::runtime::session_directory;
 
 const PROGRAM: &str = "avatar";
 
@@ -34,5 +39,10 @@ fn machine_words(device: &str) -> Vec<String> {
 }
 
 pub(crate) fn capture_words(device: &str) -> Vec<String> {
-    command_by_device(machine_words)(device)
+    let heard = if is_discord_device(device) {
+        hearing_device(device, &bots_of_directory(&session_directory()))
+    } else {
+        device.to_owned()
+    };
+    command_by_device(machine_words)(&heard)
 }

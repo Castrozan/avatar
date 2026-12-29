@@ -131,8 +131,21 @@ pub fn leave_all(boundary: &mut (impl Subprocess + Files), also: Option<&str>) {
     if !bots.contains(&also) {
         bots.push(also);
     }
+    drop(forget_all(boundary));
     for bot in &bots {
         leave(boundary, bot.as_deref());
     }
-    drop(forget_all(boundary));
+}
+
+pub fn release(boundary: &mut (impl Subprocess + Files), bot: Option<String>) {
+    let default = read_status(boundary, None)
+        .and_then(|status| status["name"].as_str().map(str::to_owned));
+    let named = |bot: &Option<String>| bot.clone().or_else(|| default.clone());
+    let leaving = named(&bot);
+    let still_used = registered(boundary)
+        .iter()
+        .any(|other| named(other) == leaving);
+    if !still_used {
+        leave(boundary, leaving.as_deref());
+    }
 }

@@ -1,3 +1,5 @@
+use crate::listener::session::DiscordBots;
+
 pub const DISCORD_DEVICE: &str = "discord";
 pub const DISCORD_CAPTURE_COMMAND: [&str; 3] = ["avatar", "discord-voice", "capture"];
 const PULSE_OPTIONS: [&str; 8] = [
@@ -32,6 +34,21 @@ pub fn discord_command(device: &str) -> Vec<String> {
         words.extend(["--bot".to_owned(), bot.to_owned()]);
     }
     words
+}
+
+#[must_use]
+pub fn hearing_device(device: &str, registered: &DiscordBots) -> String {
+    let Some(heard) = device.strip_prefix(DISCORD_BOT_PREFIX).map(Some).or_else(|| {
+        (device == DISCORD_DEVICE).then_some(None)
+    }) else {
+        return device.to_owned();
+    };
+    let kept = registered.values().any(|bot| bot.as_deref() == heard);
+    match registered.values().next() {
+        Some(Some(name)) if !kept => format!("{DISCORD_BOT_PREFIX}{name}"),
+        Some(None) if !kept => DISCORD_DEVICE.to_owned(),
+        _ => device.to_owned(),
+    }
 }
 
 pub fn command_by_device(

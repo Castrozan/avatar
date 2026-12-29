@@ -26,6 +26,16 @@ pub fn register(
     write(boundary, &bots)
 }
 
+pub fn unregister(
+    boundary: &mut (impl Files + Environment),
+) -> Result<Option<Option<String>>, TalkFailure> {
+    let mut bots = read(boundary);
+    let pane = this_pane(boundary).unwrap_or_default();
+    let removed = bots.remove(&pane);
+    write(boundary, &bots)?;
+    Ok(removed)
+}
+
 pub fn forget_all(files: &mut impl Files) -> Result<(), TalkFailure> {
     write(files, &DiscordBots::new())
 }
