@@ -226,17 +226,37 @@ once and stays there.
 
 The call stays open for as long as you are in the channel, however long the avatar is silent. Everyone in the channel is
 heard and other bots are not; while the avatar speaks, only your voice interrupts it. Naming a Servant in the call gives
-it the floor, as in the room. Leaving the channel ends the call, deletes its transcript, sends the bot out and stops the
-bridge. No agent joins a channel by itself or follows you between channels.
+it the floor, as in the room. Leaving the channel ends the call, deletes its transcript, sends every bot out and stops
+the bridge. No agent joins a channel by itself or follows you between channels.
 
 `avatar open --live --seat discord` puts the call on the [live voice](#live-voice) instead. The live voice hears the
 call through `avatar discord-voice capture` and speaks through `avatar discord-voice stream`, which plays 16-bit mono PCM into the
 call as it arrives and never runs more than a fifth of a second ahead, so an interruption cuts the voice at once. It
 ends without a failure when the call does.
 
-`services.avatar.discordVoice` sets the bridge up on that machine: `enable`, `botTokenFile` for the bot's token and
-`listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service` user unit, which runs only during
-a call. `avatar discord-voice status` prints whether the bot is in a call and whether you are in it.
+One bridge process holds many bots and many calls. Each bot is a name and a token file; a bot connects to Discord when
+it is first asked to join and disconnects when it leaves, and the process starts on demand and stops when no bot is in a
+call. Every `avatar discord-voice` subcommand takes `--bot NAME` and uses the default bot when it is left out.
+`avatar open --seat discord --bot NAME` makes that agent speak through that bot, in the normal and in the live
+conversation. When several agents share one call and the floor passes between them, each speaks through the bot it
+opened with, and an agent that named none uses the default bot. The conversation hears the call once, through the bot of
+the agent that opened it, not once per bot.
+
+`avatar discord-voice join --bot NAME` enters the owner's channel and stays while the owner is in it.
+`avatar discord-voice join --bot NAME --channel ID` enters that voice channel instead and stays while any person is in it.
+Both wait one minute after the last reason to stay is gone. `avatar discord-voice status [--bot NAME]` prints JSON with
+every bot's name, whether it is the default, whether it is `joined`, its `channel`, whether the owner is there
+(`listener_present`) and who is `present` with their Discord id, display name and whether each is a bot.
+
+`avatar discord-voice capture [--bot NAME]` writes the call as 16 kHz mono 16-bit PCM, hearing the owner and other
+people but not bots, and never the bot's own voice. `--with-bots` adds the other bots. `--separate` keeps the speakers
+apart: it writes one JSON line per speaker for every 20 ms, with `user` (Discord id), `name`, `bot` and `pcm` (base64 of
+the 16-bit PCM). While the avatar speaks, no person but the owner is heard in either form; bots are heard whenever
+`--with-bots` is set.
+
+`services.avatar.discordVoice` sets the bridge up on that machine: `enable`, `bots` (a list of `{ name, tokenFile }`),
+`defaultBot` (one of those names) and `listenerUserId` for your Discord user id. It adds the `avatar-discord-voice.service`
+user unit, which runs only during a call.
 
 ## Several machines
 
@@ -277,7 +297,8 @@ hand-off tool returns at once, and the answer reaches it later as a user message
 without an answer the voice hears that the agent is still working, and after five minutes it says no answer came.
 Opening claims the floor for the opening pane, and naming another live Servant hands it over as in any conversation,
 because the bridge writes each finished turn to the shared transcript: the room's lines as `human`, its own as speaker
-`avatar`.
+`avatar`. In a Discord call the voice speaks through the bot of the agent that holds the floor, so each agent is
+heard from the bot it opened with.
 
 ## Wake by name
 

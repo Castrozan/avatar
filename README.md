@@ -59,7 +59,7 @@ inputs.avatar.inputs.nixpkgs.follows = "nixpkgs";
   installs the published binary instead of compiling the workspace. Pass it to `services.avatar.rustPackage`, with the
   archive as a `flake = false` input for the same commit as the flake; evaluation fails when the two differ.
 
-- `services.avatar.discordVoice` adds the Discord voice bridge on Linux: set `enable`, `botTokenFile` and
+- `services.avatar.discordVoice` adds the Discord voice bridge on Linux: set `enable`, `bots`, `defaultBot` and
   `listenerUserId`. See [Discord calls](runtime/README.md#discord-calls).
 
 The machine also has to provide what the avatar calls but does not own: a `hex.service` user unit serving local
@@ -96,7 +96,7 @@ the `services.avatar` options.
 | `ports` | `websocket` (8765), `http` (8766), `renderer` (3000) |
 | `camera` | `device` (`/dev/video10`) |
 | `meeting` | `browser_directory`, the user-data directory of the Chrome that holds the call; unset, `avatar meeting start` uses the Chrome default of the system |
-| `discord` | `bot_token_file`, `listener_user_id`; the bridge is configured only when the section is present |
+| `discord` | `bots` (a list of `name` and `token_file`), `default_bot`, `listener_user_id`; the bridge is configured only when the section is present |
 | `pieces` | `speech_features` and `voice_activity` (each `rust` or `blood`), the language each swappable piece runs in; see [Blood pieces](#blood-pieces) |
 
 ```json
