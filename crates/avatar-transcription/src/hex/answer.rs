@@ -3,9 +3,14 @@ use crate::error::{Outcome, missing_field};
 use crate::segment::clean_transcript;
 use serde_json::Value;
 
+const QUEUE_FULL_STATUS: u16 = 429;
+
 pub(super) fn accepted(status: u16, answer: Value) -> Outcome<Value> {
     if status == 200 {
         return Ok(answer);
+    }
+    if status == QUEUE_FULL_STATUS {
+        return Err(crate::error::TranscriptionError::Busy);
     }
     Err(crate::error::TranscriptionError::Refused {
         code: refusal_code_text(&answer),

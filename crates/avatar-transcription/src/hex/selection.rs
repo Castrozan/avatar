@@ -4,6 +4,7 @@ use serde::Deserialize;
 
 pub(super) const CONTROL_PATH: &str = "/control";
 pub(super) const STATUS_COMMAND: &str = r#"{"version":6,"command":"status"}"#;
+const IDLE_CAPTURE: &str = "idle";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ModelPreference {
@@ -20,12 +21,26 @@ pub struct SelectedModel {
 #[derive(Deserialize)]
 struct HexStatus {
     model: Option<SelectedModel>,
+    capture: Option<HexCapture>,
+}
+
+#[derive(Deserialize)]
+struct HexCapture {
+    state: String,
 }
 
 #[must_use]
 pub fn selected_model_of(status: &[u8]) -> Option<SelectedModel> {
     let status: HexStatus = serde_json::from_slice(status).ok()?;
     status.model
+}
+
+#[must_use]
+pub fn dictation_under_way(status: &[u8]) -> bool {
+    serde_json::from_slice::<HexStatus>(status)
+        .ok()
+        .and_then(|status| status.capture)
+        .is_some_and(|capture| capture.state != IDLE_CAPTURE)
 }
 
 pub fn model_and_language<'answer>(

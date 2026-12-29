@@ -1,0 +1,1 @@
+{"does":"While Hex is capturing a dictation, transcription of other speech waits for it, for at most twenty seconds, so dictating is never slowed by a call.","paths":["crates/avatar-transcription/src/hex"]}

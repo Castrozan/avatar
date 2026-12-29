@@ -3,7 +3,7 @@ mod exchange;
 mod request;
 mod selection;
 
-use crate::error::{Outcome, malformed, transport_failure};
+use crate::error::{Outcome, TranscriptionError, malformed, transport_failure};
 use crate::http::HttpSender;
 use crate::segment::wav_bytes;
 use answer::{accepted, transcript_of};
@@ -12,9 +12,14 @@ use request::{HexDiscovery, discovery_of};
 use selection::{CONTROL_PATH, ModelPreference, STATUS_COMMAND};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+const RETRY_AFTER: Duration = Duration::from_millis(150);
+const DICTATION_PRIORITY: Duration = Duration::from_secs(20);
+const GIVE_UP_AFTER: Duration = Duration::from_secs(120);
 
 pub use request::{HexModel, hex_discovery_file, installed_model, transcription_path};
-pub use selection::{SelectedModel, model_and_language, selected_model_of};
+pub use selection::{SelectedModel, dictation_under_way, model_and_language, selected_model_of};
 
 #[derive(Debug, Clone)]
 pub struct HexClient<S> {
@@ -48,6 +53,50 @@ impl<S: HttpSender> HexClient<S> {
         let path = transcription_path(model, language);
         let answer = self.post_segment(&discovery, &path, pcm).await?;
         transcript_of(&answer)
+    }
+
+    pub async fn transcribe_with_model(
+        &self,
+        pcm: &[u8],
+        language: Option<&str>,
+        model: &str,
+    ) -> Outcome<String> {
+        let discovery = read_discovery(&self.discovery_file).await?;
+        let path = transcription_path(model, language);
+        let answer = self.post_segment(&discovery, &path, pcm).await?;
+        transcript_of(&answer)
+    }
+
+    pub async fn transcribe_when_free(
+        &self,
+        pcm: &[u8],
+        language: Option<&str>,
+        model: &str,
+    ) -> Outcome<String> {
+        let started = Instant::now();
+        loop {
+            let waited = started.elapsed();
+            if waited < DICTATION_PRIORITY && self.dictation_under_way().await {
+                tokio::time::sleep(RETRY_AFTER).await;
+                continue;
+            }
+            match self.transcribe_with_model(pcm, language, model).await {
+                Err(TranscriptionError::Busy) if waited < GIVE_UP_AFTER => {
+                    tokio::time::sleep(RETRY_AFTER).await;
+                }
+                outcome => return outcome,
+            }
+        }
+    }
+
+    async fn dictation_under_way(&self) -> bool {
+        let Ok(discovery) = read_discovery(&self.discovery_file).await else {
+            return false;
+        };
+        let call = HexCall::sending_json(CONTROL_PATH, STATUS_COMMAND.into());
+        self.exchange(&discovery, call)
+            .await
+            .is_ok_and(|(_, body)| dictation_under_way(&body))
     }
 
     async fn list_models(&self, discovery: &HexDiscovery) -> Outcome<Vec<HexModel>> {

@@ -2,6 +2,7 @@ use serde_json::Value;
 use std::fmt;
 
 const NO_MODEL_MESSAGE: &str = "Hex has no transcription model installed";
+const BUSY_MESSAGE: &str = "Hex has a full transcription queue";
 
 pub type Outcome<T> = Result<T, TranscriptionError>;
 
@@ -11,6 +12,7 @@ pub enum TranscriptionError {
     Status { code: u16, reason: String },
     Refused { code: String },
     NoModelInstalled,
+    Busy,
     MalformedBody(String),
     MissingField(String),
 }
@@ -22,6 +24,7 @@ impl fmt::Display for TranscriptionError {
             Self::Status { code, reason } => write!(formatter, "HTTP Error {code}: {reason}"),
             Self::Refused { code } => write!(formatter, "Hex refused the segment: {code}"),
             Self::NoModelInstalled => formatter.write_str(NO_MODEL_MESSAGE),
+            Self::Busy => formatter.write_str(BUSY_MESSAGE),
             Self::MissingField(field) => write!(formatter, "'{field}'"),
         }
     }
