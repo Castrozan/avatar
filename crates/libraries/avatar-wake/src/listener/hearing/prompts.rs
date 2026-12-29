@@ -43,7 +43,7 @@ impl Dispatch<'_> {
     fn prompt(&self, effects: &dyn WakeEffects) -> String {
         if self.ordinary {
             let session = &self.matched.session;
-            return format!("[to: {}] {}", session.servant, self.matched.message);
+            return format!("[voice] [to: {}] {}", session.servant, self.matched.message);
         }
         let room = effects.room_name().unwrap_or_default();
         spoken_prompt(
