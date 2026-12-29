@@ -11,6 +11,7 @@ use crate::listener::machine::WakeListener;
 
 pub(super) const STRANGER_DETAIL: &str = "stranger";
 const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
+const SPEECH_ENDED: &str = "speech_ended";
 
 #[derive(Debug)]
 pub(in crate::listener) struct Untold {
@@ -19,6 +20,7 @@ pub(in crate::listener) struct Untold {
     to: AddressedTo,
     woken_pane: Option<String>,
     in_a_meeting: bool,
+    spoken_until: Option<f64>,
 }
 
 impl Untold {
@@ -31,6 +33,7 @@ impl Untold {
             to,
             woken_pane: woken.map(|found| found.session.pane.clone()),
             in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),
+            spoken_until: turn.details.get(SPEECH_ENDED).and_then(Value::as_f64),
         }
     }
 
@@ -69,7 +72,11 @@ fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()
 }
 
 fn report_told(boundaries: Boundaries, untold: &Untold, pane: &str, how: &str) {
-    let line = format!("Told {pane} line {} by {how}", untold.sequence);
+    let since = untold.spoken_until.map_or_else(String::new, |ended| {
+        let waited = boundaries.effects.wall_seconds() - ended;
+        format!(", {waited:.1} s after the speech ended")
+    });
+    let line = format!("Told {pane} line {} by {how}{since}", untold.sequence);
     boundaries.effects.report(&line);
 }
 
