@@ -36,6 +36,7 @@ pub(super) fn details_of(
     segment: &QueuedSegment,
     text: &str,
     transcription_started: f64,
+    is_stranger: bool,
 ) -> JsonObject {
     let mut details = JsonObject::default();
     let finished = segment.turn_finished && reads_finished(text);
