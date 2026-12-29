@@ -10,13 +10,36 @@ use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
 use crate::listener::speaker_identity::append_embedding;
 
+const SENTENCE_ENDINGS: &[char] = &['.', '!', '?', '…'];
+const DANGLING_WORDS: &[&str] = &[
+    "and", "but", "or", "so", "then", "when", "while", "because", "that", "which", "if", "of",
+    "to", "the", "a", "an", "i", "i'm", "i'll", "you", "he", "she", "it", "we", "they", "my",
+    "your", "with", "for", "in", "on", "at", "like", "uh", "um", "uhm", "er", "hmm", "e", "que",
+    "mas", "ou", "então", "eu", "ele", "ela", "tipo", "é", "né", "de", "para", "com", "se",
+];
+
+fn reads_finished(text: &str) -> bool {
+    let trimmed = text.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')'));
+    if !trimmed.ends_with(SENTENCE_ENDINGS) {
+        return false;
+    }
+    let last_word = trimmed
+        .rsplit(char::is_whitespace)
+        .next()
+        .unwrap_or_default()
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '\'')
+        .to_lowercase();
+    !DANGLING_WORDS.contains(&last_word.as_str())
+}
+
 pub(super) fn details_of(
     segment: &QueuedSegment,
+    text: &str,
     transcription_started: f64,
-    is_stranger: bool,
 ) -> JsonObject {
     let mut details = JsonObject::default();
-    details.set("turn_finished", Json::Bool(segment.turn_finished));
+    let finished = segment.turn_finished && reads_finished(text);
+    details.set("turn_finished", Json::Bool(finished));
     details.set("speech_ended", Json::Float(segment.heard.speech_ended));
     details.set("segment_opened", Json::Float(segment_opened(segment)));
     details.set("segment_closed", Json::Float(segment.heard.segment_closed));

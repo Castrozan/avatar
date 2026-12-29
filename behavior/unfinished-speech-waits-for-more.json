@@ -1,0 +1,1 @@
+{"does":"A transcribed utterance that has no sentence-final punctuation or ends on a connective, pronoun or filler is not a finished turn, whatever the audio judge said, so it waits for more speech before it reaches the agent; a finished one is not slowed.","paths":["crates/avatar-listening/src/listener/daemon/recording"]}

@@ -89,7 +89,7 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archiv
         keep_in_archive(&self.archive, (segment, &text, &heard), notes);
         let utterance = utterance_of(segment, text, heard.speaker);
         let now = self.timing.wall_seconds();
-        let details = details_of(segment, started, is_stranger);
+        let details = details_of(segment, &text, started, is_stranger);
         let entry = self.transcript.append(utterance, now, &details)?;
         keep_embedding(&self.embeddings_path, sequence_of(&entry), &heard.embedding)
     }
