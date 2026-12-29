@@ -1,3 +1,4 @@
+use avatar_floor::quiet::ListenerPurpose;
 use avatar_routing::names::session::Session;
 
 use super::boundaries::{Boundaries, WakeEffects};
@@ -70,16 +71,25 @@ fn wake(
 }
 
 fn open_for(dry_run: bool, boundaries: Boundaries, matched: &WakeMatch) -> Boundary<()> {
+    let ordinary = room_open_for(boundaries, &matched.session)?;
     let dispatch = Dispatch {
         dry_run,
         matched,
         setting: Setting::Opening,
         sequence: None,
+        ordinary,
     };
-    if !deliver(boundaries.effects, &dispatch)? {
+    if !deliver(boundaries.effects, &dispatch)? || ordinary {
         return Ok(());
     }
     open_and_hand(boundaries, matched)
+}
+
+pub(super) fn room_open_for(boundaries: Boundaries, session: &Session) -> Boundary<bool> {
+    let conversation = boundaries.seat.listening_purpose()? == Some(ListenerPurpose::Conversation);
+    let held = boundaries.seat.addressee()?;
+    Ok(conversation
+        && held.is_some_and(|held| held.pane == session.pane && held.host == session.host))
 }
 
 fn open_and_hand(boundaries: Boundaries, matched: &WakeMatch) -> Boundary<()> {
