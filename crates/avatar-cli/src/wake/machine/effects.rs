@@ -94,7 +94,13 @@ impl WakeEffects for Machine {
 
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()> {
         let words = ["a2a", "notify", "--sender", "voice", pane, text];
-        agent_command(host, &words).map(|_| ())
+        let code = agent_command(host, &words)?;
+        if code == 0 {
+            return Ok(());
+        }
+        Err(BoundaryFailure::Unavailable(format!(
+            "a2a notify exited with status {code}"
+        )))
     }
 
     fn agent_panes(&self) -> Option<Vec<AgentPane>> {

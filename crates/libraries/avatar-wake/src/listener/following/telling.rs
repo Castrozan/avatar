@@ -56,14 +56,21 @@ fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()
     let host = host_of(boundaries, joined);
     if untold.woken_pane.as_deref() != Some(&joined.pane) {
         if untold.asks_for_an_answer(boundaries, &joined.pane) {
-            handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
+            let how = handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
+            report_told(boundaries, untold, &joined.pane, how);
         } else {
             boundaries
                 .effects
                 .notify_at_idle(&joined.pane, &untold.line, host)?;
+            report_told(boundaries, untold, &joined.pane, "notify");
         }
     }
     boundaries.seat.note_told(&joined.pane, untold.sequence)
+}
+
+fn report_told(boundaries: Boundaries, untold: &Untold, pane: &str, how: &str) {
+    let line = format!("Told {pane} line {} by {how}", untold.sequence);
+    boundaries.effects.report(&line);
 }
 
 fn still_untold(boundaries: Boundaries, untold: &Untold) -> bool {
@@ -77,7 +84,12 @@ fn still_untold(boundaries: Boundaries, untold: &Untold) -> bool {
     };
     for session in joined.iter().filter(|session| !session.listening) {
         if let Err(failure) = tell(boundaries, untold, session) {
-            let line = format!("Could not tell {}: {}", session.pane, failure.message());
+            let line = format!(
+                "Dropped line {} for {}: {}",
+                untold.sequence,
+                session.pane,
+                failure.message()
+            );
             boundaries.effects.report(&line);
         }
     }
@@ -87,7 +99,13 @@ fn still_untold(boundaries: Boundaries, untold: &Untold) -> bool {
 pub(super) fn tell_the_joined(listener: &mut WakeListener, boundaries: Boundaries) {
     let purpose = boundaries.seat.listening_purpose().ok().flatten();
     if listener.dry_run || purpose != Some(ListenerPurpose::Conversation) {
-        listener.untold.clear();
+        for untold in listener.untold.drain(..) {
+            let line = format!(
+                "Dropped line {}: the room is no longer an open conversation",
+                untold.sequence
+            );
+            boundaries.effects.report(&line);
+        }
     }
     listener
         .untold
