@@ -171,7 +171,8 @@ fn decide_whom_it_addresses(
         Heard::Kept => None,
     };
     let to = note_the_addressee(boundaries, &turn, found.as_ref())?;
-    listener.untold.push(Untold::new(&turn, to, found.as_ref()));
+    let untold = Untold::new(boundaries, &turn, to, found.as_ref());
+    listener.untold.push(untold);
     match found {
         Some(matched) => hand_and_deliver(listener.dry_run, boundaries, (&matched, &turn)),
         None => Ok(()),

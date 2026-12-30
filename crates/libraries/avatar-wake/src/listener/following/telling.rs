@@ -20,12 +20,23 @@ pub(in crate::listener) struct Untold {
     line: String,
     to: AddressedTo,
     woken_pane: Option<String>,
+    meant_pane: Option<String>,
     in_a_meeting: bool,
     spoken_until: Option<f64>,
 }
 
 impl Untold {
-    pub(super) fn new(turn: &Entry, to: AddressedTo, woken: Option<&WakeMatch>) -> Self {
+    pub(super) fn new(
+        boundaries: Boundaries,
+        turn: &Entry,
+        to: AddressedTo,
+        woken: Option<&WakeMatch>,
+    ) -> Self {
+        let woken_pane = woken.map(|found| found.session.pane.clone());
+        let holder_pane = || {
+            let holder = boundaries.seat.addressee().ok().flatten();
+            holder.map(|held| held.pane)
+        };
         let stranger = turn.details.get(STRANGER_DETAIL) == Some(&Value::Bool(true));
         let speaker = if stranger { UNKNOWN_SPEAKER_TAG } else { "" };
         let caller = turn.details.get(CALLER_DETAIL).and_then(Value::as_str);
@@ -34,16 +45,24 @@ impl Untold {
             sequence: u64::try_from(turn.sequence).unwrap_or_default(),
             line: format!("[voice]{speaker}{caller} {} {}", to.tag(), turn.text),
             to,
-            woken_pane: woken.map(|found| found.session.pane.clone()),
+            meant_pane: woken_pane.clone().or_else(holder_pane),
+            woken_pane,
             in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),
             spoken_until: turn.details.get(SPEECH_ENDED).and_then(Value::as_f64),
         }
     }
 
-    fn asks_for_an_answer(&self, boundaries: Boundaries, pane: &str) -> bool {
-        let holder = || boundaries.seat.addressee().ok().flatten();
+    pub(super) fn follow(&mut self, from: &str, to: &str) {
+        for pane in [&mut self.woken_pane, &mut self.meant_pane] {
+            if pane.as_deref() == Some(from) {
+                *pane = Some(to.to_owned());
+            }
+        }
+    }
+
+    fn asks_for_an_answer(&self, pane: &str) -> bool {
         match self.to {
-            AddressedTo::Servant(_) => holder().is_some_and(|held| held.pane == pane),
+            AddressedTo::Servant(_) => self.meant_pane.as_deref() == Some(pane),
             AddressedTo::Everyone | AddressedTo::Unknown => true,
             AddressedTo::Nobody => false,
         }
@@ -61,7 +80,7 @@ fn host_of<'a>(boundaries: Boundaries, joined: &'a Joined) -> Option<&'a str> {
 fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()> {
     let host = host_of(boundaries, joined);
     if untold.woken_pane.as_deref() != Some(&joined.pane) {
-        if untold.asks_for_an_answer(boundaries, &joined.pane) {
+        if untold.asks_for_an_answer(&joined.pane) {
             let how = handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
             report_told(boundaries, untold, &joined.pane, how);
         } else {

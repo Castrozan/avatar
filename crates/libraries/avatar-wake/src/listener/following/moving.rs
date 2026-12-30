@@ -6,6 +6,9 @@ fn follow(listener: &mut WakeListener, boundaries: Boundaries, moved: &PaneMove)
     let line = match boundaries.seat.session_moved(&moved.from, &moved.to) {
         Ok(()) => {
             listener.session_trail.forget(&moved.from);
+            for untold in &mut listener.untold {
+                untold.follow(&moved.from, &moved.to);
+            }
             format!("Followed a session from {} to {}", moved.from, moved.to)
         }
         Err(failure) => format!(
