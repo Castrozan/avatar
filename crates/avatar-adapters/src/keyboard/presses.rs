@@ -6,7 +6,7 @@ use super::names::key_name;
 
 const RETAIN_SECONDS: f64 = 600.0;
 const RETAIN_PRESSES: usize = 4096;
-const PRESSED_BEFORE_SPEECH_SECONDS: f64 = 2.0;
+const PRESSED_BEFORE_SPEECH_SECONDS: f64 = 300.0;
 const CHORD_SHARE: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug)]

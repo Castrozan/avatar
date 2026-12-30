@@ -1,7 +1,7 @@
 use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{
-    ARM_CHECK_SECONDS, AVATAR_SPEAKER, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
-    close_when_the_holder_left,
+    ARM_CHECK_SECONDS, AVATAR_SPEAKER, Entry, SEGMENT_OPENED, TRANSCRIPT_POLL_SECONDS,
+    close_when_the_call_ended, close_when_the_holder_left,
 };
 use closing::{QuietView, holder_gone_seconds};
 use serde_json::Value;
@@ -28,7 +28,6 @@ pub(super) use telling::Untold;
 use telling::{STRANGER_DETAIL, tell_the_joined};
 
 pub(super) const MEETING_SOURCE: &str = "meeting";
-const SEGMENT_OPENED: &str = "segment_opened";
 const SPEECH_ENDED: &str = "speech_ended";
 
 pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
