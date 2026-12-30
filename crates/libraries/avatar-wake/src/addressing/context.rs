@@ -1,4 +1,4 @@
-use avatar_routing::addressing::request::Turn;
+use avatar_routing::addressing::request::{NOBODY, Turn};
 use avatar_routing::names::spoken_names::called_name;
 
 use super::conversation::Heard;
@@ -14,6 +14,8 @@ const LEAD_SECONDS: f64 = 30.0;
 const LONE_LINE_SECONDS: f64 = 120.0;
 const CLOCK_SLACK_SECONDS: f64 = 3.0;
 const DICTATED_SHARE: f64 = 0.5;
+const MINUTE_SECONDS: f64 = 60.0;
+const HOUR_SECONDS: f64 = 3600.0;
 const UNKNOWN_VOICE: &str = "Unknown voice";
 
 #[derive(Clone, Debug, PartialEq)]
@@ -33,6 +35,12 @@ pub struct HeardTurn {
     text: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecognizedLine {
+    speaker: String,
+    ended_at: f64,
+}
+
 pub(super) fn remember_turn(
     addressing: &mut VoiceAddressing,
     entry: &ConversationEntry,
@@ -46,6 +54,14 @@ pub(super) fn remember_turn(
         to: addressee_of(addressing, heard),
         text: entry.text.clone(),
     };
+    if let Some(speaker) = &turn.speaker
+        && turn.to.as_deref() != Some(NOBODY)
+    {
+        addressing.last_recognized = Some(RecognizedLine {
+            speaker: speaker.clone(),
+            ended_at: turn.ended_at,
+        });
+    }
     addressing.recent_turns.push_back(turn);
     if addressing.recent_turns.len() > HEARD_TURNS {
         addressing.recent_turns.pop_front();
@@ -54,12 +70,44 @@ pub(super) fn remember_turn(
 
 fn addressee_of(addressing: &VoiceAddressing, heard: &Heard) -> Option<String> {
     match heard {
-        Heard::Nobody => Some("nobody".to_owned()),
+        Heard::Nobody => Some(NOBODY.to_owned()),
         Heard::Turned(found) => called_name(&found.session.servant),
         Heard::Kept => addressing
             .boundaries
             .addressee()
             .and_then(|holder| called_name(&holder.servant)),
+    }
+}
+
+pub(super) fn long_unrecognized(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+) -> Option<String> {
+    let doubted_after = addressing
+        .boundaries
+        .confidence_floors()
+        .doubts_unrecognized_voice_after?;
+    let last = addressing.last_recognized.as_ref()?;
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    let elapsed = line_started - last.ended_at;
+    (entry.speaker.is_none() && elapsed > doubted_after).then(|| {
+        format!(
+            "The last line recognized as {}'s own voice talking to an agent ended {} before this one.",
+            last.speaker,
+            spoken_duration(elapsed)
+        )
+    })
+}
+
+fn spoken_duration(seconds: f64) -> String {
+    if seconds < 2.0 * MINUTE_SECONDS {
+        format!("{seconds:.0} seconds")
+    } else if seconds < 2.0 * HOUR_SECONDS {
+        format!("{:.0} minutes", seconds / MINUTE_SECONDS)
+    } else {
+        format!("{:.0} hours", seconds / HOUR_SECONDS)
     }
 }
 

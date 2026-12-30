@@ -88,6 +88,7 @@ pub(super) fn finish(turn: &mut Turn) -> Option<Entry> {
     }
     let mut entry = finished.last_fragment?;
     entry.text = finished.text;
+    entry.speaker = finished.speaker;
     if let Some(opened) = finished.opened {
         entry.details.insert(SEGMENT_OPENED.to_owned(), opened);
     }

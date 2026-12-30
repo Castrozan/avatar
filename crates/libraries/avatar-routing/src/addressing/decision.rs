@@ -8,18 +8,21 @@ pub struct ConfidenceFloors {
     pub wake: f64,
     pub greeted_call: f64,
     pub conversation: f64,
+    pub doubts_unrecognized_voice_after: Option<f64>,
 }
 
 pub const CLOUD_FLOORS: ConfidenceFloors = ConfidenceFloors {
     wake: 0.8,
     greeted_call: 0.6,
     conversation: 0.6,
+    doubts_unrecognized_voice_after: None,
 };
 
 pub const LOCAL_FLOORS: ConfidenceFloors = ConfidenceFloors {
     wake: 0.99,
     greeted_call: 0.6,
     conversation: 0.99,
+    doubts_unrecognized_voice_after: Some(300.0),
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

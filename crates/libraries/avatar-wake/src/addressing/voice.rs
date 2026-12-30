@@ -4,7 +4,7 @@ use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::vocabulary::Vocabulary;
 
 use super::boundaries::{AddressingBoundaries, SessionSource};
-use super::context::HeardTurn;
+use super::context::{HeardTurn, RecognizedLine};
 use super::conversation::{self, Heard};
 use super::room::{HeardLine, RoomSpeech};
 use super::utterance::ConversationEntry;
@@ -17,6 +17,7 @@ pub struct VoiceAddressing<'a> {
     pub(super) recent_turns: VecDeque<HeardTurn>,
     pub(super) room: RoomSpeech,
     pub(super) holder_words: String,
+    pub(super) last_recognized: Option<RecognizedLine>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -25,6 +26,7 @@ pub struct AddressingState {
     pub recent_turns: VecDeque<HeardTurn>,
     pub room: RoomSpeech,
     pub holder_words: String,
+    pub last_recognized: Option<RecognizedLine>,
 }
 
 impl<'a> VoiceAddressing<'a> {
@@ -41,6 +43,7 @@ impl<'a> VoiceAddressing<'a> {
             recent_turns: VecDeque::new(),
             room: RoomSpeech::default(),
             holder_words: String::new(),
+            last_recognized: None,
         }
     }
 
@@ -57,6 +60,7 @@ impl<'a> VoiceAddressing<'a> {
             recent_turns: state.recent_turns,
             room: state.room,
             holder_words: state.holder_words,
+            last_recognized: state.last_recognized,
         }
     }
 
@@ -67,6 +71,7 @@ impl<'a> VoiceAddressing<'a> {
             recent_turns: self.recent_turns,
             room: self.room,
             holder_words: self.holder_words,
+            last_recognized: self.last_recognized,
         }
     }
 

@@ -4,7 +4,7 @@ use avatar_routing::addressing::decision::{Route, Verdict};
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
-use super::context::{remember_turn, turns_before};
+use super::context::{long_unrecognized, remember_turn, turns_before};
 use super::decide::{chosen, decided};
 use super::utterance::{ConversationEntry, Phase, Utterance, by_called_name, unheld};
 use super::voice::VoiceAddressing;
@@ -47,7 +47,7 @@ pub(super) fn conversation_match(
 fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Session]) -> Heard {
     let holder = addressing.boundaries.addressee();
     let candidates = by_called_name(&unheld(named, holder.as_ref()));
-    if candidates.is_empty() && !entry.signals.is_doubtful() && continues_the_holder(addressing, &entry.text) {
+    if candidates.is_empty() && !entry.signals.is_doubtful() && continues_the_holder(addressing, entry) {
         return Heard::Kept;
     }
     if !candidates.is_empty() && addressing.boundaries.open_seat() == Some(Seat::Discord) {
@@ -70,10 +70,10 @@ fn words_of(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn continues_the_holder(addressing: &VoiceAddressing, text: &str) -> bool {
-    let words = words_of(text);
+fn continues_the_holder(addressing: &VoiceAddressing, entry: &ConversationEntry) -> bool {
+    let words = words_of(&entry.text);
     if words.len() <= SHORT_REPLY_WORDS {
-        return true;
+        return long_unrecognized(addressing, entry).is_none();
     }
     let said = words_of(&addressing.holder_words);
     words
@@ -101,7 +101,13 @@ fn conversation_utterance(
         sequence: entry.sequence,
         holder,
         context: turns_before(addressing, entry),
-        observations: entry.signals.observations.clone(),
+        observations: entry
+            .signals
+            .observations
+            .iter()
+            .cloned()
+            .chain(long_unrecognized(addressing, entry))
+            .collect(),
         wake_floor: addressing.boundaries.confidence_floors().conversation,
     }
 }
