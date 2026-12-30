@@ -1,3 +1,4 @@
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 use std::time::Duration;
@@ -43,8 +44,14 @@ impl BloodHex {
             .await
             .map_err(|error| transport_failure(&error))?
             .map_err(|error| transport_failure(&error))?;
-        let corrections = self.corrections().await?;
-        Ok(corrections.applied_to(&transcript_in(&output)?))
+        let transcript = transcript_in(&output)?;
+        Ok(match self.corrections().await {
+            Ok(corrections) => corrections.applied_to(&transcript),
+            Err(failure) => {
+                let _ = writeln!(io::stderr(), "Hex words left uncorrected: {failure}");
+                transcript
+            }
+        })
     }
 
     async fn corrections(&self) -> Outcome<Corrections> {
