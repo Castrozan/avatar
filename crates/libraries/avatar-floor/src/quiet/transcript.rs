@@ -13,6 +13,11 @@ impl ConversationTranscript {
         self.reset_turn();
     }
 
+    pub fn resume_after(&mut self, sequence: i64) {
+        self.read_through = sequence;
+        self.reset_turn();
+    }
+
     pub fn reset_turn(&mut self) {
         self.turn = Turn::default();
     }

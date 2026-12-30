@@ -1,0 +1,1 @@
+{"does":"When the wake restarts during a conversation, it resumes after the last line it judged, so words spoken just before the restart are still joined, judged and delivered.","paths":["crates/libraries/avatar-wake/src/listener/following/mod.rs","crates/libraries/avatar-floor/src/channel/addressed.rs"]}

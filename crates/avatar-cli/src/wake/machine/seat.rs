@@ -5,7 +5,7 @@ use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::Addressee as StoredAddressee;
 use avatar_floor::addressee::{Addressee, current};
-use avatar_floor::channel::{AddressedTo, Joined, advance, join, joined_before, note};
+use avatar_floor::channel::{AddressedTo, Joined, advance, join, joined_before, judged_through, note};
 use avatar_floor::floor::{RemoteAgent, follow_session};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
@@ -104,6 +104,10 @@ impl ConversationSeat for Machine {
             host: None,
         };
         follow_session(&self.directory, from, &agent).map_err(|error| unavailable(&error))
+    }
+
+    fn judged_through(&self) -> Boundary<u64> {
+        judged_through(&self.directory).map_err(|error| unavailable(&error))
     }
 
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()> {

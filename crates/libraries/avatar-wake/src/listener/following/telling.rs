@@ -65,13 +65,15 @@ fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()
             let how = handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
             report_told(boundaries, untold, &joined.pane, how);
         } else {
-            boundaries
-                .effects
-                .notify_at_idle(&joined.pane, &untold.line, host)?;
-            report_told(boundaries, untold, &joined.pane, "notify");
+            report_left_alone(boundaries, untold, &joined.pane);
         }
     }
     boundaries.seat.note_told(&joined.pane, untold.sequence)
+}
+
+fn report_left_alone(boundaries: Boundaries, untold: &Untold, pane: &str) {
+    let line = format!("Left {pane} out of line {}: {}", untold.sequence, untold.to.tag());
+    boundaries.effects.report(&line);
 }
 
 fn report_told(boundaries: Boundaries, untold: &Untold, pane: &str, how: &str) {

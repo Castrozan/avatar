@@ -1,0 +1,1 @@
+{"does":"When several agents share a conversation, a line reaches only the agent it is judged to be for. The others are not told, and the log says they were left out. A line for everyone, or with no known addressee, reaches all of them.","paths":["crates/libraries/avatar-wake/src/listener/following/telling.rs"]}

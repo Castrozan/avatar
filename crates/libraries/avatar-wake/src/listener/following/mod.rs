@@ -31,14 +31,28 @@ pub(super) const MEETING_SOURCE: &str = "meeting";
 const SPEECH_ENDED: &str = "speech_ended";
 
 pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
-    let entries = boundaries.seat.transcript_entries().unwrap_or_default();
-    listener.conversation.start(&entries);
+    resume_the_conversation(listener, boundaries);
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
     listener.addressing.holder_words.clear();
     listener.holder_absence = HolderAbsence::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
+    }
+}
+
+fn resume_the_conversation(listener: &mut WakeListener, boundaries: Boundaries) {
+    match boundaries.seat.judged_through() {
+        Ok(sequence) => {
+            let through = i64::try_from(sequence).unwrap_or(i64::MAX);
+            listener.conversation.resume_after(through);
+        }
+        Err(failure) => {
+            let line = format!("Could not read which lines were judged: {}", failure.message());
+            boundaries.effects.report(&line);
+            let entries = boundaries.seat.transcript_entries().unwrap_or_default();
+            listener.conversation.start(&entries);
+        }
     }
 }
 

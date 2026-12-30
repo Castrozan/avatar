@@ -49,6 +49,7 @@ pub trait ConversationSeat {
     fn addressee(&self) -> Boundary<Option<Addressee>>;
     fn hand_to(&self, addressee: &Addressee) -> Boundary<()>;
     fn session_moved(&self, from: &str, to: &str) -> Boundary<()>;
+    fn judged_through(&self) -> Boundary<u64>;
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
     fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>>;
     fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()>;

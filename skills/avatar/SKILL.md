@@ -12,8 +12,9 @@ television, so answer it only when it plainly speaks to you.
 When a reply was withheld or cut off, listen, then answer what was said without repeating those words. A spoken request
 is the go-ahead.
 
-Once you joined, each line the room says also arrives in your session by itself, so while you work only speak and start
-no listener. Several sessions can join one conversation: leave a line `[to: NAME]` to that Servant unless you can help.
+Once you joined, each line meant for you also arrives in your session by itself, so while you work only speak and start
+no listener. Several sessions can join one
+conversation, and each gets only its own lines; `avatar heard` shows the rest.
 When a television or other people come through as lines, narrow whose voice is heard; when the user goes unheard, widen
 it. `avatar heard` shows what was heard, cut and judged, with the commands that change it.
 

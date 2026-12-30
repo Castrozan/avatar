@@ -62,6 +62,11 @@ fn notes(directory: &Path) -> io::Result<Vec<Note>> {
     }
 }
 
+pub fn judged_through(directory: &Path) -> io::Result<u64> {
+    let last = notes(directory)?.into_iter().map(|record| record.sequence).max();
+    Ok(last.unwrap_or_default())
+}
+
 pub fn addressed_to(directory: &Path, sequence: u64) -> io::Result<Option<AddressedTo>> {
     let noted = notes(directory)?;
     Ok(noted
