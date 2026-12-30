@@ -5,7 +5,7 @@ use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
 use super::context::{
-    likely_side_talk, long_unrecognized, remember_turn, switched_language,
+    follows_talk_to_others, likely_side_talk, long_unrecognized, remember_turn, switched_language,
     switched_without_a_call, turns_before,
 };
 use super::decide::{chosen, decided};
@@ -89,7 +89,8 @@ fn continues_the_holder(addressing: &VoiceAddressing, entry: &ConversationEntry)
     }
     let words = words_of(&entry.text);
     if words.len() <= SHORT_REPLY_WORDS {
-        return long_unrecognized(addressing, entry).is_none();
+        return long_unrecognized(addressing, entry).is_none()
+            && !follows_talk_to_others(addressing, entry);
     }
     let said = words_of(&addressing.holder_words);
     words

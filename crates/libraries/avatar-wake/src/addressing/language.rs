@@ -1,4 +1,4 @@
-use std::cmp::Ordering;
+use serde::{Deserialize, Serialize};
 
 const MARKED_SHARE: f64 = 0.2;
 const PORTUGUESE_LETTERS: &str = "ãõçáéíóúâêô";
@@ -14,34 +14,11 @@ const ENGLISH_WORDS: &[&str] = &[
     "they", "this", "to", "was", "we", "what", "why", "with", "yeah", "you", "your",
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Language {
     English,
     Portuguese,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SpokenLanguages {
-    english: u32,
-    portuguese: u32,
-}
-
-impl SpokenLanguages {
-    pub(super) fn note(&mut self, text: &str) {
-        match language_of(text) {
-            Some(Language::English) => self.english = self.english.saturating_add(1),
-            Some(Language::Portuguese) => self.portuguese = self.portuguese.saturating_add(1),
-            None => {}
-        }
-    }
-
-    pub(super) fn usual(self) -> Option<Language> {
-        match self.english.cmp(&self.portuguese) {
-            Ordering::Greater => Some(Language::English),
-            Ordering::Less => Some(Language::Portuguese),
-            Ordering::Equal => None,
-        }
-    }
 }
 
 impl Language {

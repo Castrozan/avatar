@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use avatar_wake::addressing::Language;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -44,6 +45,7 @@ pub(crate) struct VoiceConfiguration {
     pub(crate) local_voice: String,
     pub(crate) audio_monitor: Option<String>,
     pub(crate) listen_only_to: Vec<String>,
+    pub(crate) agent_language: Option<Language>,
 }
 
 impl Default for VoiceConfiguration {
@@ -54,6 +56,7 @@ impl Default for VoiceConfiguration {
             local_voice: "pt_BR-faber-medium".to_owned(),
             audio_monitor: None,
             listen_only_to: Vec::new(),
+            agent_language: None,
         }
     }
 }

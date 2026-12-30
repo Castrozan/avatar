@@ -4,16 +4,20 @@ use std::process::ExitCode;
 use avatar_adapters::microphone::ParecMicrophone;
 use avatar_assets::AssetLocations;
 use avatar_routing::names::vocabulary::frequency_ranks;
-use avatar_wake::addressing::AddressingState;
+use avatar_wake::addressing::{AddressingState, Language};
 use avatar_wake::listener::{Boundaries, ConversationSeat, Microphone, WakeListener};
 
 use super::machine::Machine;
 use crate::daemons::listener::models::load_voice_activity;
 use crate::tools::report;
 
-fn addressing(locations: &AssetLocations) -> AddressingState {
+fn addressing(
+    locations: &AssetLocations,
+    agent_language: Option<Language>,
+) -> AddressingState {
     AddressingState {
         vocabulary: frequency_ranks(locations),
+        agent_language,
         ..AddressingState::default()
     }
 }
@@ -23,7 +27,7 @@ fn listener_of(machine: &Machine, dry_run: bool) -> io::Result<WakeListener> {
     let voice_activity = load_voice_activity(machine.configuration())?;
     Ok(WakeListener::new(
         dry_run,
-        addressing(&locations),
+        addressing(&locations, machine.configuration().voice.agent_language),
         voice_activity,
     ))
 }

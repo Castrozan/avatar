@@ -65,7 +65,7 @@ pub(super) fn remember_turn(
         });
     }
     if turn.to.as_deref() != Some(NOBODY) {
-        addressing.agent_languages.note(&turn.text);
+        note_other_language_call(addressing, &turn.text, turn.ended_at);
     }
     addressing.recent_turns.push_back(turn);
     if addressing.recent_turns.len() > HEARD_TURNS {
@@ -119,13 +119,36 @@ pub(super) fn switched_without_a_call(
         .started_at
         .unwrap_or_else(|| addressing.boundaries.now());
     let continues_a_call = || {
-        addressing.recent_turns.iter().any(|turn| {
-            turn.to.as_deref() != Some(NOBODY)
-                && line_started - turn.ended_at < SIDE_TALK_SECONDS
-                && other_language(addressing, &turn.text).is_some()
-        })
+        addressing
+            .other_language_called_at
+            .is_some_and(|called_at| line_started - called_at < SIDE_TALK_SECONDS)
     };
     switched_language(addressing, entry).is_some() && !continues_a_call()
+}
+
+pub(super) fn note_other_language_call(addressing: &mut VoiceAddressing, text: &str, ended_at: f64) {
+    if other_language(addressing, text).is_some() {
+        addressing.other_language_called_at = Some(ended_at);
+    }
+}
+
+pub(super) fn follows_talk_to_others(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+) -> bool {
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    let judged_here = addressing
+        .boundaries
+        .confidence_floors()
+        .doubts_unrecognized_voice_after
+        .is_some();
+    judged_here
+        && addressing.recent_turns.iter().any(|turn| {
+            turn.to.as_deref() == Some(NOBODY)
+                && line_started - turn.ended_at < SIDE_TALK_SECONDS
+        })
 }
 
 fn follows_side_talk(addressing: &VoiceAddressing, entry: &ConversationEntry) -> bool {
@@ -156,7 +179,7 @@ fn other_language(addressing: &VoiceAddressing, text: &str) -> Option<(Language,
         .boundaries
         .confidence_floors()
         .doubts_unrecognized_voice_after?;
-    let usual = addressing.agent_languages.usual()?;
+    let usual = addressing.agent_language?;
     let spoken = language_of(text)?;
     (spoken != usual).then_some((usual, spoken))
 }
