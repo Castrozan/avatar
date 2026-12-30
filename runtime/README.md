@@ -96,7 +96,7 @@ gate is near -41. The choice ends with the conversation or with `avatar listen t
 alone prints it.
 
 A pause alone does not end the speaker's turn. After each pause, [Smart Turn](https://github.com/pipecat-ai/smart-turn)
-v3.2 judges the turn's last 8 seconds of audio locally, and an unfinished turn holds the reply 2.5 seconds for the rest
+v3.2 judges the turn's last 8 seconds of audio locally, and an unfinished turn holds the reply 0.8 seconds for the rest
 of the sentence instead of 0.5. Each transcript entry records that verdict as `turn_finished`. Its Whisper log-mel input
 is computed in Rust by `crates/avatar-listening/src/mel`, and the model runs on `tract-onnx`, so the listener needs no
 Python or torch.
@@ -373,7 +373,7 @@ in `a2a list` and moves its membership and the floor. A session outside any herd
 another, so all of them share one member. `NAME` in the lock file name keeps letters, digits and `-` and writes every
 other byte as `_` and two hex digits, so no two members share a lock. Only lines from the room's own microphone prompt a
 session; a voice from a meeting moves the room without prompting anyone. The wake judges a turn once it ends: at a line
-Smart Turn marks finished, or, after an unfinished line, once the same 2.5 seconds that hold the reply pass with no
+Smart Turn marks finished, or, after an unfinished line, once the same 0.8 seconds that hold the reply pass with no
 newer line and no speech in progress, so a sentence left unfinished before silence is still judged, once.
 
 Two machines close enough to hear the same words must not both answer, and the machine where the named Servant lives
@@ -452,7 +452,8 @@ delivery direction, then plays it into the meeting mix. Character timing shapes 
 default voice is Jessica. If the cloud fails or takes over 15 seconds, the same turn uses the local Kokoro voice
 `pf_dora`, which is also female and takes longer to start. Piper speaks only when Kokoro fails too, and every Portuguese
 Piper voice is male. A fourth argument of `pf_dora` or a Piper voice from `speech-voices.nix` stays local; any other
-fourth argument is an ElevenLabs voice ID. Spoken text and each captured utterance go to ElevenLabs; transcripts and
+fourth argument is an ElevenLabs voice ID. Spoken text goes to ElevenLabs, and a
+captured utterance only when Hex fails; transcripts and
 video stay on this machine.
 Speech from every agent shares one floor: turns run in arrival order, the agent channel opens only for a turn
 and returns to its previous mute state, and the command returns when the speech has finished or was cut off.
@@ -476,11 +477,11 @@ Meeting applications can add their own processing delay, so local alignment is n
 Audio routing uses PipeWire's [loopback](https://docs.pipewire.org/page_pulse_module_loopback.html) and
 [remapped source](https://docs.pipewire.org/page_pulse_module_remap_source.html) modules with explicit endpoints.
 
-Transcription posts each utterance to ElevenLabs [Scribe](https://elevenlabs.io/docs/capabilities/speech-to-text),
-about one second each, through the key `media-speech` uses, which needs the Speech to Text permission. On room audio it
-beat Hex's Parakeet and Whisper and invented nothing in silence; Parakeet ignores a pinned language and Whisper invents
-"Obrigado." A failed request falls back to the model selected in the running
-[Hex](https://github.com/anomalyco/hex) service.
+Transcription gives each utterance to the running [Hex](https://github.com/anomalyco/hex), which answers in about 0.2
+seconds on the Mac and 1.5 on chise, at no cost. Only when Hex fails does the utterance go to ElevenLabs
+[Scribe](https://elevenlabs.io/docs/capabilities/speech-to-text), through the key `media-speech` uses, which needs the
+Speech to Text permission. Scribe takes about one second, and on room audio it beat Hex's Parakeet and Whisper and
+invented nothing in silence; Parakeet ignores a pinned language and Whisper invents "Obrigado."
 `RECOGNIZED_TERMS` in `crates/avatar-transcription/src/scribe/keyterms.rs`, the first word of each roster Servant's name, the one the wake listens
 for, and its nicknames are sent as
 [keyterms](https://elevenlabs.io/docs/eleven-api/guides/how-to/speech-to-text/batch/keyterm-prompting), which add 20%
@@ -501,4 +502,4 @@ embeddings only.
 Capture ends rather than moves when its device disappears, then resumes on the current
 default output, so a Bluetooth drop cannot redirect it to a real microphone. `avatar listen read --since N --wait 30`
 returns new entries and `avatar listen follow --match NAME` streams them. `avatar listen stop` or `avatar stop` ends
-capture. Starting again replaces the transcript. Other people in a call are being transcribed by ElevenLabs: tell them.
+capture. Starting again replaces the transcript. Other people in a call are transcribed by Hex, and by ElevenLabs when Hex fails: tell them.

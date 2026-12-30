@@ -11,18 +11,20 @@ pub const CLOUD_PATIENCE: Duration = Duration::from_secs(3);
 
 type Heard = Result<String, TranscriptionError>;
 
-pub async fn transcribe_with_local_fallback<S: HttpSender>(
+pub async fn transcribe_locally_first<S: HttpSender>(
     cloud: &mut ScribeClient<S>,
     local: &RunningHex<S>,
     pcm: &[u8],
     language: Option<&str>,
     diagnostics: &mut Vec<String>,
 ) -> Heard {
-    let mut local_notes = Vec::new();
-    let locally = transcribe_locally(local, pcm, language, &mut local_notes);
-    let heard = transcribe_cloud_first(cloud, locally, pcm, language, diagnostics).await;
-    diagnostics.append(&mut local_notes);
-    heard
+    match transcribe_locally(local, pcm, language, diagnostics).await {
+        Err(failure) => {
+            diagnostics.push(format!("Hex transcription failed, using Scribe: {failure}"));
+            cloud.transcribe(pcm, language, diagnostics).await
+        }
+        heard => heard,
+    }
 }
 
 pub async fn transcribe_cloud_first<S: HttpSender>(

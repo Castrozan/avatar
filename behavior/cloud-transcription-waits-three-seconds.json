@@ -1,1 +1,0 @@
-{"does":"So lines reach the agent without long waits, each segment is transcribed by Scribe and by the local Hex at once: Scribe's text is used when it answers within 3 s, otherwise Hex's, and Scribe is waited for longer only when Hex heard no words.","paths":["crates/avatar-transcription/src/fallback.rs"]}

@@ -5,7 +5,7 @@ pub use restart_grace::OpenAcrossRestarts;
 pub use settling::{SpeechSettling, ThrottledCheck};
 
 pub const SETTLE_SECONDS: f64 = 0.5;
-pub const UNFINISHED_TURN_SETTLE_SECONDS: f64 = 2.5;
+pub const UNFINISHED_TURN_SETTLE_SECONDS: f64 = 0.8;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeardEntry {

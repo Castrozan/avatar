@@ -9,7 +9,7 @@ use avatar_routing::names::vocabulary::frequency_ranks;
 use avatar_transcription::scribe::{KeytermSource, RECOGNIZED_TERMS};
 use avatar_transcription::{
     HttpSender, ReqwestSender, RunningHex, ScribeClient, TranscriptionError, transcribe_locally,
-    transcribe_with_local_fallback,
+    transcribe_locally_first,
 };
 use tokio::runtime::Handle;
 
@@ -18,13 +18,13 @@ use crate::support::configuration::Configuration;
 use crate::support::hex::selected_hex;
 use settings::scribe_client;
 
-pub(super) struct CloudFirstTranscriber<Sender> {
+pub(super) struct HexFirstTranscriber<Sender> {
     runtime: Handle,
     cloud: Option<ScribeClient<Sender>>,
     local: RunningHex<Sender>,
 }
 
-impl<Sender: HttpSender> CloudFirstTranscriber<Sender> {
+impl<Sender: HttpSender> HexFirstTranscriber<Sender> {
     fn new(
         runtime: Handle,
         cloud: Option<ScribeClient<Sender>>,
@@ -58,13 +58,13 @@ async fn transcribed<Sender: HttpSender>(
 ) -> Result<String, TranscriptionError> {
     match cloud {
         Some(cloud) => {
-            transcribe_with_local_fallback(cloud, local, segment, language, diagnostics).await
+            transcribe_locally_first(cloud, local, segment, language, diagnostics).await
         }
         None => transcribe_locally(local, segment, language, diagnostics).await,
     }
 }
 
-impl CloudFirstTranscriber<ReqwestSender> {
+impl HexFirstTranscriber<ReqwestSender> {
     pub(super) fn from_environment(
         runtime: Handle,
         configuration: &Configuration,
@@ -111,7 +111,7 @@ fn failure_of(error: &TranscriptionError) -> TranscribeFailure {
     }
 }
 
-impl<Sender: HttpSender> Transcriber for CloudFirstTranscriber<Sender> {
+impl<Sender: HttpSender> Transcriber for HexFirstTranscriber<Sender> {
     fn transcribe(
         &mut self,
         segment: &[u8],

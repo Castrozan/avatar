@@ -22,14 +22,14 @@ use super::attention::{RoomEars, note_unmet_choice, room_ears};
 use super::identity::{identifier_for, voice_profiles};
 use super::kit::ProductionKit;
 use super::notes::StandardErrorNotes;
-use super::transcriber::CloudFirstTranscriber;
+use super::transcriber::HexFirstTranscriber;
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::wake::archive::OnDemandArchive;
 
 type Pending = PendingSpeech<FileSpeechMarker>;
 type Recorder = TranscriptRecorder<
-    CloudFirstTranscriber<ReqwestSender>,
+    HexFirstTranscriber<ReqwestSender>,
     Box<dyn SpeakerIdentification>,
     SystemTiming,
     OnDemandArchive,
@@ -40,8 +40,8 @@ fn transcriber_of(
     configuration: &ListenerConfiguration,
     runtime: &Handle,
     avatar: &Configuration,
-) -> io::Result<CloudFirstTranscriber<ReqwestSender>> {
-    CloudFirstTranscriber::from_environment(runtime.clone(), avatar, configuration.local_only)
+) -> io::Result<HexFirstTranscriber<ReqwestSender>> {
+    HexFirstTranscriber::from_environment(runtime.clone(), avatar, configuration.local_only)
 }
 
 fn recorder_of(

@@ -1,0 +1,1 @@
+{"does":"What the room says is transcribed by the Hex already running on the machine, since it is faster and free. Speech goes to the paid Scribe service only when Hex fails, so a stopped Hex loses no sentence.","paths":["crates/avatar-transcription/src/fallback.rs","crates/avatar-cli/src/daemons/listener/transcriber.rs"]}
