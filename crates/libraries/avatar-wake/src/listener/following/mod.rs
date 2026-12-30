@@ -35,6 +35,7 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
     listener.addressing.holder_words.clear();
+    listener.addressing.last_recognized = None;
     listener.holder_absence = HolderAbsence::default();
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
