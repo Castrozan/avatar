@@ -5,6 +5,8 @@ use std::io;
 use avatar_assets::ProcessEnvironment;
 use avatar_listening::listener::daemon::{TranscribeFailure, Transcriber};
 use avatar_listening::listener::diagnostics::Diagnostics;
+use avatar_routing::names::vocabulary::frequency_ranks;
+use avatar_transcription::scribe::KeytermSource;
 use avatar_transcription::{
     HttpSender, ReqwestSender, RunningHex, ScribeClient, TranscriptionError, transcribe_locally,
     transcribe_with_local_fallback,
@@ -77,7 +79,13 @@ impl CloudFirstTranscriber<ReqwestSender> {
 pub(crate) fn cloud_transcriber(configuration: &Configuration) -> ScribeClient<ReqwestSender> {
     let roster = configuration.assets.servant_roster.clone();
     let locations = configuration.asset_locations();
-    scribe_client(ReqwestSender::default(), &ProcessEnvironment, roster, &locations)
+    let keyterms = KeytermSource::new(roster, frequency_ranks(&locations));
+    scribe_client(ReqwestSender::default(), &ProcessEnvironment, keyterms)
+}
+
+pub(crate) fn call_transcriber(bot: Option<&str>) -> ScribeClient<ReqwestSender> {
+    let keyterms = KeytermSource::of(bot.map(str::to_owned).into_iter().collect());
+    scribe_client(ReqwestSender::default(), &ProcessEnvironment, keyterms)
 }
 
 fn report(diagnostics: &[String]) {

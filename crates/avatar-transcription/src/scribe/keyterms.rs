@@ -37,6 +37,15 @@ impl KeytermSource {
         }
     }
 
+    #[must_use]
+    pub fn of(terms: Vec<String>) -> Self {
+        Self {
+            servant_roster: None,
+            vocabulary: None,
+            terms: OnceLock::from(terms),
+        }
+    }
+
     pub fn terms(&self) -> &[String] {
         self.terms.get_or_init(|| self.load())
     }
