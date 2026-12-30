@@ -54,6 +54,7 @@ fn home_directory() -> Result<PathBuf, SynthesisError> {
 
 fn cloud_settings(settings: &SpeechVoiceSettings) -> Result<CloudVoiceSettings, SynthesisError> {
     Ok(CloudVoiceSettings {
+        api_key: settings.cloud_api_key.clone(),
         voice: settings.cloud_voice.clone(),
         language: language_from_tag(&settings.cloud_language)?,
     })

@@ -17,6 +17,7 @@ pub struct Configuration {
 
 #[derive(Debug, Clone)]
 pub struct CloudVoiceSettings {
+    pub api_key: String,
     pub voice: String,
     pub language: SpokenLanguage,
 }
@@ -31,6 +32,7 @@ pub struct LocalVoiceSettings {
 #[derive(Debug, Clone)]
 pub struct SpeechVoiceSettings {
     pub assets: AssetLocations,
+    pub cloud_api_key: String,
     pub cloud_voice: String,
     pub cloud_language: String,
     pub local_voice: String,

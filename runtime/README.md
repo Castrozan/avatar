@@ -447,7 +447,8 @@ and `avatar command status` reports the control connection. An unknown name fail
 brows and eyes during speech while speech owns the mouth; `speak` restores the previous expression when the turn ends.
 
 `avatar command speak "Text" happy` plays to the meeting and to your own output, since a meeting never returns your own
-microphone to you, and sends that text to ElevenLabs through `media-speech`, with the emotion mapped to a
+microphone to you, and sends that text to ElevenLabs over a
+connection kept open between sentences, with the emotion mapped to a
 delivery direction, then plays it into the meeting mix. Character timing shapes the mouth to the spoken vowels. The
 default voice is Jessica. If the cloud fails or takes over 15 seconds, the same turn uses the local Kokoro voice
 `pf_dora`, which is also female and takes longer to start. Piper speaks only when Kokoro fails too, and every Portuguese
@@ -479,7 +480,7 @@ Audio routing uses PipeWire's [loopback](https://docs.pipewire.org/page_pulse_mo
 
 Transcription gives each utterance to the running [Hex](https://github.com/anomalyco/hex), which answers in about 0.2
 seconds on the Mac and 1.5 on chise, at no cost. Only when Hex fails does the utterance go to ElevenLabs
-[Scribe](https://elevenlabs.io/docs/capabilities/speech-to-text), through the key `media-speech` uses, which needs the
+[Scribe](https://elevenlabs.io/docs/capabilities/speech-to-text), through the key in `~/.secrets/elevenlabs-api-key`, which needs the
 Speech to Text permission. Scribe takes about one second, and on room audio it beat Hex's Parakeet and Whisper and
 invented nothing in silence; Parakeet ignores a pinned language and Whisper invents "Obrigado."
 `RECOGNIZED_TERMS` in `crates/avatar-transcription/src/scribe/keyterms.rs`, the first word of each roster Servant's name, the one the wake listens

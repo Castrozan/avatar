@@ -1,7 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use avatar_assets::{AssetLocations, ModelLocations, PageLocations, VoiceLocations};
+use avatar_assets::{AssetLocations, ModelLocations, PageLocations, ProcessEnvironment, VoiceLocations};
 use avatar_control::camera::VirtualCameraEndpoints;
 use avatar_control::command::CommandEndpoints;
 use avatar_control::control::ControlPorts;
@@ -9,6 +9,7 @@ use avatar_control::synthesis::assembly::SpeechVoiceSettings;
 use avatar_discord::bridge::{BotConfiguration, BridgeConfiguration};
 
 use super::Configuration;
+use crate::support::elevenlabs_key::elevenlabs_api_key;
 
 const MISSING_DISCORD_SECTION: &str = "the discord section of the configuration is missing";
 
@@ -50,6 +51,7 @@ impl Configuration {
     pub(crate) fn speech_voice_settings(&self) -> SpeechVoiceSettings {
         SpeechVoiceSettings {
             assets: self.asset_locations(),
+            cloud_api_key: elevenlabs_api_key(&ProcessEnvironment),
             cloud_voice: self.voice.cloud_voice.clone(),
             cloud_language: self.voice.cloud_language.clone(),
             local_voice: self.voice.local_voice.clone(),

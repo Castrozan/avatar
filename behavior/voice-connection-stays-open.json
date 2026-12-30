@@ -1,0 +1,1 @@
+{"does":"The avatar's voice server calls ElevenLabs itself and keeps the connection open between sentences, since opening one for every sentence made each reply start over a second later. The local voices still speak when ElevenLabs fails.","paths":["crates/avatar-control/src/synthesis/elevenlabs"]}

@@ -1,8 +1,6 @@
 mod output;
 mod process;
 
-pub mod elevenlabs;
-pub mod emotion;
 pub mod kokoro;
 
 use std::path::{Path, PathBuf};
@@ -11,7 +9,7 @@ use std::time::Duration;
 
 use tokio::process::{Child, Command};
 
-pub use output::{MediaAlignment, MediaSpeechOutput};
+pub use output::MediaSpeechOutput;
 
 use super::contract::SynthesisError;
 use crate::speech::spoken_language::SpokenLanguage;

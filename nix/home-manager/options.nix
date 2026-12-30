@@ -109,7 +109,7 @@ in
 
     speechPackage = mkOption {
       type = types.package;
-      description = "Package providing `bin/media-speech`, the control server's speech synthesizer.";
+      description = "Package providing `bin/media-speech`, the control server's local Kokoro voice.";
     };
 
     voice.listenOnlyTo = mkOption {
