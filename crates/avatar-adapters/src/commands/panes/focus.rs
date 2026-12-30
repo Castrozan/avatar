@@ -38,8 +38,8 @@ fn rex_query(programs: &Programs, arguments: &[&str]) -> Option<Value> {
 
 fn rex_focus(programs: &Programs) -> Option<String> {
     let listing = rex_query(programs, &["client", "ls"])?;
-    let app = connected_app(&listing)?;
-    let session = selected_session(programs, app.get("session_ids")?.as_array()?)?;
+    let sessions = local_app_sessions(&listing)?;
+    let session = selected_session(programs, &sessions)?;
     let view = rex_query(programs, &["session", "inspect", session])?;
     if view.get("session_id").and_then(Value::as_str) != Some(session) {
         return None;
@@ -47,14 +47,26 @@ fn rex_focus(programs: &Programs) -> Option<String> {
     active_block(&view)
 }
 
-fn connected_app(listing: &Value) -> Option<&Value> {
-    let clients = listing.get("clients")?.as_array()?;
-    let mut apps = clients.iter().filter(|client| {
-        client.pointer("/info/kind").and_then(Value::as_str) == Some("app")
-            && client.get("connection_state").and_then(Value::as_str) == Some("connected")
-    });
-    let app = apps.next()?;
-    apps.next().is_none().then_some(app)
+fn local_app_sessions(listing: &Value) -> Option<Vec<Value>> {
+    let mut sessions: Vec<Value> = Vec::new();
+    for client in listing.get("clients")?.as_array()? {
+        if !is_connected_local_app(client) {
+            continue;
+        }
+        for session in client.get("session_ids").and_then(Value::as_array).into_iter().flatten() {
+            if !sessions.contains(session) {
+                sessions.push(session.clone());
+            }
+        }
+    }
+    Some(sessions)
+}
+
+fn is_connected_local_app(client: &Value) -> bool {
+    let text = |pointer| client.pointer(pointer).and_then(Value::as_str);
+    text("/info/kind") == Some("app")
+        && text("/info/platform") == Some(std::env::consts::OS)
+        && text("/connection_state") == Some("connected")
 }
 
 fn active_block(view: &Value) -> Option<String> {
