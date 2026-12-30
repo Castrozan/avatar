@@ -25,7 +25,7 @@ let
     owner = "anomalyco";
     repo = "blood";
     tag = "v${version}";
-    hash = "sha256-HQdj0UvUekbx+k2jWiTTFpbZkV0RNyBfunzKDUxFvcw=";
+    hash = "sha256-zrrGGLIhVESmj6Yd/4zyQJtJrrpoHn4gO2+DwNsaMEE=";
   };
   inherit (stdenvNoCC.hostPlatform) isLinux;
 in
