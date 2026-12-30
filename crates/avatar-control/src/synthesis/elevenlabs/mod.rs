@@ -39,6 +39,7 @@ pub fn request_timeout(text: &str) -> Duration {
 #[derive(Debug, Clone)]
 pub struct ElevenLabsSpeechGenerator {
     client: Client,
+    api_key: String,
     default_voice: String,
     language: SpokenLanguage,
     output_root_directory: PathBuf,
@@ -52,13 +53,13 @@ impl ElevenLabsSpeechGenerator {
         output_root_directory: PathBuf,
     ) -> Result<Self, SynthesisError> {
         let client = Client::builder()
-            .default_headers(headers(api_key)?)
             .pool_idle_timeout(IDLE_CONNECTION)
             .tcp_keepalive(KEEPALIVE_PROBE)
             .build()
             .map_err(|error| failed(&error))?;
         Ok(Self {
             client,
+            api_key: api_key.to_owned(),
             default_voice,
             language,
             output_root_directory,
@@ -70,6 +71,7 @@ impl ElevenLabsSpeechGenerator {
         let response = self
             .client
             .post(address(voice)?)
+            .headers(headers(&self.api_key)?)
             .timeout(request_timeout(&request.text))
             .body(self.body(request).to_string())
             .send()
