@@ -1,6 +1,41 @@
 {
   "surfaces": [
     {
+      "name": "spoken-lines",
+      "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "crates/avatar-listening",
+        "crates/libraries/avatar-assets",
+        "crates/libraries/avatar-floor",
+        "crates/libraries/avatar-fourier",
+        "crates/libraries/avatar-host-reach",
+        "crates/libraries/avatar-routing",
+        "crates/libraries/avatar-transcript",
+        "crates/libraries/avatar-wake",
+        "runtime/assets/manifest.json",
+        "runtime/cast",
+        "runtime/renderer",
+        "runtime/scripts/conversation/page",
+        "runtime/scripts/wake/page",
+        "skills/avatar/avatars/jarvis.jpeg",
+        "replay/spoken-lines"
+      ],
+      "inputs": [
+        "python3",
+        "replay/spoken-lines/past_lines.py"
+      ],
+      "prepare": [
+        "sh",
+        "replay/spoken-lines/prepare.sh"
+      ],
+      "runner": [
+        "sh",
+        "-c",
+        "exec \"$0/spoken-lines\""
+      ]
+    },
+    {
       "name": "avatar",
       "kind": "unrequested-changes",
       "paths": ["crates", "runtime", "nix", "skills/avatar/scripts", "flake.nix", "install.sh"]
