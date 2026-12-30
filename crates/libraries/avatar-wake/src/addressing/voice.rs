@@ -5,7 +5,6 @@ use avatar_routing::names::vocabulary::Vocabulary;
 
 use super::boundaries::{AddressingBoundaries, SessionSource};
 use super::context::{HeardTurn, RecognizedLine};
-use super::language::Language;
 use super::conversation::{self, Heard};
 use super::room::{HeardLine, RoomSpeech};
 use super::utterance::ConversationEntry;
@@ -19,8 +18,6 @@ pub struct VoiceAddressing<'a> {
     pub(super) room: RoomSpeech,
     pub(super) holder_words: String,
     pub(super) last_recognized: Option<RecognizedLine>,
-    pub agent_language: Option<Language>,
-    pub other_language_called_at: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -30,8 +27,6 @@ pub struct AddressingState {
     pub room: RoomSpeech,
     pub holder_words: String,
     pub last_recognized: Option<RecognizedLine>,
-    pub agent_language: Option<Language>,
-    pub other_language_called_at: Option<f64>,
 }
 
 impl<'a> VoiceAddressing<'a> {
@@ -49,8 +44,6 @@ impl<'a> VoiceAddressing<'a> {
             room: RoomSpeech::default(),
             holder_words: String::new(),
             last_recognized: None,
-            agent_language: None,
-            other_language_called_at: None,
         }
     }
 
@@ -68,8 +61,6 @@ impl<'a> VoiceAddressing<'a> {
             room: state.room,
             holder_words: state.holder_words,
             last_recognized: state.last_recognized,
-            agent_language: state.agent_language,
-            other_language_called_at: state.other_language_called_at,
         }
     }
 
@@ -81,8 +72,6 @@ impl<'a> VoiceAddressing<'a> {
             room: self.room,
             holder_words: self.holder_words,
             last_recognized: self.last_recognized,
-            agent_language: self.agent_language,
-            other_language_called_at: self.other_language_called_at,
         }
     }
 

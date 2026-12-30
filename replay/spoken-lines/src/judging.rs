@@ -35,10 +35,7 @@ impl<'a> Judging<'a> {
         let Some((line, earlier)) = self.past.lines.split_last() else {
             return Err(io::Error::other("a past input holds no line"));
         };
-        let mut state = AddressingState {
-            agent_language: self.past.agent_language,
-            ..AddressingState::default()
-        };
+        let mut state = AddressingState::default();
         for before in earlier {
             let choice = before.answer.as_ref().map_or(HOLDER, |answer| &answer.choice);
             state = self.heard(before, state, Reply::certain(choice)).1;

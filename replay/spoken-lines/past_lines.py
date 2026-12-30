@@ -178,7 +178,6 @@ def machine() -> dict:
     configuration = json.loads(CONFIGURATION.read_text())
     return {
         "judged_here": bool(configuration.get("decisions", {}).get("local_url")),
-        "agent_language": configuration.get("voice", {}).get("agent_language"),
         "ordinary_words": ":".join(configuration["assets"]["ordinary_words"]),
     }
 

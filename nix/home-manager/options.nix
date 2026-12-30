@@ -112,15 +112,6 @@ in
       description = "Package providing `bin/media-speech`, the control server's local Kokoro voice.";
     };
 
-    voice.agentLanguage = mkOption {
-      type = types.nullOr (types.enum [
-        "english"
-        "portuguese"
-      ]);
-      default = null;
-      description = "Language spoken to agents. Where the local model decides, room talk in the other one needs an agent's name. Null turns this off.";
-    };
-
     voice.listenOnlyTo = mkOption {
       type = types.listOf types.str;
       default = [ ];

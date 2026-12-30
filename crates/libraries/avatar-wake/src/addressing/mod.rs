@@ -3,7 +3,6 @@ mod context;
 mod conversation;
 mod decide;
 mod decisions;
-mod language;
 pub(crate) mod report;
 mod room;
 mod speaking;
@@ -13,7 +12,6 @@ mod wake;
 
 pub use boundaries::{AddressingBoundaries, SessionSource};
 pub use context::{Dictation, HeardTurn, RecognizedLine};
-pub use language::Language;
 pub use conversation::Heard;
 pub use decisions::{DecisionEndpoint, DecisionUnavailable, MODEL, answers, answers_in};
 pub use room::{HeardLine, RoomSpeech};

@@ -6,7 +6,6 @@ use avatar_routing::hearing::wake_phrase::{
 };
 use avatar_routing::names::session::Session;
 
-use super::context::note_other_language_call;
 use super::decide::{chosen, decided};
 use super::room::HeardLine;
 use super::utterance::{Utterance, answers_as_the_holder, by_called_name};
@@ -14,9 +13,6 @@ use super::voice::VoiceAddressing;
 
 pub(super) fn wake_match(addressing: &mut VoiceAddressing, line: &HeardLine) -> Option<WakeMatch> {
     let found = called_at_the_wake(addressing, line);
-    if found.is_some() {
-        note_other_language_call(addressing, &line.text, line.ended_at);
-    }
     addressing.room.remember(line);
     found
 }

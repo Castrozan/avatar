@@ -62,7 +62,6 @@ in
     cloud_voice = (lib.head characters).cloudVoice;
     local_voice = "pt_BR-faber-medium";
     listen_only_to = avatar.voice.listenOnlyTo;
-    agent_language = avatar.voice.agentLanguage;
   }
   // lib.optionalAttrs isLinux { audio_monitor = "AvatarLipSync.monitor"; };
 }

@@ -1,10 +1,9 @@
-use avatar_wake::addressing::{ConversationEntry, HeldKeys, Language, Signals};
+use avatar_wake::addressing::{ConversationEntry, HeldKeys, Signals};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Past {
     pub judged_here: bool,
-    pub agent_language: Option<Language>,
     pub ordinary_words: String,
     pub present: Vec<String>,
     pub dictations: Vec<PastDictation>,
