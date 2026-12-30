@@ -10,7 +10,7 @@ use crate::listener::daemon::segments::QueuedSegment;
 use crate::listener::daemon::timing::Timing;
 use crate::listener::speaker_identity::append_embedding;
 
-const SENTENCE_ENDINGS: &[char] = &['.', '!', '?', '…'];
+const BROKEN_OFF_ENDINGS: &[char] = &[',', '-', '–', '—'];
 const DANGLING_WORDS: &[&str] = &[
     "and", "but", "or", "so", "then", "when", "while", "because", "that", "which", "if", "of",
     "to", "the", "a", "an", "i", "i'm", "i'll", "you", "he", "she", "it", "we", "they", "my",
@@ -20,7 +20,7 @@ const DANGLING_WORDS: &[&str] = &[
 
 fn reads_finished(text: &str) -> bool {
     let trimmed = text.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')'));
-    if !trimmed.ends_with(SENTENCE_ENDINGS) {
+    if trimmed.ends_with(BROKEN_OFF_ENDINGS) {
         return false;
     }
     let last_word = trimmed
