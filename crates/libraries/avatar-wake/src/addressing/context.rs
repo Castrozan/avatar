@@ -2,6 +2,7 @@ use avatar_routing::addressing::request::{NOBODY, Turn};
 use avatar_routing::names::spoken_names::called_name;
 
 use super::conversation::Heard;
+use super::language::{Language, language_of};
 use super::utterance::ConversationEntry;
 use super::voice::VoiceAddressing;
 
@@ -14,6 +15,7 @@ const LEAD_SECONDS: f64 = 30.0;
 const LONE_LINE_SECONDS: f64 = 120.0;
 const CLOCK_SLACK_SECONDS: f64 = 3.0;
 const DICTATED_SHARE: f64 = 0.5;
+const SIDE_TALK_SECONDS: f64 = 120.0;
 const MINUTE_SECONDS: f64 = 60.0;
 const HOUR_SECONDS: f64 = 3600.0;
 const UNKNOWN_VOICE: &str = "Unknown voice";
@@ -62,6 +64,9 @@ pub(super) fn remember_turn(
             ended_at: turn.ended_at,
         });
     }
+    if turn.to.as_deref() != Some(NOBODY) {
+        addressing.agent_languages.note(&turn.text);
+    }
     addressing.recent_turns.push_back(turn);
     if addressing.recent_turns.len() > HEARD_TURNS {
         addressing.recent_turns.pop_front();
@@ -99,6 +104,61 @@ pub(super) fn long_unrecognized(
             spoken_duration(elapsed)
         )
     })
+}
+
+pub(super) fn likely_side_talk(addressing: &VoiceAddressing, entry: &ConversationEntry) -> bool {
+    switched_language(addressing, entry).is_some()
+        || (language_of(&entry.text).is_none() && follows_side_talk(addressing, entry))
+}
+
+pub(super) fn switched_without_a_call(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+) -> bool {
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    let continues_a_call = || {
+        addressing.recent_turns.iter().any(|turn| {
+            turn.to.as_deref() != Some(NOBODY)
+                && line_started - turn.ended_at < SIDE_TALK_SECONDS
+                && other_language(addressing, &turn.text).is_some()
+        })
+    };
+    switched_language(addressing, entry).is_some() && !continues_a_call()
+}
+
+fn follows_side_talk(addressing: &VoiceAddressing, entry: &ConversationEntry) -> bool {
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    addressing.recent_turns.iter().any(|turn| {
+        turn.to.as_deref() == Some(NOBODY)
+            && line_started - turn.ended_at < SIDE_TALK_SECONDS
+            && other_language(addressing, &turn.text).is_some()
+    })
+}
+
+pub(super) fn switched_language(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+) -> Option<String> {
+    let (usual, spoken) = other_language(addressing, &entry.text)?;
+    Some(format!(
+        "The person talks to agents in {}, and this line is in {}.",
+        usual.name(),
+        spoken.name()
+    ))
+}
+
+fn other_language(addressing: &VoiceAddressing, text: &str) -> Option<(Language, Language)> {
+    addressing
+        .boundaries
+        .confidence_floors()
+        .doubts_unrecognized_voice_after?;
+    let usual = addressing.agent_languages.usual()?;
+    let spoken = language_of(text)?;
+    (spoken != usual).then_some((usual, spoken))
 }
 
 fn spoken_duration(seconds: f64) -> String {
