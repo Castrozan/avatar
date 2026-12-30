@@ -1,5 +1,6 @@
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
+use avatar_routing::addressing::decision::ConfidenceFloors;
 use avatar_routing::names::session::Session;
 use serde_json::Value;
 
@@ -53,6 +54,10 @@ impl AddressingBoundaries for View<'_> {
 
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
         self.boundaries.effects.decide(input, questions)
+    }
+
+    fn confidence_floors(&self) -> ConfidenceFloors {
+        self.boundaries.effects.confidence_floors()
     }
 
     fn report_text(&self, text: &str) {

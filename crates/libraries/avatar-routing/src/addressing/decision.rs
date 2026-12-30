@@ -3,9 +3,24 @@ use serde_json::{Value, json};
 
 use crate::addressing::request::{NOBODY, QUESTION};
 
-pub const WAKE_CONFIDENCE_FLOOR: f64 = 0.8;
-pub const GREETED_CALL_CONFIDENCE_FLOOR: f64 = 0.6;
-pub const CONVERSATION_CONFIDENCE_FLOOR: f64 = 0.6;
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ConfidenceFloors {
+    pub wake: f64,
+    pub greeted_call: f64,
+    pub conversation: f64,
+}
+
+pub const CLOUD_FLOORS: ConfidenceFloors = ConfidenceFloors {
+    wake: 0.8,
+    greeted_call: 0.6,
+    conversation: 0.6,
+};
+
+pub const LOCAL_FLOORS: ConfidenceFloors = ConfidenceFloors {
+    wake: 0.99,
+    greeted_call: 0.6,
+    conversation: 0.99,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::addressing::decision::{WAKE_CONFIDENCE_FLOOR, verdict};
+use crate::addressing::decision::{CLOUD_FLOORS, verdict};
 use crate::addressing::request::{Turn, request};
 
 #[derive(Deserialize)]
@@ -53,7 +53,7 @@ pub struct DecisionVerdictRequest {
 impl DecisionVerdictRequest {
     #[must_use]
     pub fn answer(&self) -> Value {
-        let decided = verdict(&self.answers, &self.candidates, WAKE_CONFIDENCE_FLOOR);
+        let decided = verdict(&self.answers, &self.candidates, CLOUD_FLOORS.wake);
         json!({"route": decided.route, "choice": decided.choice, "confidence": decided.confidence})
     }
 }

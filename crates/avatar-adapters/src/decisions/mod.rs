@@ -14,14 +14,14 @@ use crate::clock::monotonic_seconds;
 use crate::secret_file::read_trimmed;
 
 pub const URL: &str = "https://api.openai.com/v1/decisions";
-pub const TIMEOUT: Duration = Duration::from_secs(3);
+pub const CLOUD_TIMEOUT: Duration = Duration::from_secs(3);
+pub const LOCAL_TIMEOUT: Duration = Duration::from_secs(15);
 const IDLE_CONNECTION: Duration = Duration::from_secs(300);
 const KEEPALIVE_PROBE: Duration = Duration::from_secs(15);
 const WARM_FOR_SECONDS: f64 = 20.0;
 
 static CLIENT: LazyLock<reqwest::Result<Client>> = LazyLock::new(|| {
     Client::builder()
-        .timeout(TIMEOUT)
         .pool_idle_timeout(IDLE_CONNECTION)
         .tcp_keepalive(KEEPALIVE_PROBE)
         .build()
@@ -32,9 +32,6 @@ fn client() -> Result<&'static Client, String> {
 }
 
 fn reason_of(error: &reqwest::Error) -> String {
-    if error.is_timeout() {
-        return format!("no answer within {} s", TIMEOUT.as_secs());
-    }
     let causes = std::iter::successors(std::error::Error::source(error), |cause| cause.source());
     causes.fold(error.to_string(), |reason, cause| {
         format!("{reason}: {cause}")
@@ -45,6 +42,7 @@ fn reason_of(error: &reqwest::Error) -> String {
 pub struct DecisionsApi {
     url: String,
     key_file: Option<PathBuf>,
+    timeout: Duration,
     used_at_millis: Arc<AtomicU64>,
 }
 
@@ -54,15 +52,17 @@ impl DecisionsApi {
         Self {
             url: url.into(),
             key_file: Some(key_file.into()),
+            timeout: CLOUD_TIMEOUT,
             used_at_millis: Arc::default(),
         }
     }
 
     #[must_use]
-    pub fn without_key(url: impl Into<String>) -> Self {
+    pub fn on_this_machine(url: impl Into<String>) -> Self {
         Self {
             url: url.into(),
             key_file: None,
+            timeout: LOCAL_TIMEOUT,
             used_at_millis: Arc::default(),
         }
     }
@@ -73,9 +73,10 @@ impl DecisionsApi {
         }
         let url = self.url.clone();
         let key_file = self.key_file.clone();
+        let timeout = self.timeout;
         let _ = thread::Builder::new()
             .name("decisions-warm".to_owned())
-            .spawn(move || open_a_connection(&url, key_file.as_deref()));
+            .spawn(move || open_a_connection(&url, key_file.as_deref(), timeout));
     }
 
     fn claim_the_connection(&self) -> bool {
@@ -88,11 +89,19 @@ impl DecisionsApi {
             .is_ok()
     }
 
+    fn reason(&self, error: &reqwest::Error) -> String {
+        if error.is_timeout() {
+            return format!("no answer within {} s", self.timeout.as_secs());
+        }
+        reason_of(error)
+    }
+
     fn send(&self, body: &Value) -> Result<Value, String> {
         self.used_at_millis
             .store(millis_of(monotonic_seconds()), Ordering::SeqCst);
-        let request = authorized(client()?.post(&self.url), self.key_file.as_deref())?;
-        let reply = post_json(request, body).map_err(|error| reason_of(&error))?;
+        let request = authorized(client()?.post(&self.url), self.key_file.as_deref())?
+            .timeout(self.timeout);
+        let reply = post_json(request, body).map_err(|error| self.reason(&error))?;
         serde_json::from_slice(&reply).map_err(|error| error.to_string())
     }
 }
@@ -121,11 +130,14 @@ fn millis_of(seconds: f64) -> u64 {
         .unwrap_or(u64::MAX)
 }
 
-fn open_a_connection(url: &str, key_file: Option<&Path>) {
+fn open_a_connection(url: &str, key_file: Option<&Path>, timeout: Duration) {
     let Ok(request) = client().and_then(|client| authorized(client.head(url), key_file)) else {
         return;
     };
-    let _ = request.send().and_then(reqwest::blocking::Response::bytes);
+    let _ = request
+        .timeout(timeout)
+        .send()
+        .and_then(reqwest::blocking::Response::bytes);
 }
 
 impl DecisionEndpoint for DecisionsApi {

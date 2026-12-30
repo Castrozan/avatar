@@ -8,7 +8,6 @@ use tokio::runtime::{Builder, Runtime};
 mod capture;
 mod claims;
 mod commands;
-mod comparison;
 mod effects;
 mod peers;
 mod seat;
@@ -35,7 +34,6 @@ pub(crate) struct Machine {
     directory: PathBuf,
     peers: Peers,
     decisions: DecisionsApi,
-    compared: Option<DecisionsApi>,
     transcriber: RunningHex<ReqwestSender>,
     archive: OnDemandArchive,
     keyboard: HeldKeysWatch,
@@ -48,6 +46,13 @@ fn key_file() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_default();
     home.join(".secrets").join("openai-api-key")
+}
+
+fn decisions_of(configuration: &Configuration) -> DecisionsApi {
+    match &configuration.decisions.local_url {
+        Some(url) => DecisionsApi::on_this_machine(url),
+        None => DecisionsApi::new(URL, key_file()),
+    }
 }
 
 fn single_worker_runtime() -> std::io::Result<Runtime> {
@@ -72,18 +77,17 @@ impl Machine {
             capture,
             directory: session_directory(),
             peers: Peers::new(configuration.machine.peers.clone()),
-            decisions: DecisionsApi::new(URL, key_file()),
-            compared: configuration
-                .decisions
-                .compared_url
-                .clone()
-                .map(DecisionsApi::without_key),
+            decisions: decisions_of(configuration),
             transcriber: fastest_hex(),
             archive: OnDemandArchive::at_default_path(),
             keyboard,
             runtime: single_worker_runtime()?,
             configuration: configuration.clone(),
         })
+    }
+
+    pub(crate) const fn decides_on_this_machine(&self) -> bool {
+        self.configuration.decisions.local_url.is_some()
     }
 
     pub(crate) const fn configuration(&self) -> &Configuration {

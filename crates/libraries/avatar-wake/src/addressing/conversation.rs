@@ -1,6 +1,6 @@
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
-use avatar_routing::addressing::decision::{CONVERSATION_CONFIDENCE_FLOOR, Route, Verdict};
+use avatar_routing::addressing::decision::{Route, Verdict};
 use avatar_routing::addressing::request::Turn;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
@@ -113,7 +113,7 @@ fn conversation_utterance(
         holder,
         context: addressing.recent_turns.iter().cloned().collect(),
         observations: entry.signals.observations.clone(),
-        wake_floor: CONVERSATION_CONFIDENCE_FLOOR,
+        wake_floor: addressing.boundaries.confidence_floors().conversation,
     }
 }
 
@@ -136,14 +136,15 @@ fn routed(
     candidates: &[(String, Session)],
 ) -> Heard {
     match verdict.route {
-        Route::Nobody if is_sure(verdict) || entry.signals.pushed_to_talk => Heard::Nobody,
+        Route::Nobody if is_sure(addressing, verdict) || entry.signals.pushed_to_talk => Heard::Nobody,
         Route::Candidate => Heard::turned_or_kept(chosen(addressing, verdict, candidates, &entry.text)),
         Route::Nobody | Route::Keep => Heard::Kept,
     }
 }
 
-fn is_sure(verdict: &Verdict) -> bool {
+fn is_sure(addressing: &VoiceAddressing, verdict: &Verdict) -> bool {
+    let floor = addressing.boundaries.confidence_floors().conversation;
     verdict
         .confidence
-        .is_some_and(|confidence| confidence >= CONVERSATION_CONFIDENCE_FLOOR)
+        .is_some_and(|confidence| confidence >= floor)
 }

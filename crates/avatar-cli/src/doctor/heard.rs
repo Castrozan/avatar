@@ -77,10 +77,6 @@ fn heard_line(record: &Value) -> String {
 }
 
 fn shown(record: &Value) -> Option<String> {
-    if text(record, "decision") == "comparison" {
-        let local = record.get("local").map_or_else(String::new, answer);
-        return Some(format!("local model would say  {local}"));
-    }
     if text(record, "decision") == "addressing" {
         let verdict = text(record, "verdict");
         return Some(format!("judged for  {}, {verdict}", answer(record)));

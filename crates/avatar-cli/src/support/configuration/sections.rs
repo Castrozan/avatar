@@ -121,5 +121,5 @@ pub(crate) struct ProgramConfiguration {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct DecisionConfiguration {
-    pub(crate) compared_url: Option<String>,
+    pub(crate) local_url: Option<String>,
 }

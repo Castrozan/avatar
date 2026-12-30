@@ -1,7 +1,5 @@
 use avatar_floor::addressee::Addressee;
-use avatar_routing::addressing::decision::{
-    GREETED_CALL_CONFIDENCE_FLOOR, Verdict, WAKE_CONFIDENCE_FLOOR,
-};
+use avatar_routing::addressing::decision::{ConfidenceFloors, Verdict};
 use avatar_routing::hearing::wake_listener::CallPosition;
 use avatar_routing::hearing::wake_phrase::{
     WakeMatch, addressed_session, called_session, opens_with_greeting, sessions_heard_anywhere,
@@ -41,7 +39,7 @@ fn called_at_the_wake(addressing: &VoiceAddressing, line: &HeardLine) -> Option<
         heard,
         addressing.room.turns(line),
         wake_observations(addressing, line, call.position),
-        wake_floor(call.position),
+        wake_floor(addressing.boundaries.confidence_floors(), call.position),
     );
     match decided(addressing, &utterance, &called) {
         None if pushed => ignored(
@@ -53,10 +51,10 @@ fn called_at_the_wake(addressing: &VoiceAddressing, line: &HeardLine) -> Option<
     }
 }
 
-fn wake_floor(position: CallPosition) -> f64 {
+fn wake_floor(floors: ConfidenceFloors, position: CallPosition) -> f64 {
     match position {
-        CallPosition::LaterSentence => GREETED_CALL_CONFIDENCE_FLOOR,
-        _ => WAKE_CONFIDENCE_FLOOR,
+        CallPosition::LaterSentence => floors.greeted_call,
+        _ => floors.wake,
     }
 }
 

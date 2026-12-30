@@ -2,6 +2,7 @@ use crate::arbitration::pane_moves::AgentPane;
 use avatar_floor::addressee::Addressee;
 use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
+use avatar_routing::addressing::decision::ConfidenceFloors;
 use avatar_routing::names::session::Session;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::Value;
@@ -16,6 +17,7 @@ pub trait WakeEffects {
     fn discord_call_ended(&self) -> bool;
     fn transcribe(&self, segment: &[u8]) -> Boundary<String>;
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
+    fn confidence_floors(&self) -> ConfidenceFloors;
     fn claim_wake(&self, session: &Session, heard_within: f64) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
