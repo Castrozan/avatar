@@ -1,0 +1,1 @@
+{"does":"A conversation line judged meant for nobody, with every piece joined into it, never holds back the agent's next spoken reply. Only words meant for the agent, or not judged yet, make it wait and listen first.","paths":["crates/libraries/avatar-conversation/src/talk/speech/turn.rs"]}

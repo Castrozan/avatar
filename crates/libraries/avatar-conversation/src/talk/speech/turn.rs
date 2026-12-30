@@ -1,3 +1,5 @@
+use avatar_floor::channel::AddressedTo;
+
 use crate::talk::effects::report_lines::withheld_line;
 use crate::talk::failure::TalkFailure;
 use crate::talk::hearing::{POLL_SECONDS, read_since};
@@ -35,7 +37,15 @@ fn quiet_within(boundary: &mut (impl Files + Clock), seconds: f64) -> bool {
 
 fn unheard_words(boundary: &mut impl Boundaries) -> Result<bool, TalkFailure> {
     let heard = last_heard(boundary)?;
-    Ok(!read_since(boundary, heard)?.is_empty())
+    let mut undecided = false;
+    for entry in read_since(boundary, heard)? {
+        match boundary.addressed_to(entry.sequence)? {
+            Some(AddressedTo::Nobody) => undecided = false,
+            Some(_) => return Ok(true),
+            None => undecided = true,
+        }
+    }
+    Ok(undecided)
 }
 
 fn left_out_of_the_room(
