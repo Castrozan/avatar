@@ -1,0 +1,1 @@
+{"does":"In a voice call, hearing ends a person's speech after about 0.4 s of silence instead of 0.7 s, so answers start sooner; the turn judge still waits when the sentence is unfinished.","paths":["crates/avatar-listening/src/speech_segmenter.rs","crates/avatar-cli/src/daemons/discord_voice/hear/speaker.rs"]}

@@ -9,6 +9,8 @@ use super::events::print;
 use super::who::{Heard, Person, Segment};
 use crate::support::configuration::ScoredVoice;
 
+const CALL_TRAILING_SILENCE_FRAMES: usize = 12;
+
 const FRAME_MILLISECONDS: u64 = 32;
 const FRAME_SAMPLES: usize = 512;
 const BYTES_PER_SAMPLE: usize = 2;
@@ -33,7 +35,7 @@ impl Speaker {
             origin_ms,
             buffer: Vec::new(),
             frames: 0,
-            segmenter: SpeechSegmenter::default(),
+            segmenter: SpeechSegmenter::closing_after(CALL_TRAILING_SILENCE_FRAMES),
             activity,
             activity_dirty: false,
             streak: 0,

@@ -19,6 +19,7 @@ pub struct SpeechSegmenter {
     silent_frames: usize,
     closing_silence_seconds: f64,
     loud: bool,
+    trailing_silence_frames: usize,
 }
 
 impl Default for SpeechSegmenter {
@@ -31,11 +32,20 @@ impl Default for SpeechSegmenter {
             silent_frames: 0,
             closing_silence_seconds: 0.0,
             loud: false,
+            trailing_silence_frames: TRAILING_SILENCE_FRAMES,
         }
     }
 }
 
 impl SpeechSegmenter {
+    #[must_use]
+    pub fn closing_after(trailing_silence_frames: usize) -> Self {
+        Self {
+            trailing_silence_frames,
+            ..Self::default()
+        }
+    }
+
     pub fn hear_from(&mut self, quietest: f64) {
         self.quietest = quietest;
     }
@@ -125,7 +135,7 @@ fn count_speech(segmenter: &mut SpeechSegmenter, speaking: bool) {
 }
 
 fn segment_ends(segmenter: &SpeechSegmenter) -> bool {
-    segmenter.silent_frames >= TRAILING_SILENCE_FRAMES
+    segmenter.silent_frames >= segmenter.trailing_silence_frames
         || segmenter.segment.len() >= MAXIMUM_SEGMENT_FRAMES
 }
 
