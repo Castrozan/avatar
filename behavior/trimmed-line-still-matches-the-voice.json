@@ -1,0 +1,1 @@
+{"does":"When 1.5 seconds or more of another voice is trimmed off a line, what is left must match an enrolled voice by itself, so a scrap of a song or a video that sounds like the person for a moment does not reach the agent.","paths":["crates/avatar-listening/src/listener/capture/attention.rs"]}

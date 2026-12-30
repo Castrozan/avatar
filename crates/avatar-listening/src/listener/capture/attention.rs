@@ -162,6 +162,25 @@ impl<Voice: VoiceMatch> KnownVoices<Voice> {
         }
     }
 
+    fn surviving_trim(&mut self, part: Kept) -> Result<Kept, Ignored> {
+        if part.frames_before_speech + part.frames_after_speech < WINDOW_FRAMES {
+            return Ok(part);
+        }
+        match self.voice.similarity(&part.audio) {
+            Some(similarity) if similarity < self.needed => {
+                self.note_stranger();
+                Err(Ignored {
+                    frames: part.audio.len().div_ceil(FRAME_BYTES)
+                        + part.frames_before_speech
+                        + part.frames_after_speech,
+                    closest: Some(similarity),
+                    needed: self.needed,
+                })
+            }
+            _ => Ok(part),
+        }
+    }
+
     fn accepts_whole(&mut self, segment: &[u8]) -> bool {
         if self.looks.strangers > 0 {
             return false;
@@ -219,7 +238,8 @@ impl<Voice: VoiceMatch> Attention for KnownVoices<Voice> {
 
     fn kept(&mut self, segment: Vec<u8>) -> Result<Kept, Ignored> {
         if let Some(from) = self.looks.known_from {
-            return Ok(self.known_part(segment, from));
+            let part = self.known_part(segment, from);
+            return self.surviving_trim(part);
         }
         if self.accepts_whole(&segment) {
             return Ok(Kept {
