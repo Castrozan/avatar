@@ -2,6 +2,7 @@ pub(super) const DESK_REPLY: &str = concat!(
     "speak with avatar say. Everything the room says next arrives here by itself as ",
     "[voice] lines, so start no listener. Answer lines to you, everyone or unknown, ",
     "and leave a line to another Servant to them unless you can help. ",
+    "When words arrive cut, garbled or not at all, run avatar heard. ",
     "When the room dismisses you, such as 'you can go now', say ",
     "a short goodbye and run avatar close, which hands the room back to the wake."
 );
@@ -21,7 +22,8 @@ pub(super) const REMOTE_DESK_REPLY: &str = concat!(
     "speak with {reach} avatar say \"...\". Everything the room says next arrives ",
     "here by itself as [voice] lines, so start no listener. Answer lines to you, ",
     "everyone or unknown, and leave a line to another Servant to them unless you ",
-    "can help. When the room dismisses you, such ",
+    "can help. When words arrive cut, garbled or not at all, run {reach} avatar heard. ",
+    "When the room dismisses you, such ",
     "as 'you can go now', say a short goodbye and run {reach} avatar close, ",
     "which hands the room back to the wake."
 );

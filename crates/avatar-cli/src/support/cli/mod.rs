@@ -4,6 +4,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use crate::daemons::DaemonCommand;
+use crate::doctor::heard::{self, HeardOptions};
 use crate::doctor::switch_latency::{self, SwitchLatencyOptions};
 use crate::holder::{self, HolderOptions};
 use crate::mac::{self, MacOptions};
@@ -55,6 +56,10 @@ enum ServiceCommand {
         about = "Time every stage from the end of the user's speech naming another agent to the first audio of that agent's reply"
     )]
     SwitchLatency(SwitchLatencyOptions),
+    #[command(
+        about = "Show what the room heard, cut and judged in the last minutes, and how to change it"
+    )]
+    Heard(HeardOptions),
 }
 
 impl ServiceCommand {
@@ -63,6 +68,7 @@ impl ServiceCommand {
             Self::Holder(options) => holder::run(&options, configuration),
             Self::Mac(options) => mac::run(&options, configuration),
             Self::SwitchLatency(options) => switch_latency::run(&options),
+            Self::Heard(options) => heard::run(&options, configuration),
         }
     }
 }

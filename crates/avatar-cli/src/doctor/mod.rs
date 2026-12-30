@@ -7,6 +7,7 @@ use avatar_doctor::doctor::{
 };
 use clap::Args;
 
+pub(crate) mod heard;
 pub(crate) mod switch_latency;
 use avatar_listening::listener::speaker_identity::RoomHearing;
 use nix::unistd::getuid;

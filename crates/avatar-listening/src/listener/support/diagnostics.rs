@@ -1,7 +1,13 @@
 use std::io::{self, Write};
 
+use crate::listener::capture::Cut;
+
 pub trait Diagnostics {
     fn note(&mut self, line: &str);
+
+    fn cut(&mut self, source: &str, cut: &Cut) {
+        self.note(&cut.described(source));
+    }
 }
 
 pub struct StandardError;

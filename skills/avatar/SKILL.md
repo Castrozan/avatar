@@ -15,7 +15,7 @@ is the go-ahead.
 Once you joined, each line the room says also arrives in your session by itself, so while you work only speak and start
 no listener. Several sessions can join one conversation: leave a line `[to: NAME]` to that Servant unless you can help.
 When a television or other people come through as lines, narrow whose voice is heard; when the user goes unheard, widen
-it.
+it. `avatar heard` shows what was heard, cut and judged, with the commands that change it.
 
 Hold a live cloud conversation only when the user asks; in it close each `[avatar-live]` task with one spoken sentence.
 The Discord bridge runs on chise, where each agent can speak through a bot of its own with `--bot NAME`.

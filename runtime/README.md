@@ -28,6 +28,10 @@ the transcription. When `voice.listen_only_to` or `avatar listen to` names someo
 enrolled on that machine, because the listener then hears everyone. It asks no other machine, exits non-zero when any
 link is broken, and `--json` prints the findings for another program.
 
+`avatar heard [--minutes N] [--raw]` puts the last five minutes in the order they were spoken: each line heard, each
+piece thrown away or trimmed because the voice did not match, who the line was judged to be for and the hand-over. It
+ends with the commands that change the hearing at once. `--raw` prints the untouched log lines.
+
 `avatar switch-latency [--since WHEN] [--until WHEN]` times each switch to another agent, today by default: every stage
 from the end of the speech that named the agent to the first audio of its reply, then p50 and p95 per stage. The
 listener, the wake, `avatar` and the control server each log the moment they own to

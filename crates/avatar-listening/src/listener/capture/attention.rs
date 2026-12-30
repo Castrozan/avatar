@@ -24,6 +24,7 @@ pub enum Notice {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Kept {
     pub audio: Vec<u8>,
+    pub frames_before_speech: usize,
     pub frames_after_speech: usize,
 }
 
@@ -83,6 +84,7 @@ impl Attention for EveryVoice {
     fn kept(&mut self, segment: Vec<u8>) -> Result<Kept, Ignored> {
         Ok(Kept {
             audio: segment,
+            frames_before_speech: 0,
             frames_after_speech: 0,
         })
     }
@@ -155,6 +157,7 @@ impl<Voice: VoiceMatch> KnownVoices<Voice> {
         let bytes = from * FRAME_BYTES..(until * FRAME_BYTES).min(segment.len());
         Kept {
             audio: segment[bytes].to_vec(),
+            frames_before_speech: from,
             frames_after_speech: frames - until,
         }
     }
@@ -221,6 +224,7 @@ impl<Voice: VoiceMatch> Attention for KnownVoices<Voice> {
         if self.accepts_whole(&segment) {
             return Ok(Kept {
                 audio: segment,
+                frames_before_speech: 0,
                 frames_after_speech: 0,
             });
         }

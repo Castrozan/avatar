@@ -1,4 +1,5 @@
-use super::attention::{Attention, Ignored, Kept, Notice};
+use super::attention::{Attention, FRAME_BYTES, Ignored, Kept, Notice};
+use super::cut::{Cut, CutPart};
 use super::hearing::BargeInHearing;
 use super::source::FrameSink;
 use crate::numeric::count_as_f64;
@@ -21,7 +22,7 @@ pub trait SegmentDesk {
         turn_finished: bool,
         heard: HeardMoments,
     ) -> bool;
-    fn ignore(&mut self, source: &str, ignored: Ignored);
+    fn cut(&mut self, source: &str, cut: Cut);
 }
 
 pub struct SourceSpeech<Judge, Hearing, Listening, Desk> {
@@ -107,15 +108,50 @@ where
             Some(Ok(kept)) => self.enqueue_segment(kept),
             Some(Err(ignored)) => {
                 self.release_the_turn();
-                self.desk.ignore(&self.source, ignored);
+                self.report_ignored(ignored);
             }
             None => self.release_the_turn(),
+        }
+    }
+
+    fn report_ignored(&mut self, ignored: Ignored) {
+        let seconds = count_as_f64(ignored.frames) * FRAME_SECONDS;
+        let cut = Cut {
+            part: CutPart::Whole,
+            started_at: (self.now)() - seconds,
+            seconds,
+            closest: ignored.closest,
+            needed: Some(ignored.needed),
+        };
+        self.desk.cut(&self.source, cut);
+    }
+
+    fn report_trimmed(&mut self, kept: &Kept, closed: f64) {
+        let before = count_as_f64(kept.frames_before_speech) * FRAME_SECONDS;
+        let after = count_as_f64(kept.frames_after_speech) * FRAME_SECONDS;
+        let spoken = count_as_f64(kept.audio.len().div_ceil(FRAME_BYTES)) * FRAME_SECONDS;
+        let parts = [
+            (CutPart::Start, closed - after - spoken - before, before),
+            (CutPart::End, closed - after, after),
+        ];
+        for (part, started_at, seconds) in parts {
+            if seconds > 0.0 {
+                let cut = Cut {
+                    part,
+                    started_at,
+                    seconds,
+                    closest: None,
+                    needed: None,
+                };
+                self.desk.cut(&self.source, cut);
+            }
         }
     }
 
     fn enqueue_segment(&mut self, kept: Kept) {
         self.hold_the_turn();
         let closed = (self.now)();
+        self.report_trimmed(&kept, closed);
         let strangers_since = count_as_f64(kept.frames_after_speech) * FRAME_SECONDS;
         let heard = HeardMoments {
             speech_ended: closed
