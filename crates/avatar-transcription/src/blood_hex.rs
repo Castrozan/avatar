@@ -6,6 +6,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 use tokio::time::timeout;
 
+use crate::corrections::Corrections;
 use crate::error::{Outcome, TranscriptionError, transport_failure};
 use crate::segment::{clean_transcript, wav_bytes};
 
@@ -13,6 +14,7 @@ const EXECUTABLE: &str = "/Applications/Blood Hex.app/Contents/MacOS/blood-hex";
 const SPEECH_MODEL: &str = "Library/Application Support/hex/models/parakeet-tdt-0.6b-v3-Q8_0.gguf";
 const DISCOVERY_FILE: &str = ".blood-hex/local-api.json";
 const LONGEST_TRANSCRIPTION: Duration = Duration::from_secs(60);
+const LONGEST_LISTING: Duration = Duration::from_secs(5);
 const TRANSCRIPT_LABEL: &str = "transcript:";
 
 #[derive(Debug, Clone)]
@@ -41,7 +43,21 @@ impl BloodHex {
             .await
             .map_err(|error| transport_failure(&error))?
             .map_err(|error| transport_failure(&error))?;
-        transcript_in(&output)
+        let corrections = self.corrections().await?;
+        Ok(corrections.applied_to(&transcript_in(&output)?))
+    }
+
+    async fn corrections(&self) -> Outcome<Corrections> {
+        let listing = Command::new(EXECUTABLE)
+            .args(["--setting", "replacements"])
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output();
+        let listed = timeout(LONGEST_LISTING, listing)
+            .await
+            .map_err(|error| transport_failure(&error))?
+            .map_err(|error| transport_failure(&error))?;
+        Ok(Corrections::listed_in(&String::from_utf8_lossy(&listed.stdout)))
     }
 
     async fn answer_to(&self, wav: &[u8]) -> std::io::Result<Output> {
