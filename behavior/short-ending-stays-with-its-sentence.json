@@ -1,0 +1,1 @@
+{"does":"The last few words of a reply are voiced together with the words before them, never alone: a single word sent alone to the voice service came back stressed and spoken twice.","paths":["crates/avatar-control/src/speaking/runtime/machine/intake.rs"]}

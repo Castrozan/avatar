@@ -14,6 +14,7 @@ use crate::synthesis::contract::SpeechGenerator;
 const REFUSAL: &str = "Missing required field: text";
 const MAXIMUM_CHUNK_CHARACTERS: usize = 200;
 const LEADING_CHUNK_CHARACTERS: [usize; 2] = [40, 100];
+const SHORTEST_ENDING_CHARACTERS: usize = 20;
 
 struct Order {
     client: ClientId,
@@ -29,10 +30,22 @@ fn speakable_chunks(text: &str) -> Result<Vec<String>, String> {
         chunks.push(leading);
     }
     chunks.extend(split(remaining, MAXIMUM_CHUNK_CHARACTERS)?);
-    Ok(chunks
-        .into_iter()
-        .filter(|chunk| !is_blank(chunk))
-        .collect())
+    Ok(with_ending_attached(
+        chunks
+            .into_iter()
+            .filter(|chunk| !is_blank(chunk))
+            .collect(),
+    ))
+}
+
+fn with_ending_attached(mut chunks: Vec<String>) -> Vec<String> {
+    let ending = chunks.pop_if(|last| last.trim().chars().count() < SHORTEST_ENDING_CHARACTERS);
+    match (chunks.last_mut(), ending) {
+        (Some(last), Some(ending)) => last.push_str(&ending),
+        (None, Some(ending)) => chunks.push(ending),
+        (_, None) => {}
+    }
+    chunks
 }
 
 fn first_chunk(text: &str, maximum: usize) -> Result<String, String> {
