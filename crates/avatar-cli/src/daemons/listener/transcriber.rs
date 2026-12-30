@@ -6,7 +6,7 @@ use avatar_assets::ProcessEnvironment;
 use avatar_listening::listener::daemon::{TranscribeFailure, Transcriber};
 use avatar_listening::listener::diagnostics::Diagnostics;
 use avatar_routing::names::vocabulary::frequency_ranks;
-use avatar_transcription::scribe::KeytermSource;
+use avatar_transcription::scribe::{KeytermSource, RECOGNIZED_TERMS};
 use avatar_transcription::{
     HttpSender, ReqwestSender, RunningHex, ScribeClient, TranscriptionError, transcribe_locally,
     transcribe_with_local_fallback,
@@ -84,7 +84,13 @@ pub(crate) fn cloud_transcriber(configuration: &Configuration) -> ScribeClient<R
 }
 
 pub(crate) fn call_transcriber(bot: Option<&str>) -> ScribeClient<ReqwestSender> {
-    let keyterms = KeytermSource::of(bot.map(str::to_owned).into_iter().collect());
+    let keyterms = KeytermSource::of(
+        RECOGNIZED_TERMS
+            .into_iter()
+            .chain(bot)
+            .map(str::to_owned)
+            .collect(),
+    );
     scribe_client(ReqwestSender::default(), &ProcessEnvironment, keyterms)
 }
 
