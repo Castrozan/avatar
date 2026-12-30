@@ -23,11 +23,11 @@
       ],
       "inputs": [
         "python3",
-        "replay/spoken-lines/past_lines.py"
+        "replay/spoken-lines/past_inputs.py"
       ],
       "prepare": [
-        "sh",
-        "replay/spoken-lines/prepare.sh"
+        "python3",
+        "replay/spoken-lines/prepare.py"
       ],
       "runner": [
         "sh",

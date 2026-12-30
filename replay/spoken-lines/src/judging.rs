@@ -9,8 +9,10 @@ use serde_json::{Map, Value, json};
 use crate::past::{Past, PastLine};
 use crate::question::{described, part};
 use crate::room::{Asked, Reply, Room};
+use crate::settings::Settings;
 
 const CONFIDENCE_STEPS: u32 = 100;
+const LIKELY_STEPS: [u32; 3] = [99, 60, 0];
 
 pub struct Judging<'a> {
     past: &'a Past,
@@ -19,10 +21,10 @@ pub struct Judging<'a> {
 }
 
 impl<'a> Judging<'a> {
-    pub fn new(past: &'a Past, vocabulary: Option<Vocabulary>) -> Self {
+    pub fn new(past: &'a Past, settings: Settings, vocabulary: Option<Vocabulary>) -> Self {
         Self {
             past,
-            room: Room::new(past),
+            room: Room::new(past, settings),
             vocabulary,
         }
     }
@@ -89,23 +91,9 @@ impl<'a> Judging<'a> {
         choice: &str,
         reached: impl Fn(&Heard) -> bool,
     ) -> String {
-        let (mut low, mut high) = (0, CONFIDENCE_STEPS + 1);
-        while low < high {
-            let middle = u32::midpoint(low, high);
-            let reply = Reply {
-                choice: choice.to_owned(),
-                confidence: f64::from(middle) / f64::from(CONFIDENCE_STEPS),
-            };
-            if reached(&self.heard(line, state.clone(), reply).0) {
-                high = middle;
-            } else {
-                low = middle + 1;
-            }
-        }
-        if low > CONFIDENCE_STEPS {
-            return "never".to_owned();
-        }
-        format!("{:.2}", f64::from(low) / f64::from(CONFIDENCE_STEPS))
+        lowest_confidence(choice, |reply| {
+            reached(&self.heard(line, state.clone(), reply).0)
+        })
     }
 
     fn heard(
@@ -125,6 +113,32 @@ impl<'a> Judging<'a> {
         self.vocabulary = state.vocabulary.take();
         (heard, state)
     }
+}
+
+pub fn lowest_confidence(choice: &str, mut reached: impl FnMut(Reply) -> bool) -> String {
+    let (mut low, mut high) = (0, CONFIDENCE_STEPS + 1);
+    let mut likely = LIKELY_STEPS
+        .into_iter()
+        .flat_map(|step| [Some(step), step.checked_sub(1)])
+        .flatten();
+    while low < high {
+        let middle = likely
+            .find(|step| (low..high).contains(step))
+            .unwrap_or_else(|| u32::midpoint(low, high));
+        let reply = Reply {
+            choice: choice.to_owned(),
+            confidence: f64::from(middle) / f64::from(CONFIDENCE_STEPS),
+        };
+        if reached(reply) {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    if low > CONFIDENCE_STEPS {
+        return "never".to_owned();
+    }
+    format!("{:.2}", f64::from(low) / f64::from(CONFIDENCE_STEPS))
 }
 
 fn outcome(heard: &Heard) -> String {

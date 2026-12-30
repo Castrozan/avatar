@@ -2,7 +2,6 @@ import datetime
 import json
 import re
 import sqlite3
-import sys
 from pathlib import Path
 
 HOME = Path.home()
@@ -12,7 +11,7 @@ TRANSCRIPT = STATE / "transcript.sqlite"
 DICTATIONS = HOME / ".blood-hex/history.sqlite"
 LOGS = ("wake.log.2", "wake.log.1", "wake.log")
 
-LINES_BEFORE = 40
+LINES_BEFORE = 12
 DICTATION_WINDOW_SECONDS = 600
 TURN_SETTLE_SECONDS = 0.8
 SAME_END_SECONDS = 0.5
@@ -177,13 +176,22 @@ def dictations() -> list[dict]:
 def machine() -> dict:
     configuration = json.loads(CONFIGURATION.read_text())
     return {
-        "judged_here": bool(configuration.get("decisions", {}).get("local_url")),
+        "machine": configuration["machine"]["name"],
         "ordinary_words": ":".join(configuration["assets"]["ordinary_words"]),
     }
 
 
 def day_of(line: dict) -> datetime.date:
     return datetime.date.fromtimestamp(line["ended"])
+
+
+def with_what_came_before(turns: list[dict], index: int) -> list[dict]:
+    first = max(0, index - LINES_BEFORE)
+    last_recognized = [
+        turn for turn in turns[:first]
+        if turn["speaker"] and (turn["answer"] or {}).get("choice") != "nobody"
+    ][-1:]
+    return [*last_recognized, *turns[first : index + 1]]
 
 
 def inputs():
@@ -197,10 +205,10 @@ def inputs():
         for turn in turns:
             present.setdefault(day_of(turn), set()).add(turn["holder"])
     here = machine()
-    dictated = dictations() if here["judged_here"] else []
+    dictated = dictations()
     for turns in turns_of:
         for index, turn in enumerate(turns):
-            lines = turns[max(0, index - LINES_BEFORE) : index + 1]
+            lines = with_what_came_before(turns, index)
             opened = lines[0]["started"] - DICTATION_WINDOW_SECONDS
             yield {
                 **here,
@@ -212,13 +220,3 @@ def inputs():
                 ],
                 "lines": lines,
             }
-
-
-def main() -> None:
-    for past in inputs():
-        json.dump(past, sys.stdout, ensure_ascii=False)
-        print()
-
-
-if __name__ == "__main__":
-    main()

@@ -1,13 +1,17 @@
-use avatar_wake::addressing::{ConversationEntry, HeldKeys, Signals};
+use avatar_wake::addressing::{ConversationEntry, HeardLine, HeldKeys, Signals};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Past {
-    pub judged_here: bool,
+    pub machine: String,
     pub ordinary_words: String,
     pub present: Vec<String>,
+    #[serde(default)]
     pub dictations: Vec<PastDictation>,
+    #[serde(default)]
     pub lines: Vec<PastLine>,
+    #[serde(default)]
+    pub heard: Vec<PastCall>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +57,29 @@ impl PastLine {
             text: self.text.clone(),
             sequence: Some(self.sequence),
             signals: Signals::of(&held, self.spoke_for, self.stranger),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub struct PastCall {
+    pub text: String,
+    pub started: f64,
+    pub ended: f64,
+    pub keys: Vec<String>,
+    pub held_for: f64,
+}
+
+impl PastCall {
+    pub fn line(&self) -> HeardLine {
+        HeardLine {
+            text: self.text.clone(),
+            started_at: self.started,
+            ended_at: self.ended,
+            held_keys: HeldKeys {
+                keys: self.keys.clone(),
+                seconds: self.held_for,
+            },
         }
     }
 }

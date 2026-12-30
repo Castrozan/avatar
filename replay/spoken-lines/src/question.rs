@@ -109,8 +109,11 @@ impl Hidden {
         let dictations = past.dictations.iter().rev().enumerate();
         let dictated = dictations
             .map(|(back, dictation)| (dictation.text.as_str(), format!("[dictation -{back}]")));
+        let calls = past.heard.iter().rev().enumerate();
+        let called = calls.map(|(back, call)| (call.text.as_str(), format!("[line -{back}]")));
         let mut speech: Vec<(String, String)> = spoken
             .chain(dictated)
+            .chain(called)
             .flat_map(|(text, mark)| {
                 CUT_LENGTHS.map(|length| (text.chars().take(length).collect(), mark.clone()))
             })

@@ -1,0 +1,5 @@
+{
+  "chise": { "decides_on_this_machine": false },
+  "kira": { "decides_on_this_machine": true },
+  "rin": { "decides_on_this_machine": false }
+}

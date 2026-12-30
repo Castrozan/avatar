@@ -1,14 +1,18 @@
+mod calling;
 mod judging;
 mod past;
 mod question;
 mod room;
+mod settings;
 
 use std::io::{self, BufRead, Write};
 
 use avatar_routing::names::vocabulary::{Vocabulary, ranks_from_paths};
 
+use calling::Calling;
 use judging::Judging;
 use past::Past;
+use settings::settings_of;
 
 fn main() -> io::Result<()> {
     let model = std::env::args().nth(1);
@@ -18,9 +22,18 @@ fn main() -> io::Result<()> {
         let past: Past = serde_json::from_str(&line?)
             .map_err(|_| io::Error::other(format!("past line {index} has another shape")))?;
         let ordinary_words = vocabulary.taken(&past.ordinary_words)?;
-        let mut judging = Judging::new(&past, ordinary_words);
-        let answer = judging.answer(model.as_deref())?;
-        vocabulary.held = judging.into_vocabulary();
+        let settings = settings_of(&past.machine)?;
+        let answer = if past.heard.is_empty() {
+            let mut judging = Judging::new(&past, settings, ordinary_words);
+            let answer = judging.answer(model.as_deref())?;
+            vocabulary.held = judging.into_vocabulary();
+            answer
+        } else {
+            let mut calling = Calling::new(&past, settings, ordinary_words);
+            let answer = calling.answer()?;
+            vocabulary.held = calling.into_vocabulary();
+            answer
+        };
         writeln!(answers, "{answer}")?;
     }
     Ok(())

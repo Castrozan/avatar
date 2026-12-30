@@ -21,7 +21,7 @@ def built(commit: str, side: str, directory: Path) -> Path:
     )
     subprocess.run(["tar", "-xf", "-"], cwd=version, input=archive.stdout, check=True)
     subprocess.run(
-        ["sh", "replay/spoken-lines/prepare.sh"],
+        ["python3", "replay/spoken-lines/prepare.py"],
         cwd=version,
         env={**os.environ, "REPLAY_CACHE": str(BUILDS)},
         check=True,

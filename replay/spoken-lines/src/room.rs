@@ -11,6 +11,7 @@ use avatar_wake::addressing::{
 use serde_json::{Value, json};
 
 use crate::past::Past;
+use crate::settings::Settings;
 
 #[derive(Clone)]
 pub struct Reply {
@@ -45,6 +46,9 @@ impl Asked {
 
 pub struct Room<'a> {
     past: &'a Past,
+    settings: Settings,
+    is_empty: Cell<bool>,
+    reported: RefCell<Option<String>>,
     now: Cell<f64>,
     holder: RefCell<String>,
     reply: RefCell<Reply>,
@@ -52,9 +56,12 @@ pub struct Room<'a> {
 }
 
 impl<'a> Room<'a> {
-    pub fn new(past: &'a Past) -> Self {
+    pub fn new(past: &'a Past, settings: Settings) -> Self {
         Self {
             past,
+            settings,
+            is_empty: Cell::new(false),
+            reported: RefCell::default(),
             now: Cell::new(0.0),
             holder: RefCell::default(),
             reply: RefCell::new(Reply::certain(HOLDER)),
@@ -67,6 +74,15 @@ impl<'a> Room<'a> {
         holder.clone_into(&mut self.holder.borrow_mut());
         self.reply.replace(reply);
         self.asked.take();
+        self.reported.take();
+    }
+
+    pub fn empty(&self, is_empty: bool) {
+        self.is_empty.set(is_empty);
+    }
+
+    pub fn take_reported(&self) -> Option<String> {
+        self.reported.take()
     }
 
     pub fn take_asked(&self) -> Option<Asked> {
@@ -76,6 +92,9 @@ impl<'a> Room<'a> {
 
 impl SessionSource for Room<'_> {
     fn known_sessions(&self) -> Vec<Session> {
+        if self.is_empty.get() {
+            return Vec::new();
+        }
         let session = |name: &String| Session {
             servant: name.clone(),
             pane: name.clone(),
@@ -130,6 +149,9 @@ impl AddressingBoundaries for Room<'_> {
     }
 
     fn dictations(&self, since: f64, until: f64) -> Vec<Dictation> {
+        if !self.settings.decides_on_this_machine {
+            return Vec::new();
+        }
         self.past
             .dictations
             .iter()
@@ -144,14 +166,16 @@ impl AddressingBoundaries for Room<'_> {
     }
 
     fn confidence_floors(&self) -> ConfidenceFloors {
-        if self.past.judged_here {
+        if self.settings.decides_on_this_machine {
             LOCAL_FLOORS
         } else {
             CLOUD_FLOORS
         }
     }
 
-    fn report_text(&self, _: &str) {}
+    fn report_text(&self, text: &str) {
+        self.reported.replace(Some(text.to_owned()));
+    }
 
     fn report_record(&self, _: &Value) {}
 }
