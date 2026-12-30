@@ -71,6 +71,9 @@ in
 // lib.optionalAttrs (avatar.meeting.browserDirectory != null) {
   meeting.browser_directory = avatar.meeting.browserDirectory;
 }
+// lib.optionalAttrs (avatar.comparedDecisionsUrl != null) {
+  decisions.compared_url = avatar.comparedDecisionsUrl;
+}
 // lib.optionalAttrs (isLinux && avatar.discordVoice.enable) {
   discord = {
     bots = map (bot: {

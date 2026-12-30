@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Duration;
 
 use avatar_wake::addressing::{DecisionEndpoint, DecisionUnavailable};
-use reqwest::blocking::Client;
+use reqwest::blocking::{Client, RequestBuilder};
 use serde_json::Value;
 
 use crate::clock::monotonic_seconds;
@@ -41,9 +41,10 @@ fn reason_of(error: &reqwest::Error) -> String {
     })
 }
 
+#[derive(Clone)]
 pub struct DecisionsApi {
     url: String,
-    key_file: PathBuf,
+    key_file: Option<PathBuf>,
     used_at_millis: Arc<AtomicU64>,
 }
 
@@ -52,7 +53,16 @@ impl DecisionsApi {
     pub fn new(url: impl Into<String>, key_file: impl Into<PathBuf>) -> Self {
         Self {
             url: url.into(),
-            key_file: key_file.into(),
+            key_file: Some(key_file.into()),
+            used_at_millis: Arc::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn without_key(url: impl Into<String>) -> Self {
+        Self {
+            url: url.into(),
+            key_file: None,
             used_at_millis: Arc::default(),
         }
     }
@@ -65,7 +75,7 @@ impl DecisionsApi {
         let key_file = self.key_file.clone();
         let _ = thread::Builder::new()
             .name("decisions-warm".to_owned())
-            .spawn(move || open_a_connection(&url, &key_file));
+            .spawn(move || open_a_connection(&url, key_file.as_deref()));
     }
 
     fn claim_the_connection(&self) -> bool {
@@ -81,38 +91,41 @@ impl DecisionsApi {
     fn send(&self, body: &Value) -> Result<Value, String> {
         self.used_at_millis
             .store(millis_of(monotonic_seconds()), Ordering::SeqCst);
-        let key = read_trimmed(&self.key_file).map_err(|error| error.to_string())?;
-        let reply = self
-            .post_json(client()?, &key, body)
-            .map_err(|error| reason_of(&error))?;
+        let request = authorized(client()?.post(&self.url), self.key_file.as_deref())?;
+        let reply = post_json(request, body).map_err(|error| reason_of(&error))?;
         serde_json::from_slice(&reply).map_err(|error| error.to_string())
     }
+}
 
-    fn post_json(&self, client: &Client, key: &str, body: &Value) -> reqwest::Result<Vec<u8>> {
-        let reply = client
-            .post(&self.url)
-            .header("Content-Type", "application/json")
-            .header("Authorization", format!("Bearer {key}"))
-            .body(python_json::dumps_request(body))
-            .send()?
-            .error_for_status()?;
-        Ok(reply.bytes()?.to_vec())
-    }
+fn authorized(request: RequestBuilder, key_file: Option<&Path>) -> Result<RequestBuilder, String> {
+    let Some(key_file) = key_file else {
+        return Ok(request);
+    };
+    let key = read_trimmed(key_file).map_err(|error| error.to_string())?;
+    Ok(request.header("Authorization", format!("Bearer {key}")))
+}
+
+fn post_json(request: RequestBuilder, body: &Value) -> reqwest::Result<Vec<u8>> {
+    let reply = request
+        .header("Content-Type", "application/json")
+        .body(python_json::dumps_request(body))
+        .send()?
+        .error_for_status()?;
+    Ok(reply.bytes()?.to_vec())
 }
 
 fn millis_of(seconds: f64) -> u64 {
-    Duration::from_secs_f64(seconds.max(0.0)).as_millis().try_into().unwrap_or(u64::MAX)
+    Duration::from_secs_f64(seconds.max(0.0))
+        .as_millis()
+        .try_into()
+        .unwrap_or(u64::MAX)
 }
 
-fn open_a_connection(url: &str, key_file: &Path) {
-    let (Ok(client), Ok(key)) = (client(), read_trimmed(key_file)) else {
+fn open_a_connection(url: &str, key_file: Option<&Path>) {
+    let Ok(request) = client().and_then(|client| authorized(client.head(url), key_file)) else {
         return;
     };
-    let _ = client
-        .head(url)
-        .header("Authorization", format!("Bearer {key}"))
-        .send()
-        .and_then(reqwest::blocking::Response::bytes);
+    let _ = request.send().and_then(reqwest::blocking::Response::bytes);
 }
 
 impl DecisionEndpoint for DecisionsApi {

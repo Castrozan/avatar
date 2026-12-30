@@ -8,7 +8,7 @@ use avatar_floor::quiet::Seat;
 use avatar_routing::names::session::Session;
 use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
-use avatar_wake::addressing::{DecisionUnavailable, HeldKeys, answers};
+use avatar_wake::addressing::{DecisionUnavailable, HeldKeys, Phase};
 use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
 use serde_json::Value;
@@ -16,6 +16,7 @@ use serde_json::Value;
 use super::Machine;
 use super::claims::{claimed_at_servant_machine, claimed_here};
 use super::commands::{exit_status, on_host, unavailable};
+use super::comparison::answered_beside;
 use super::sessions::{agent_panes, local_sessions};
 use super::transcriber::transcribed;
 use crate::support::opening::{begin_opening, end_opening};
@@ -76,7 +77,13 @@ impl WakeEffects for Machine {
     }
 
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
-        answers(&self.decisions, input, questions)
+        answered_beside(
+            &self.decisions,
+            self.compared.as_ref(),
+            self.room_name(),
+            input,
+            questions,
+        )
     }
 
     fn claim_wake(&self, session: &Session, heard_within: f64) -> bool {
@@ -130,8 +137,13 @@ impl WakeEffects for Machine {
         self.keyboard.held_between(from, to)
     }
 
-    fn prepare_to_decide(&self) {
+    fn prepare_to_decide(&self, phase: Phase) {
         self.decisions.warm();
+        if let Some(compared) = &self.compared
+            && phase == Phase::Conversation
+        {
+            compared.warm();
+        }
     }
 
     fn report(&self, line: &str) {

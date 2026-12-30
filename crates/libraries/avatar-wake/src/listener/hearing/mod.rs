@@ -2,10 +2,10 @@ use avatar_floor::quiet::ListenerPurpose;
 use avatar_routing::names::session::Session;
 
 use super::boundaries::{Boundaries, WakeEffects};
-use super::records::audio_seconds;
 use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::WakeListener;
+use super::records::audio_seconds;
 use keeping::recorded_nonempty;
 use prompts::{Dispatch, deliver};
 use setting::Setting;
@@ -19,8 +19,9 @@ pub(super) mod setting;
 mod speaking;
 mod texts;
 mod transcribing;
-use crate::arbitration::room_holding::{HeardSegment, holds_the_room};
+use crate::addressing;
 use crate::addressing::HeardLine;
+use crate::arbitration::room_holding::{HeardSegment, holds_the_room};
 use avatar_floor::addressee::Addressee;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 
@@ -53,7 +54,12 @@ fn received(effects: &dyn WakeEffects, segment: &[u8]) -> (HeardSegment, f64) {
     (audio, received_at)
 }
 
-fn heard_line(effects: &dyn WakeEffects, heard: &str, audio: &HeardSegment, received_at: f64) -> HeardLine {
+fn heard_line(
+    effects: &dyn WakeEffects,
+    heard: &str,
+    audio: &HeardSegment,
+    received_at: f64,
+) -> HeardLine {
     let started_at = received_at - audio_seconds(audio.audio_byte_count);
     HeardLine {
         text: heard.to_owned(),
@@ -65,7 +71,9 @@ fn heard_line(effects: &dyn WakeEffects, heard: &str, audio: &HeardSegment, rece
 
 fn answer(listener: &mut WakeListener, boundaries: Boundaries, segment: &[u8]) -> Boundary<()> {
     let (audio, received_at) = received(boundaries.effects, segment);
-    boundaries.effects.prepare_to_decide();
+    boundaries
+        .effects
+        .prepare_to_decide(addressing::Phase::Wake);
     let heard = if holds_speech(&mut *listener.voice_activity, segment) {
         transcribed(
             &mut listener.transcriber_is_silent,

@@ -10,8 +10,9 @@ use serde::{Deserialize, Serialize};
 
 use pieces::PieceConfiguration;
 use sections::{
-    AssetConfiguration, CameraConfiguration, DiscordConfiguration, MachineConfiguration,
-    MeetingConfiguration, PortConfiguration, ProgramConfiguration, VoiceConfiguration,
+    AssetConfiguration, CameraConfiguration, DecisionConfiguration, DiscordConfiguration,
+    MachineConfiguration, MeetingConfiguration, PortConfiguration, ProgramConfiguration,
+    VoiceConfiguration,
 };
 
 pub(crate) use pieces::ScoredVoice;
@@ -29,6 +30,7 @@ pub(crate) struct Configuration {
     pub(crate) discord: Option<DiscordConfiguration>,
     pub(crate) programs: ProgramConfiguration,
     pub(crate) pieces: PieceConfiguration,
+    pub(crate) decisions: DecisionConfiguration,
 }
 
 impl Configuration {

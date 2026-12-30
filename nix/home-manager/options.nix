@@ -97,6 +97,11 @@ in
       description = "Language of the code that runs the voice activity model on each 32 ms of sound. Blood needs a binary built with it, which is every platform but x86_64-darwin.";
     };
 
+    comparedDecisionsUrl = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = "Address of a second decision service, asked every question beside the one that decides. Its answers are only logged, as `comparison` records in the wake log.";
+    };
     a2aPackage = mkOption {
       type = types.package;
       description = "The agent-to-agent client providing `bin/a2a`.";

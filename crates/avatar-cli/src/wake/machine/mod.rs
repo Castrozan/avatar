@@ -8,6 +8,7 @@ use tokio::runtime::{Builder, Runtime};
 mod capture;
 mod claims;
 mod commands;
+mod comparison;
 mod effects;
 mod peers;
 mod seat;
@@ -34,6 +35,7 @@ pub(crate) struct Machine {
     directory: PathBuf,
     peers: Peers,
     decisions: DecisionsApi,
+    compared: Option<DecisionsApi>,
     transcriber: RunningHex<ReqwestSender>,
     archive: OnDemandArchive,
     keyboard: HeldKeysWatch,
@@ -71,6 +73,11 @@ impl Machine {
             directory: session_directory(),
             peers: Peers::new(configuration.machine.peers.clone()),
             decisions: DecisionsApi::new(URL, key_file()),
+            compared: configuration
+                .decisions
+                .compared_url
+                .clone()
+                .map(DecisionsApi::without_key),
             transcriber: fastest_hex(),
             archive: OnDemandArchive::at_default_path(),
             keyboard,

@@ -7,7 +7,7 @@ use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::Value;
 
 use super::failure::Boundary;
-use crate::addressing::{DecisionUnavailable, HeldKeys};
+use crate::addressing::{DecisionUnavailable, HeldKeys, Phase};
 
 pub trait WakeEffects {
     fn sessions(&self) -> Vec<Session>;
@@ -25,7 +25,7 @@ pub trait WakeEffects {
     fn close_conversation(&self);
     fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
     fn held_keys(&self, from: f64, to: f64) -> HeldKeys;
-    fn prepare_to_decide(&self);
+    fn prepare_to_decide(&self, phase: Phase);
     fn report(&self, line: &str);
     fn alert(&self, line: &str);
     fn room_name(&self) -> Option<String>;

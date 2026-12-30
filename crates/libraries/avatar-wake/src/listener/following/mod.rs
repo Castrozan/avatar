@@ -1,8 +1,8 @@
+use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{
     ARM_CHECK_SECONDS, AVATAR_SPEAKER, Entry, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
     close_when_the_holder_left,
 };
-use avatar_floor::channel::AddressedTo;
 use closing::{QuietView, holder_gone_seconds};
 use serde_json::Value;
 
@@ -11,6 +11,7 @@ use super::bridge::with_addressing;
 use super::failure::Boundary;
 use super::machine::{Phase, WakeListener};
 use super::records::report_conversation;
+use crate::addressing;
 use crate::addressing::{Heard, HeldKeys, Signals};
 use crate::arbitration::holder_presence::HolderAbsence;
 
@@ -76,7 +77,9 @@ fn next_check(boundaries: Boundaries) -> Phase {
 
 fn poll(listener: &mut WakeListener, boundaries: Boundaries) {
     if boundaries.seat.speech_in_progress() {
-        boundaries.effects.prepare_to_decide();
+        boundaries
+            .effects
+            .prepare_to_decide(addressing::Phase::Conversation);
     }
     read_conversation(listener, boundaries);
     tell_the_joined(listener, boundaries);
@@ -124,7 +127,9 @@ fn signals_of(boundaries: Boundaries, turn: &Entry) -> Signals {
 
 fn meant_for_nobody(boundaries: Boundaries, turn: &Entry) -> Boundary<()> {
     let sequence = u64::try_from(turn.sequence).unwrap_or_default();
-    boundaries.seat.note_addressee(sequence, &AddressedTo::Nobody)?;
+    boundaries
+        .seat
+        .note_addressee(sequence, &AddressedTo::Nobody)?;
     boundaries
         .effects
         .report("Dropped a conversation line: the decision model judged it meant for nobody");

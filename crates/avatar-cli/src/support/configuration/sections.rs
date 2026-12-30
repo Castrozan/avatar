@@ -117,3 +117,9 @@ pub(crate) struct ProgramConfiguration {
     pub(crate) focus_provider: avatar_adapters::commands::FocusProvider,
     pub(crate) search_path: Vec<PathBuf>,
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(crate) struct DecisionConfiguration {
+    pub(crate) compared_url: Option<String>,
+}
