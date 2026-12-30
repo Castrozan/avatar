@@ -34,8 +34,10 @@ pub struct Utterance {
     pub wake_floor: f64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ConversationEntry {
+    pub started_at: Option<f64>,
+    pub ended_at: Option<f64>,
     pub source: Option<String>,
     pub speaker: Option<String>,
     pub text: String,

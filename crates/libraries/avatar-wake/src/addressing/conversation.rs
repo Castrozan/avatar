@@ -1,16 +1,15 @@
 use avatar_floor::addressee::Addressee;
 use avatar_floor::quiet::Seat;
 use avatar_routing::addressing::decision::{Route, Verdict};
-use avatar_routing::addressing::request::Turn;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
+use super::context::{remember_turn, turns_before};
 use super::decide::{chosen, decided};
 use super::utterance::{ConversationEntry, Phase, Utterance, by_called_name, unheld};
 use super::voice::VoiceAddressing;
 use super::wake::{greeted_in_conversation, live_sessions_named};
 
-const CONTEXT_TURNS: usize = 6;
 const SHORT_REPLY_WORDS: usize = 4;
 const SHARED_WORD_LETTERS: usize = 5;
 
@@ -41,18 +40,8 @@ pub(super) fn conversation_match(
     }
     let named = live_sessions_named(addressing, &entry.text);
     let heard = judged(addressing, entry, &named);
-    remember_turn(addressing, entry);
+    remember_turn(addressing, entry, &heard);
     heard
-}
-
-fn remember_turn(addressing: &mut VoiceAddressing, entry: &ConversationEntry) {
-    addressing.recent_turns.push_back(Turn {
-        speaker: entry.speaker.clone(),
-        text: entry.text.clone(),
-    });
-    if addressing.recent_turns.len() > CONTEXT_TURNS {
-        addressing.recent_turns.pop_front();
-    }
 }
 
 fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Session]) -> Heard {
@@ -111,7 +100,7 @@ fn conversation_utterance(
         text: entry.text.clone(),
         sequence: entry.sequence,
         holder,
-        context: addressing.recent_turns.iter().cloned().collect(),
+        context: turns_before(addressing, entry),
         observations: entry.signals.observations.clone(),
         wake_floor: addressing.boundaries.confidence_floors().conversation,
     }

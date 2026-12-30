@@ -3,13 +3,14 @@ use std::time::Duration;
 
 use avatar_adapters::clock::{monotonic_seconds, wall_seconds};
 use avatar_adapters::commands::{Programs, TalkProcess};
+use avatar_adapters::dictations::finished_between;
 use avatar_conversation::talk::surfaces::discord::listener_left_the_call;
 use avatar_floor::quiet::Seat;
 use avatar_routing::addressing::decision::{CLOUD_FLOORS, ConfidenceFloors, LOCAL_FLOORS};
 use avatar_routing::names::session::Session;
 use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
-use avatar_wake::addressing::{DecisionUnavailable, HeldKeys, Phase, answers};
+use avatar_wake::addressing::{DecisionUnavailable, Dictation, HeldKeys, Phase, answers};
 use avatar_wake::arbitration::pane_moves::AgentPane;
 use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
 use serde_json::Value;
@@ -78,6 +79,16 @@ impl WakeEffects for Machine {
 
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
         answers(&self.decisions, input, questions)
+    }
+
+    fn dictations(&self, since: f64, until: f64) -> Vec<Dictation> {
+        if !self.decides_on_this_machine() {
+            return Vec::new();
+        }
+        finished_between(since, until).unwrap_or_else(|error| {
+            self.report(&format!("Could not read the Hex dictations: {error}"));
+            Vec::new()
+        })
     }
 
     fn confidence_floors(&self) -> ConfidenceFloors {

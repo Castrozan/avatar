@@ -4,6 +4,7 @@ use avatar_routing::addressing::decision::ConfidenceFloors;
 use avatar_routing::names::session::Session;
 use serde_json::Value;
 
+use super::context::Dictation;
 use super::decisions::DecisionUnavailable;
 
 pub trait SessionSource {
@@ -16,6 +17,7 @@ pub trait AddressingBoundaries {
     fn open_seat(&self) -> Option<Seat>;
     fn now(&self) -> f64;
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
+    fn dictations(&self, since: f64, until: f64) -> Vec<Dictation>;
     fn confidence_floors(&self) -> ConfidenceFloors;
     fn report_text(&self, text: &str);
     fn report_record(&self, record: &Value);

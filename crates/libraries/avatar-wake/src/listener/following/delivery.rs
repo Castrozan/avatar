@@ -1,7 +1,8 @@
 use avatar_floor::quiet::Entry;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
+use serde_json::Value;
 
-use super::MEETING_SOURCE;
+use super::{MEETING_SOURCE, SEGMENT_OPENED, SPEECH_ENDED};
 use crate::addressing::{ConversationEntry, Signals};
 use crate::listener::boundaries::Boundaries;
 use crate::listener::failure::Boundary;
@@ -62,7 +63,10 @@ fn from_the_meeting(turn: &Entry) -> bool {
 }
 
 pub(super) fn conversation_entry(turn: &Entry, signals: Signals) -> ConversationEntry {
+    let moment = |name| turn.details.get(name).and_then(Value::as_f64);
     ConversationEntry {
+        started_at: moment(SEGMENT_OPENED),
+        ended_at: moment(SPEECH_ENDED),
         source: turn.source.clone(),
         speaker: turn.speaker.clone(),
         text: turn.text.clone(),

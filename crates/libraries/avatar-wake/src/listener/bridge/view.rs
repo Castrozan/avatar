@@ -5,7 +5,7 @@ use avatar_routing::names::session::Session;
 use serde_json::Value;
 
 use super::View;
-use crate::addressing::{AddressingBoundaries, DecisionUnavailable, SessionSource};
+use crate::addressing::{AddressingBoundaries, DecisionUnavailable, Dictation, SessionSource};
 use crate::arbitration::room_holding::HoldingBoundaries;
 use crate::listener::records::report_addressing;
 
@@ -54,6 +54,10 @@ impl AddressingBoundaries for View<'_> {
 
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
         self.boundaries.effects.decide(input, questions)
+    }
+
+    fn dictations(&self, since: f64, until: f64) -> Vec<Dictation> {
+        self.boundaries.effects.dictations(since, until)
     }
 
     fn confidence_floors(&self) -> ConfidenceFloors {

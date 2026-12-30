@@ -1,10 +1,10 @@
 use std::collections::VecDeque;
 
-use avatar_routing::addressing::request::Turn;
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::vocabulary::Vocabulary;
 
 use super::boundaries::{AddressingBoundaries, SessionSource};
+use super::context::HeardTurn;
 use super::conversation::{self, Heard};
 use super::room::{HeardLine, RoomSpeech};
 use super::utterance::ConversationEntry;
@@ -14,7 +14,7 @@ pub struct VoiceAddressing<'a> {
     pub(super) boundaries: &'a dyn AddressingBoundaries,
     pub(super) sessions: &'a dyn SessionSource,
     pub(super) vocabulary: Option<Vocabulary>,
-    pub(super) recent_turns: VecDeque<Turn>,
+    pub(super) recent_turns: VecDeque<HeardTurn>,
     pub(super) room: RoomSpeech,
     pub(super) holder_words: String,
 }
@@ -22,7 +22,7 @@ pub struct VoiceAddressing<'a> {
 #[derive(Clone, Debug, Default)]
 pub struct AddressingState {
     pub vocabulary: Option<Vocabulary>,
-    pub recent_turns: VecDeque<Turn>,
+    pub recent_turns: VecDeque<HeardTurn>,
     pub room: RoomSpeech,
     pub holder_words: String,
 }

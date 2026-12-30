@@ -1,4 +1,5 @@
 mod boundaries;
+mod context;
 mod conversation;
 mod decide;
 mod decisions;
@@ -10,6 +11,7 @@ mod voice;
 mod wake;
 
 pub use boundaries::{AddressingBoundaries, SessionSource};
+pub use context::{Dictation, HeardTurn};
 pub use conversation::Heard;
 pub use decisions::{DecisionEndpoint, DecisionUnavailable, MODEL, answers, answers_in};
 pub use room::{HeardLine, RoomSpeech};

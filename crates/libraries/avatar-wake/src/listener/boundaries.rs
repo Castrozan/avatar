@@ -8,7 +8,7 @@ use avatar_transcript::archive::utterance::HeardUtterance;
 use serde_json::Value;
 
 use super::failure::Boundary;
-use crate::addressing::{DecisionUnavailable, HeldKeys, Phase};
+use crate::addressing::{DecisionUnavailable, Dictation, HeldKeys, Phase};
 
 pub trait WakeEffects {
     fn sessions(&self) -> Vec<Session>;
@@ -17,6 +17,7 @@ pub trait WakeEffects {
     fn discord_call_ended(&self) -> bool;
     fn transcribe(&self, segment: &[u8]) -> Boundary<String>;
     fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
+    fn dictations(&self, since: f64, until: f64) -> Vec<Dictation>;
     fn confidence_floors(&self) -> ConfidenceFloors;
     fn claim_wake(&self, session: &Session, heard_within: f64) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;

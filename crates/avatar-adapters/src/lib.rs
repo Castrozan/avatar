@@ -2,6 +2,7 @@ pub mod archive;
 pub mod clock;
 pub mod commands;
 pub mod decisions;
+pub mod dictations;
 pub mod holder;
 pub mod keyboard;
 pub mod microphone;
