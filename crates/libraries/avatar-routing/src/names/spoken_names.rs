@@ -5,6 +5,7 @@ const NICKNAMES: &[(&str, &[&str])] = &[
         "Cu",
         &["Ku", "Kuh", "Koo", "Coo", "Kuu", "Cue", "Kew", "Q", "Cou"],
     ),
+    ("Jeanne", &["Jan", "Jean", "Jenna", "Joan"]),
     ("Katsushika", &["Hokusai"]),
     ("Kingprotea", &["Protea"]),
     ("Nikola", &["Tesla"]),
