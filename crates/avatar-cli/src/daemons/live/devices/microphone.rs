@@ -118,17 +118,20 @@ fn some_bot_remains(device: &str) -> bool {
     is_discord_device(device) && !bots_of_directory(&session_directory()).is_empty()
 }
 
-fn moved_to_another_bot(device: &str, ended: &io::Result<()>) -> bool {
-    matches!(ended, Err(failure) if failure.kind() == UnexpectedEof) && some_bot_remains(device)
+fn moved_to_another_bot(device: &str, heard: &str, ended: &io::Result<()>) -> bool {
+    matches!(ended, Err(failure) if failure.kind() == UnexpectedEof)
+        && some_bot_remains(device)
+        && heard_through(device) != heard
 }
 
 pub(crate) async fn stream_microphone(device: String, voice: VoiceHandle) -> io::Result<()> {
     loop {
-        let capture = capture_of(&heard_through(&device))?;
+        let heard = heard_through(&device);
+        let capture = capture_of(&heard)?;
         let mut recorder = start_recorder(&capture.command)?;
         let output = recorder.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
         let ended = forward(output, capture, &voice).await;
-        if !moved_to_another_bot(&device, &ended) {
+        if !moved_to_another_bot(&device, &heard, &ended) {
             return ended_with_the_call(&device, ended);
         }
         tokio::time::sleep(RELAUNCH_WAIT).await;
