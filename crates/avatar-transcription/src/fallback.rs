@@ -18,16 +18,25 @@ pub async fn transcribe_with_local_fallback<S: HttpSender>(
     language: Option<&str>,
     diagnostics: &mut Vec<String>,
 ) -> Heard {
-    let mut cloud_notes = Vec::new();
     let mut local_notes = Vec::new();
-    let (heard, note) = {
-        let in_the_cloud = cloud.transcribe(pcm, language, &mut cloud_notes);
-        let locally = transcribe_locally(local, pcm, language, &mut local_notes);
-        first_heard(in_the_cloud, locally).await
-    };
+    let locally = transcribe_locally(local, pcm, language, &mut local_notes);
+    let heard = transcribe_cloud_first(cloud, locally, pcm, language, diagnostics).await;
+    diagnostics.append(&mut local_notes);
+    heard
+}
+
+pub async fn transcribe_cloud_first<S: HttpSender>(
+    cloud: &mut ScribeClient<S>,
+    locally: impl Future<Output = Result<String, TranscriptionError>>,
+    pcm: &[u8],
+    language: Option<&str>,
+    diagnostics: &mut Vec<String>,
+) -> Heard {
+    let mut cloud_notes = Vec::new();
+    let in_the_cloud = cloud.transcribe(pcm, language, &mut cloud_notes);
+    let (heard, note) = first_heard(in_the_cloud, locally).await;
     diagnostics.append(&mut cloud_notes);
     diagnostics.extend(note);
-    diagnostics.append(&mut local_notes);
     heard
 }
 

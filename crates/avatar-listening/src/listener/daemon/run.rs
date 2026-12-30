@@ -11,7 +11,9 @@ use super::segments::{
     QueueDesk, QueuedSegment, STOP_DRAIN_SECONDS, StopPlan, segment_queue, write_transcript,
 };
 use super::timing::wall_seconds_now;
-use crate::listener::capture::{SourceSpeech, StopFlag, capture_source};
+use crate::listener::capture::{
+    CAPTURE_RETRY_SECONDS, CallStream, SourceSpeech, StopFlag, Stopping, capture_source, follow_call,
+};
 use crate::listener::diagnostics::Diagnostics;
 use crate::user_units::SystemClock;
 
@@ -50,12 +52,35 @@ fn new_speech<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
     SourceSpeech::new(source, ears, desk.clone(), wall_seconds_now)
 }
 
+fn capture_call<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
+    capturing: &Capturing<Kit>,
+    desk: &QueueDesk<Work, Notes>,
+    source: &str,
+    call: &mut impl CallStream,
+) {
+    let kit = capturing.kit;
+    follow_call(call, capturing.stopping, |voice| {
+        let ears = (kit.judge(), kit.hearing_of(&voice.user), kit.attention());
+        let desk = desk.clone().spoken_by(&voice.name);
+        SourceSpeech::new(source, ears, desk, wall_seconds_now)
+    });
+}
+
 fn capture_one<Kit: ListenerKit, Work: PendingWork, Notes: Diagnostics + Clone>(
     capturing: &Capturing<Kit>,
     desk: &QueueDesk<Work, Notes>,
     source: &str,
     device: &str,
 ) {
+    while let Some(opened) = capturing.kit.call(device) {
+        if let Ok(mut call) = opened {
+            capture_call(capturing, desk, source, &mut call);
+        }
+        capturing.stopping.wait(CAPTURE_RETRY_SECONDS);
+        if capturing.stopping.is_set() {
+            return;
+        }
+    }
     let mut launcher = capturing.kit.launcher();
     capture_source(device, &mut launcher, capturing.stopping, || {
         new_speech(capturing.kit, desk, source)

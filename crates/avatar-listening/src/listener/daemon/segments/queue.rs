@@ -13,6 +13,7 @@ pub const PENDING_SEGMENT_LIMIT: usize = 16;
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueuedSegment {
     pub source: String,
+    pub speaker: Option<String>,
     pub audio: Vec<u8>,
     pub turn_finished: bool,
     pub heard: HeardMoments,
@@ -30,6 +31,7 @@ impl SegmentSource for Receiver<QueuedSegment> {
 
 pub struct QueueDesk<Work, Notes> {
     sender: SyncSender<QueuedSegment>,
+    speaker: Option<String>,
     pending: Arc<Work>,
     notes: Notes,
 }
@@ -38,6 +40,7 @@ impl<Work, Notes: Clone> Clone for QueueDesk<Work, Notes> {
     fn clone(&self) -> Self {
         Self {
             sender: self.sender.clone(),
+            speaker: self.speaker.clone(),
             pending: Arc::clone(&self.pending),
             notes: self.notes.clone(),
         }
@@ -53,6 +56,7 @@ pub fn segment_queue<Work, Notes>(
     (
         QueueDesk {
             sender,
+            speaker: None,
             pending,
             notes,
         },
@@ -78,6 +82,7 @@ impl<Work: PendingWork, Notes: Diagnostics> SegmentDesk for QueueDesk<Work, Note
     ) -> bool {
         let queued = QueuedSegment {
             source: source.to_owned(),
+            speaker: self.speaker.clone(),
             audio: segment,
             turn_finished: finished,
             heard,
@@ -97,6 +102,16 @@ impl<Work: PendingWork, Notes: Diagnostics> SegmentDesk for QueueDesk<Work, Note
             "Ignored {seconds:.1} s of {source} speech: closest enrolled voice {closest}, needs {:.2}",
             ignored.needed
         ));
+    }
+}
+
+impl<Work, Notes> QueueDesk<Work, Notes> {
+    #[must_use]
+    pub fn spoken_by(self, name: &str) -> Self {
+        Self {
+            speaker: Some(name.to_owned()),
+            ..self
+        }
     }
 }
 

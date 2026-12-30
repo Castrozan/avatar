@@ -1,0 +1,1 @@
+{"does":"Speech in a Discord call is transcribed by Scribe and by the local Hex at once, as in the room, so a stopped or loading Hex loses no sentence.","paths":["crates/avatar-cli/src/daemons/discord_voice/hear/queue.rs","crates/avatar-transcription/src/fallback.rs"]}

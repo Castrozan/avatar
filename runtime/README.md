@@ -224,7 +224,8 @@ same listener, floor and voices as the room, so a Servant answers in its own cha
 ask an agent to join you: it runs `avatar open --seat discord`, which starts the bridge, and the bot enters your channel
 once and stays there.
 
-The call stays open for as long as you are in the channel, however long the avatar is silent. Everyone in the channel is
+The call stays open for as long as you are in the channel, however long the avatar is silent. Each person is heard apart, so a line reaches
+the agent as `[voice] [from: NAME]`. Everyone in the channel is
 heard and other bots are not; while the avatar speaks, only your voice interrupts it. Naming a Servant in the call gives
 it the floor, as in the room. Leaving the channel ends the call, deletes its transcript, sends every bot out and stops
 the bridge. No agent joins a channel by itself or follows you between channels.
@@ -257,8 +258,9 @@ the 16-bit PCM). While the avatar speaks, no person but the owner is heard in ei
 `avatar discord-voice hear [--bot NAME] [--with-bots] [--language CODE] [--model MODEL]` prints one JSON line for each
 event until the call ends, hearing every person apart: `speech_started` (`user`, `name`, `at_ms`) as soon as someone
 starts speaking, so a caller can stop talking within about a fifth of a second; `utterance` (`user`, `name`, `bot`,
-`text`, `start_ms`, `end_ms`) once that person has finished a turn, transcribed locally through Hex in Portuguese with
-`cohere_transcribe_2` unless `--language` or `--model` say otherwise; `joined` and `left` (`user`, `name`, `bot`) for
+`text`, `start_ms`, `end_ms`) once that person has finished a turn, transcribed by
+ElevenLabs Scribe and by the local Hex at once (Portuguese and `cohere_transcribe_2` unless `--language` or `--model`
+say otherwise), with Hex's text used when Scribe fails or takes over 3 s; `joined` and `left` (`user`, `name`, `bot`) for
 people entering and leaving, with a `joined` line for each person already there; and `bot_left` when the bot itself
 leaves. `bot` says whether the speaker is a bot, `at_ms`, `start_ms` and `end_ms` count milliseconds from the moment
 `hear` started, and bots are heard only with `--with-bots`. Each person is segmented and judged for the end of the turn

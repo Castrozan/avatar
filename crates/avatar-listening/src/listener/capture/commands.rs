@@ -28,6 +28,11 @@ pub fn is_discord_device(device: &str) -> bool {
 }
 
 #[must_use]
+pub fn bot_of_device(device: &str) -> Option<&str> {
+    device.strip_prefix(DISCORD_BOT_PREFIX)
+}
+
+#[must_use]
 pub fn discord_command(device: &str) -> Vec<String> {
     let mut words = DISCORD_CAPTURE_COMMAND.map(str::to_owned).to_vec();
     if let Some(bot) = device.strip_prefix(DISCORD_BOT_PREFIX) {

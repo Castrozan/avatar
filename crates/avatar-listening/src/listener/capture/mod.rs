@@ -1,4 +1,5 @@
 mod attention;
+mod call;
 mod commands;
 mod hearing;
 mod process;
@@ -11,8 +12,9 @@ pub use attention::{
     Attention, EveryVoice, FRAME_BYTES, Ignored, KNOWN_SIMILARITY, Kept, KnownVoices, Notice,
     VoiceMatch,
 };
+pub use call::{CallStream, CallVoice, follow_call};
 pub use commands::{
-    DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, capture_command, command_by_device, discord_command,
+    DISCORD_CAPTURE_COMMAND, DISCORD_DEVICE, bot_of_device, capture_command, command_by_device, discord_command,
     hearing_device, is_discord_device,
 };
 pub use hearing::{BargeInHearing, NoBargeIn};

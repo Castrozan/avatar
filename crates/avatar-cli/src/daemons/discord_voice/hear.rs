@@ -18,6 +18,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 
+use crate::daemons::listener::transcriber::cloud_transcriber;
 use crate::daemons::listener::models::{load_turn_judge, load_voice_activity};
 use crate::support::configuration::Configuration;
 use crate::support::hex::hex_client;
@@ -59,6 +60,7 @@ pub(super) fn hear(
     let (utterances, transcribing) = channel();
     let judging = thread::spawn(move || Judging::new(judge, utterances).run(&judging));
     let transcription = Transcription {
+        cloud: cloud_transcriber(configuration),
         client: hex_client(),
         model: options.model.to_owned(),
         language: options.language.to_owned(),

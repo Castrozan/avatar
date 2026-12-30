@@ -68,13 +68,16 @@ impl CloudFirstTranscriber<ReqwestSender> {
         configuration: &Configuration,
         local_only: bool,
     ) -> io::Result<Self> {
-        let sender = ReqwestSender::default();
-        let roster = configuration.assets.servant_roster.clone();
-        let locations = configuration.asset_locations();
-        let cloud = scribe_client(sender, &ProcessEnvironment, roster, &locations);
+        let cloud = cloud_transcriber(configuration);
         let local = selected_hex();
         Ok(Self::new(runtime, (!local_only).then_some(cloud), local))
     }
+}
+
+pub(crate) fn cloud_transcriber(configuration: &Configuration) -> ScribeClient<ReqwestSender> {
+    let roster = configuration.assets.servant_roster.clone();
+    let locations = configuration.asset_locations();
+    scribe_client(ReqwestSender::default(), &ProcessEnvironment, roster, &locations)
 }
 
 fn report(diagnostics: &[String]) {

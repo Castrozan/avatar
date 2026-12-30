@@ -11,6 +11,7 @@ use crate::listener::machine::WakeListener;
 
 pub(super) const STRANGER_DETAIL: &str = "stranger";
 const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
+const CALLER_DETAIL: &str = "caller";
 const SPEECH_ENDED: &str = "speech_ended";
 
 #[derive(Debug)]
@@ -27,9 +28,11 @@ impl Untold {
     pub(super) fn new(turn: &Entry, to: AddressedTo, woken: Option<&WakeMatch>) -> Self {
         let stranger = turn.details.get(STRANGER_DETAIL) == Some(&Value::Bool(true));
         let speaker = if stranger { UNKNOWN_SPEAKER_TAG } else { "" };
+        let caller = turn.details.get(CALLER_DETAIL).and_then(Value::as_str);
+        let caller = caller.map_or_else(String::new, |name| format!(" [from: {name}]"));
         Self {
             sequence: u64::try_from(turn.sequence).unwrap_or_default(),
-            line: format!("[voice]{speaker} {} {}", to.tag(), turn.text),
+            line: format!("[voice]{speaker}{caller} {} {}", to.tag(), turn.text),
             to,
             woken_pane: woken.map(|found| found.session.pane.clone()),
             in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),

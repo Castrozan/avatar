@@ -45,6 +45,9 @@ pub(super) fn details_of(
     details.set("segment_opened", Json::Float(segment_opened(segment)));
     details.set("segment_closed", Json::Float(segment.heard.segment_closed));
     details.set("transcription_started", Json::Float(transcription_started));
+    if let Some(caller) = &segment.speaker {
+        details.set("caller", Json::Text(caller.clone()));
+    }
     if is_stranger {
         details.set("stranger", Json::Bool(true));
     }
@@ -74,7 +77,7 @@ pub(super) fn utterance_of(
     Utterance {
         source,
         text,
-        speaker,
+        speaker: segment.speaker.clone().or(speaker),
     }
 }
 

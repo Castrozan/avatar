@@ -1,0 +1,1 @@
+{"does":"In a Discord call the avatar hears through the Discord platform's stream of each person apart, not one mixed sound, so every line reaches the agent with the name of who said it.","paths":["crates/avatar-listening/src/listener/capture/call.rs","crates/avatar-cli/src/daemons/listener/call.rs"]}

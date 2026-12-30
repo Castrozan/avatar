@@ -3,12 +3,13 @@ use std::sync::Arc;
 
 use avatar_listening::barge_in::decision::BargeIn;
 use avatar_listening::barge_in::reply_link::control_socket::ReplyLink;
-use avatar_listening::listener::capture::{Attention, NoBargeIn, ProcessCapture, SavingCapture};
+use avatar_listening::listener::capture::{Attention, NoBargeIn, ProcessCapture, SavingCapture, is_discord_device};
 use avatar_listening::listener::daemon::{ListenerConfiguration, ListenerKit};
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use super::attention::{RoomEars, attention_to};
+use super::call::DiscordCall;
 use super::hearing::{Hearing, ReplyHandle};
 use super::meeting_audio::MeetingAudio;
 use super::models::{TurnJudge, load_turn_judge, load_voice_activity};
@@ -59,6 +60,7 @@ pub(super) struct ProductionKit {
     barge_in: Option<BargeInSetup>,
     meeting_audio: Option<MeetingAudio>,
     voices: Option<RoomEars>,
+    call_owner: Option<String>,
 }
 
 impl ProductionKit {
@@ -76,6 +78,7 @@ impl ProductionKit {
             barge_in: barge_in.transpose()?,
             meeting_audio: MeetingAudio::of(configuration),
             voices: None,
+            call_owner: avatar.discord.as_ref().map(|discord| discord.listener_user_id.clone()),
         })
     }
 
@@ -89,6 +92,7 @@ impl ListenerKit for ProductionKit {
     type Judge = TurnJudge;
     type Hearing = Hearing;
     type Listening = Box<dyn Attention>;
+    type Call = DiscordCall;
 
     fn launcher(&self) -> Self::Launcher {
         let capture = ProcessCapture::new(capture_words as CaptureWords);
@@ -97,6 +101,19 @@ impl ListenerKit for ProductionKit {
 
     fn attention(&self) -> Box<dyn Attention> {
         attention_to(self.voices.as_ref())
+    }
+
+    fn call(&self, device: &str) -> Option<io::Result<DiscordCall>> {
+        let in_a_call = is_discord_device(device) && self.meeting_audio.is_none();
+        in_a_call.then(|| DiscordCall::open(device))
+    }
+
+    fn hearing_of(&self, user: &str) -> Hearing {
+        if self.call_owner.as_deref() == Some(user) {
+            self.hearing()
+        } else {
+            Hearing::Silent(NoBargeIn)
+        }
     }
 
     fn judge(&self) -> TurnJudge {

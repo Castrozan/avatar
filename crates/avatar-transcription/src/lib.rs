@@ -10,7 +10,7 @@ pub mod segment;
 pub mod spoken_languages;
 
 pub use error::TranscriptionError;
-pub use fallback::{transcribe_locally, transcribe_with_local_fallback};
+pub use fallback::{transcribe_cloud_first, transcribe_locally, transcribe_with_local_fallback};
 pub use hex::{HexClient, hex_discovery_file};
 pub use hex_command::HexCommand;
 pub use http::{HttpMethod, HttpRequest, HttpResponse, HttpSender, ReqwestSender};

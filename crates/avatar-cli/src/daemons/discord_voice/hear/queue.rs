@@ -1,7 +1,9 @@
 use std::sync::mpsc::Receiver;
 
 use avatar_transcription::error::Outcome;
-use avatar_transcription::{HexClient, HexCommand, ReqwestSender, TranscriptionError};
+use avatar_transcription::{
+    HexClient, HexCommand, ReqwestSender, ScribeClient, TranscriptionError, transcribe_cloud_first,
+};
 use serde_json::json;
 use tokio::runtime::Builder;
 
@@ -9,13 +11,14 @@ use super::events::print;
 use super::who::Utterance;
 
 pub(super) struct Transcription {
+    pub(super) cloud: ScribeClient<ReqwestSender>,
     pub(super) client: HexClient<ReqwestSender>,
     pub(super) model: String,
     pub(super) language: String,
 }
 
 impl Transcription {
-    pub(super) fn run(self, utterances: &Receiver<Utterance>) {
+    pub(super) fn run(mut self, utterances: &Receiver<Utterance>) {
         let Ok(runtime) = Builder::new_current_thread().enable_all().build() else {
             eprintln!("The transcription queue could not start");
             return;
@@ -27,20 +30,30 @@ impl Transcription {
         }
     }
 
-    async fn text_of(&self, utterance: &Utterance) -> Outcome<String> {
+    async fn text_of(&mut self, utterance: &Utterance) -> Outcome<String> {
+        let pcm = &utterance.pcm;
         let language = Some(self.language.as_str());
-        let answered = self
-            .client
-            .transcribe_when_free(&utterance.pcm, language, &self.model)
-            .await;
-        match answered {
-            Err(TranscriptionError::Unreachable(_)) => {
-                HexCommand
-                    .transcribe(&utterance.pcm, language, &self.model)
-                    .await
-            }
-            other => other,
+        let locally = heard_by_hex(&self.client, pcm, language, &self.model);
+        let mut notes = Vec::new();
+        let text = transcribe_cloud_first(&mut self.cloud, locally, pcm, language, &mut notes).await;
+        for note in notes {
+            eprintln!("{note}");
         }
+        text
+    }
+}
+
+async fn heard_by_hex(
+    client: &HexClient<ReqwestSender>,
+    pcm: &[u8],
+    language: Option<&str>,
+    model: &str,
+) -> Outcome<String> {
+    match client.transcribe_when_free(pcm, language, model).await {
+        Err(TranscriptionError::Unreachable(_)) => {
+            HexCommand.transcribe(pcm, language, model).await
+        }
+        other => other,
     }
 }
 
