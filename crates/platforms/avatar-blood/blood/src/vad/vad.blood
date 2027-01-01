@@ -71,9 +71,6 @@ fn check(model: [f32], streams: u64, state: u64, samples: [f32], chances: u64) -
     if peak.reduce_max() <= limit.to_bits() { OK } else { BAD_SAMPLE }
 }
 
-/// Gates of the LSTM: input, forget, candidate and output, `HIDDEN` of each.
-const GATES: u64 = HIDDEN * 4
-
 /// Values between the layers of one chunk, reused for the next.
 struct Work {
     fourier: Fourier

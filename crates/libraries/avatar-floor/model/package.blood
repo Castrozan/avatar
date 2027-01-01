@@ -1,4 +1,0 @@
-Package {
-    name: "room_model"
-    test_deps: [Dep { name: "verify", source: .Blood }]
-}
