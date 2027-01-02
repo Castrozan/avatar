@@ -56,6 +56,11 @@ pub(crate) fn run(options: &DesktopOptions, configuration: &Configuration) -> io
     Ok(ExitCode::SUCCESS)
 }
 
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn is_standing() -> io::Result<bool> {
+    Ok(false)
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) use mac::is_standing;
 
