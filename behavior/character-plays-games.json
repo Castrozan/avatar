@@ -1,0 +1,1 @@
+{"does":"A character can play any game written for Neuro-sama's game API, and chess against a person on a page that shows it. The agent picks every move from its own judgment, and a game accepts programs on this machine only.","paths":["crates/avatar-play","crates/avatar-cli/src/play.rs","runtime/renderer/games"]}

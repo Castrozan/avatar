@@ -1,0 +1,1 @@
+{"does":"When turned on, the agent in an open conversation is invited to speak first after a quiet stretch, at most twice without an answer. It starts off, and it never opens a conversation.","paths":["crates/libraries/avatar-wake/src/listener/following/lull.rs","crates/avatar-cli/src/initiative.rs"]}

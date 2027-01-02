@@ -1,0 +1,1 @@
+{"does":"On a Mac the whole character can stand on the desktop over every window, see-through around it. Clicks pass through, it never takes focus, and no microphone opens for it.","paths":["crates/platforms/avatar-desktop","crates/avatar-cli/src/desktop.rs"]}

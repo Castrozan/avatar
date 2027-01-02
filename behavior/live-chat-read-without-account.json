@@ -1,0 +1,1 @@
+{"does":"An agent can follow the live chat of a Twitch, YouTube or Kick stream with no account, and gets only the few messages most worth answering.","paths":["crates/avatar-chat","crates/avatar-cli/src/chat.rs"]}
