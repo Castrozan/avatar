@@ -1,0 +1,1 @@
+{"does":"When speech the listener accepted comes back without words, or as an echo of the avatar, the log says so with its length, so no sentence disappears without a trace.","paths":["crates/avatar-listening/src/listener/daemon/recording/recorder.rs"]}

@@ -7,7 +7,7 @@ use avatar_transcript::echo::EchoFilter;
 use avatar_transcript::transcript::Transcript;
 use avatar_transcript::transcript::store::FileTranscriptStore;
 
-use super::archiving::keep_in_archive;
+use super::archiving::{keep_in_archive, segment_opened};
 use super::entry_details::{
     details_of, keep_embedding, non_empty, sequence_of, utterance_of, without_echo,
 };
@@ -104,9 +104,14 @@ impl<Engine: Transcriber, Identity: SpeakerIdentification, Clock: Timing, Archiv
         notes: &mut dyn Diagnostics,
     ) -> Result<(), RecordError> {
         let started = self.timing.wall_seconds();
-        let text = self.fresh_text(segment)?;
-        text.map(|text| self.store(segment, text, started, notes))
-            .transpose()?;
-        Ok(())
+        let Some(text) = self.fresh_text(segment)? else {
+            let seconds = segment.heard.speech_ended - segment_opened(segment);
+            notes.note(&format!(
+                "Wrote nothing for {seconds:.1} s of {} speech: no words, or an echo",
+                segment.source
+            ));
+            return Ok(());
+        };
+        self.store(segment, text, started, notes)
     }
 }
