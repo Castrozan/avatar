@@ -4,8 +4,11 @@ import { VRMExpression, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { AvatarPerformer } from "./avatar-performer.js";
 import { faceMorphNames } from "./face-expressions.js";
 
+const WHOLE_BODY_MARGIN = 1.12;
+
 export class CharacterStage {
-  constructor(scene, camera) {
+  constructor(scene, camera, wholeBody = false) {
+    this.wholeBody = wholeBody;
     this.scene = scene;
     this.camera = camera;
     this.loader = new GLTFLoader();
@@ -44,8 +47,7 @@ export class CharacterStage {
       characters: this.characters,
     });
     this.scene.add(vrm.scene);
-    this.camera.position.set(0, focusHeight, 1);
-    this.camera.lookAt(0, focusHeight, 0);
+    this.aimCamera(vrm, focusHeight);
     if (this.vrm) {
       this.scene.remove(this.vrm.scene);
       VRMUtils.deepDispose(this.vrm.scene);
@@ -53,6 +55,15 @@ export class CharacterStage {
     this.vrm = vrm;
     this.name = name;
     this.performer = performer;
+  }
+
+  aimCamera(vrm, focusHeight) {
+    const top = new THREE.Box3().setFromObject(vrm.scene).max.y;
+    const height = this.wholeBody ? top / 2 : focusHeight;
+    const halfAngle = THREE.MathUtils.degToRad(this.camera.fov / 2);
+    const wholeDistance = (height * WHOLE_BODY_MARGIN) / Math.tan(halfAngle);
+    this.camera.position.set(0, height, this.wholeBody ? wholeDistance : 1);
+    this.camera.lookAt(0, height, 0);
   }
 
   focusHeightOf(vrm) {

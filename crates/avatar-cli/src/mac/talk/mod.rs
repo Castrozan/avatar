@@ -16,6 +16,8 @@ use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::talk::{TalkBoundaries, end_a_listening_command_with_its_caller};
 
+const CLOSING: &str = "close";
+
 type MacBoundaries = TalkBoundaries<LaunchdTalkUnits, LaunchdTalkListener>;
 
 fn boundaries(configuration: &Configuration) -> MacBoundaries {
@@ -35,5 +37,9 @@ pub(crate) fn run(arguments: &[String], configuration: &Configuration) -> io::Re
     let mut live = MacLiveOpening {
         boundary: boundaries(configuration),
     };
-    Ok(code_of(run_talk(&mut room, &mut live, arguments)))
+    let code = run_talk(&mut room, &mut live, arguments);
+    if arguments.first().is_some_and(|verb| verb == CLOSING) && crate::stage::is_in_use()? {
+        super::start_renderer(configuration)?;
+    }
+    Ok(code_of(code))
 }

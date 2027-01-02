@@ -6,7 +6,7 @@ use avatar_listening::barge_in::decision::VoiceActivity;
 use super::boundaries::{Boundaries, Microphone};
 use super::bridge::SessionCache;
 use super::capture::Capture;
-use super::following::Untold;
+use super::following::{Lull, Untold};
 use super::{following, hearing, steps};
 use crate::addressing::AddressingState;
 use crate::arbitration::holder_presence::HolderAbsence;
@@ -30,6 +30,7 @@ pub struct WakeListener {
     pub(super) voice_activity: Box<dyn VoiceActivity>,
     pub(super) phase: Phase,
     pub(super) untold: Vec<Untold>,
+    pub(super) lull: Lull,
 }
 
 impl WakeListener {
@@ -50,6 +51,7 @@ impl WakeListener {
             voice_activity,
             phase: Phase::Choosing,
             untold: Vec::new(),
+            lull: Lull::default(),
         }
     }
 

@@ -11,7 +11,7 @@ pub(crate) mod machine;
 mod query;
 
 pub(crate) use listening::listen;
-pub(crate) use machine::{LocalCapture, Machine};
+pub(crate) use machine::{LocalCapture, Machine, exit_status, on_host};
 
 #[derive(Args)]
 pub(crate) struct WakeOptions {

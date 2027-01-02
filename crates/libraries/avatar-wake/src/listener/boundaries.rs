@@ -26,6 +26,7 @@ pub trait WakeEffects {
     fn begin_opening(&self) -> Boundary<()>;
     fn end_opening(&self);
     fn close_conversation(&self);
+    fn speaks_first(&self) -> bool;
     fn keep(&self, utterance: &HeardUtterance) -> Boundary<()>;
     fn held_keys(&self, from: f64, to: f64) -> HeldKeys;
     fn prepare_to_decide(&self, phase: Phase);

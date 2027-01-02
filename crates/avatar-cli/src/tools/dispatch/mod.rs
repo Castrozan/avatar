@@ -15,7 +15,7 @@ pub(crate) struct DispatchOptions {
     #[arg(
         trailing_var_arg = true,
         allow_hyphen_values = true,
-        help = "status | mode | character | expression | gesture | pose | look | capabilities | idle | presence | stop-speaking | speak, then their arguments; speak TEXT EMOTION OUTPUT VOICE uses a cloud voice unless VOICE is pf_dora"
+        help = "status | mode | character | expression | gesture | motion | pose | look | capabilities | idle | presence | stop-speaking | speak, then their arguments; speak TEXT EMOTION OUTPUT VOICE uses a cloud voice unless VOICE is pf_dora"
     )]
     arguments: Vec<String>,
 }

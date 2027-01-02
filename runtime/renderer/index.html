@@ -16,6 +16,27 @@
       height: 100vh;
       object-fit: contain;
     }
+    .desktop,
+    .desktop body {
+      background: transparent;
+    }
+    #caption {
+      position: fixed;
+      inset: auto 0 6%;
+      margin: auto;
+      width: fit-content;
+      max-width: 92%;
+      padding: 0.45em 0.8em;
+      border-radius: 0.7em;
+      background: #101722d9;
+      color: #f4f6fa;
+      font: 600 15px/1.35 system-ui, sans-serif;
+      text-align: center;
+      text-wrap: balance;
+    }
+    #caption:empty {
+      display: none;
+    }
     #status {
       position: fixed;
       bottom: 8px;
@@ -34,6 +55,7 @@
     }
   </script>
   <canvas id="output"></canvas>
+  <div id="caption"></div>
   <div id="status">Loading avatar…</div>
   <script type="module" src="/renderer.js"></script>
 </html>

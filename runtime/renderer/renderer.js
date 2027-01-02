@@ -13,27 +13,39 @@ import { startFrameClock } from "./frame-clock.js";
 const VIDEO_MODES = ["avatar", "camera", "composite"];
 const output = document.querySelector("#output");
 const status = document.querySelector("#status");
+const caption = document.querySelector("#caption");
+const pageOptions = new URLSearchParams(location.search);
+const onDesktop = pageOptions.has("desktop");
+document.documentElement.classList.toggle("desktop", onDesktop);
+const view = onDesktop
+  ? { width: innerWidth, height: innerHeight, density: devicePixelRatio }
+  : { width: 1280, height: 720, density: 1 };
 const renderer = new THREE.WebGLRenderer({
   canvas: output,
+  alpha: onDesktop,
   antialias: false,
   preserveDrawingBuffer: true,
 });
-renderer.setSize(1280, 720, false);
-renderer.setPixelRatio(1);
+renderer.setPixelRatio(view.density);
+renderer.setSize(view.width, view.height, false);
 renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#17202c");
+if (!onDesktop) scene.background = new THREE.Color("#17202c");
 const cameraLayer = new CameraLayer(() => setMode("avatar"));
 scene.add(new THREE.AmbientLight(0xffffff, 0.3));
 const keyLight = new THREE.DirectionalLight(0xfff4ea, 0.45);
 keyLight.position.set(-0.6, 1.6, 2);
 scene.add(keyLight);
-const camera = new THREE.PerspectiveCamera(30, 1280 / 720, 0.1, 20);
+const camera = new THREE.PerspectiveCamera(
+  30,
+  view.width / view.height,
+  0.1,
+  20,
+);
 camera.position.set(0, 1.35, 2.0);
 camera.lookAt(0, 1.35, 0);
-const stage = new CharacterStage(scene, camera);
+const stage = new CharacterStage(scene, camera, onDesktop);
 let lastFrameTime = 0;
-const pageOptions = new URLSearchParams(location.search);
 const controlRole =
   ["viewer", "stage"].find((role) => pageOptions.has(role)) ?? "renderer";
 const cameraFrames = pageOptions.has("output")
@@ -47,7 +59,7 @@ const cameraFrames = pageOptions.has("output")
 const setPresented = (presented) => {
   output.style.display = presented ? "" : "none";
 };
-status.hidden = statusIsHidden(pageOptions);
+status.hidden = onDesktop || statusIsHidden(pageOptions);
 if (cameraFrames) {
   setPresented(false);
   cameraFrames.connect();
@@ -71,7 +83,7 @@ async function loadAvatar() {
 
 function drawOutput(timestamp) {
   const mode = visibleMode(state.mode, state.speaking);
-  renderer.setViewport(0, 0, 1280, 720);
+  renderer.setViewport(0, 0, view.width, view.height);
   if (mode === "camera") cameraLayer.render(renderer, timestamp, state.mouth);
   else renderer.render(scene, camera);
   if (mode === "composite") {
@@ -130,6 +142,7 @@ window.avatarStatus = {
   mouth: state.mouth,
 };
 window.avatar = {
+  lookToward: (x, y) => stage.performer?.gaze.follow(x, y),
   perform: (action, name) => stage.performer.perform(action, name),
   setExpression: (name, intensity) =>
     stage.performer.setExpression(name, intensity),
@@ -148,8 +161,14 @@ loadAvatar()
       {
         setExpression: ({ expression, intensity }) =>
           stage.performer.setExpression(expression, intensity ?? 1),
-        beginSpeech: (message) => stage.performer.beginSpeech(message),
-        endSpeech: () => stage.performer.endSpeech(),
+        beginSpeech: (message) => {
+          if (onDesktop) caption.textContent = message.text ?? "";
+          stage.performer.beginSpeech(message);
+        },
+        endSpeech: () => {
+          caption.textContent = "";
+          stage.performer.endSpeech();
+        },
         perform: (action, name) => stage.performer.perform(action, name),
         showCharacter: (name) => stage.show(name),
         currentCharacter: () => stage.name,

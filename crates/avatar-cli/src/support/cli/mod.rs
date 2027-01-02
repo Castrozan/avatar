@@ -3,11 +3,15 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use crate::chat::{self, ChatOptions};
 use crate::daemons::DaemonCommand;
+use crate::desktop::{self, DesktopOptions};
 use crate::doctor::heard::{self, HeardOptions};
 use crate::doctor::switch_latency::{self, SwitchLatencyOptions};
 use crate::holder::{self, HolderOptions};
+use crate::initiative::{self, InitiativeOptions};
 use crate::mac::{self, MacOptions};
+use crate::play::{self, PlayOptions};
 use crate::support::configuration::Configuration;
 use crate::support::search_path::{reenter_with, search_path_lacking};
 use crate::talk::conversation_commands;
@@ -60,6 +64,14 @@ enum ServiceCommand {
         about = "Show what the room heard, cut and judged in the last minutes, and how to change it"
     )]
     Heard(HeardOptions),
+    #[command(about = "Play a game: open the table, act and hear the next turn")]
+    Play(PlayOptions),
+    #[command(about = "Read a live stream's chat: print the messages worth answering as JSON lines")]
+    Chat(ChatOptions),
+    #[command(about = "Stand the character on the desktop, over every window")]
+    Desktop(DesktopOptions),
+    #[command(about = "Let the agent holding the conversation speak first in a lull, or stop it")]
+    Initiative(InitiativeOptions),
 }
 
 impl ServiceCommand {
@@ -69,6 +81,10 @@ impl ServiceCommand {
             Self::Mac(options) => mac::run(&options, configuration),
             Self::SwitchLatency(options) => switch_latency::run(&options),
             Self::Heard(options) => heard::run(&options, configuration),
+            Self::Play(options) => play::run(options, configuration),
+            Self::Chat(options) => chat::run(options),
+            Self::Desktop(options) => desktop::run(&options, configuration),
+            Self::Initiative(options) => initiative::run(&options),
         }
     }
 }

@@ -79,6 +79,13 @@
       "archive": "tar.gz"
     },
     {
+      "name": "chess",
+      "url": "https://registry.npmjs.org/chess.js/-/chess.js-1.4.0.tgz",
+      "integrity": "sha512-BBJgrrtKQOzFLonR0l+k64A98NLemPwNsCskwb+29bRwobUa4iTm51E1kwGPbWXAcfdDa18nad6vpPPKPWarqw==",
+      "destination": "renderer/vendor/chess",
+      "archive": "tar.gz"
+    },
+    {
       "name": "character-darkness-shibu",
       "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Darkness_Shibu.vrm",
       "integrity": "sha256-C1BXPS0FTZjApvxaXOhy4bLIv/hxhHb/cqmmjEhnT9g=",

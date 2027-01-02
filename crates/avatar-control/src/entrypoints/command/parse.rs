@@ -80,7 +80,7 @@ fn with_arguments(name: &str, rest: &[String]) -> Option<Value> {
         "character" => Some(single("setCharacter", "name", rest)),
         "idle" => Some(single("setIdle", "mode", rest)),
         "expression" => Some(expression(rest)),
-        "gesture" | "pose" | "look" => Some(perform(name, rest)),
+        "gesture" | "motion" | "pose" | "look" => Some(perform(name, rest)),
         "presence" => Some(presence(rest)),
         "speak" => Some(speak(rest)),
         _ => None,

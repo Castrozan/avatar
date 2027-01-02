@@ -136,6 +136,10 @@ impl WakeEffects for Machine {
         end_opening(&self.directory);
     }
 
+    fn speaks_first(&self) -> bool {
+        crate::initiative::is_on()
+    }
+
     fn close_conversation(&self) {
         drop(agent_command(None, &["avatar", "close"]));
     }

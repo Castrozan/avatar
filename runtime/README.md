@@ -129,6 +129,50 @@ refuse each other. `open --live` runs the live voice on the Mac itself: the `com
 hears the seat page's microphone resampled to the model rate, plays into the page's `/stream` websocket, moves the mouth
 through the control server's `voiceLevel` command, and `avatar claim-floor` gives the opening pane the floor.
 
+## On the desktop
+
+On a Mac, `avatar desktop on [--height POINTS]` stands the whole character over every window and on every Space, with
+nothing behind it. Clicks pass through it, its eyes follow the pointer, and holding Option lets you drag it. What it
+says appears as a caption at its feet. `avatar desktop off` takes it away.
+
+The window is a native panel in `crates/platforms/avatar-desktop` showing the renderer's `/?viewer&desktop` page, so it
+opens no browser. No microphone opens: without a conversation, `avatar command speak TEXT EMOTION speakers` plays on
+the Mac's speakers. The control server and renderer start with it and stop once no conversation, game or desktop
+character needs them.
+
+## Games
+
+`avatar play open` opens a table at `ws://localhost:8000` that speaks the
+[Neuro game API](https://github.com/VedalAI/neuro-sdk), so a game or mod written for Neuro-sama can be played by the
+agent that opened it. `avatar play open chess` also opens our own chess page, with the character as the opponent; the
+game is kept in the browser and survives a reload.
+
+| Command | Result |
+| --- | --- |
+| `avatar play act ACTION [JSON] [--say TEXT] [--emotion NAME]` | Plays the action, speaks while the game answers, then waits for the next turn |
+| `avatar play next [--wait SECONDS]` | Waits for the next turn |
+| `avatar play status` | Shows each connected game, its actions and whether it waits for the agent |
+| `avatar play close` | Closes the table |
+
+A turn that arrives while the agent is not waiting is sent to its session with `a2a send`; comments a game allows are
+sent at most every 20 seconds. The table accepts only games on this machine, and closes after half an hour with no
+game connected. `crates/avatar-play` holds the protocol and the table, `runtime/renderer/games/` the pages.
+
+## Live chat
+
+`avatar chat PLACE` reads a live stream's chat with no account: `twitch.tv/CHANNEL`, `youtube.com/watch?v=ID`,
+`youtube.com/@NAME` while it is live, or `kick.com/CHANNEL`. Every 20 seconds (`--every`) it prints one JSON line with
+how many messages came and the five (`--most`) most worth answering: paid ones first, then those that say a `--name`,
+ask a question or come from a first-time chatter. Repeats count once; commands and lone emotes are dropped. It only
+reads. YouTube and Kick are read through the endpoints their own pages use, which can change without notice.
+
+## Speaking first
+
+`avatar initiative on` lets the agent holding an open conversation speak without being spoken to. After 90 to 180
+quiet seconds the wake sends it one `[lull]` line, which invites it to say one thing worth hearing or to stay silent.
+The second wait is twice as long, and after two with no answer it waits for somebody to speak. It is off until turned
+on, `avatar initiative off` ends it, and it never opens a conversation.
+
 ## Meetings on a Mac
 
 A video call that runs on a Mac is accompanied by the same commands as on chise, and nothing runs on another machine. In
@@ -442,7 +486,7 @@ Select `Avatar Cam` as the meeting camera after `avatar start` is ready. The loc
 permission; no physical camera is opened at startup. `avatar command mode avatar`, `mode camera` and `mode composite`
 request switching and wait for the renderer's result. Camera modes require a locally enabled camera first.
 `avatar command capabilities` lists what the avatar can do. `expression NAME [INTENSITY]` sets the face, `gesture NAME`
-plays a motion, `pose NAME` holds a body pose, `look TARGET` moves the eyes and head, `idle MODE` sets the resting motion,
+plays a short gesture, `motion NAME` a full-body clip (`motion stop` ends it), `pose NAME` holds a body pose, `look TARGET` moves the eyes and head, `idle MODE` sets the resting motion,
 and `avatar command status` reports the control connection. An unknown name fails with an error. An expression keeps its
 brows and eyes during speech while speech owns the mouth; `speak` restores the previous expression when the turn ends.
 

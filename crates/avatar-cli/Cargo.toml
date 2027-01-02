@@ -23,6 +23,9 @@ avatar-conversation = { version = "0.1.0", path = "../libraries/avatar-conversat
 avatar-discord = { version = "0.1.0", path = "../platforms/avatar-discord" }
 avatar-doctor = { version = "0.1.0", path = "../libraries/avatar-doctor" }
 avatar-holder = { version = "0.1.0", path = "../libraries/avatar-holder" }
+avatar-chat = { version = "0.1.0", path = "../avatar-chat" }
+avatar-desktop = { version = "0.1.0", path = "../platforms/avatar-desktop" }
+avatar-play = { version = "0.1.0", path = "../avatar-play" }
 avatar-host-reach = { version = "0.1.0", path = "../libraries/avatar-host-reach" }
 avatar-live = { version = "0.1.0", path = "../avatar-live" }
 avatar-mac = { version = "0.1.0", path = "../platforms/avatar-mac" }

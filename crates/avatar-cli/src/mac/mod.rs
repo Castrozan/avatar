@@ -14,7 +14,7 @@ mod serving;
 pub(crate) mod talk;
 pub(crate) mod wake;
 
-pub(crate) use room::room;
+pub(crate) use room::{room, start_renderer, stop_renderer};
 pub(crate) use wake::LaunchdCapture;
 
 #[derive(Args)]

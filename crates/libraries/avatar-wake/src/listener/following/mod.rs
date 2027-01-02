@@ -18,11 +18,13 @@ use crate::arbitration::holder_presence::HolderAbsence;
 mod closing;
 mod delivery;
 mod label;
+mod lull;
 mod moving;
 mod telling;
 
 use delivery::{conversation_entry, hand_and_deliver};
 use label::note_the_addressee;
+pub(super) use lull::Lull;
 use moving::follow_moved_sessions;
 pub(super) use telling::Untold;
 use telling::{STRANGER_DETAIL, tell_the_joined};
@@ -37,6 +39,7 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     listener.addressing.holder_words.clear();
     listener.addressing.last_recognized = None;
     listener.holder_absence = HolderAbsence::default();
+    listener.lull.begin(boundaries.effects.monotonic());
     Phase::Following {
         check_at: boundaries.effects.monotonic() + ARM_CHECK_SECONDS,
     }
@@ -80,6 +83,9 @@ fn check(listener: &mut WakeListener, boundaries: Boundaries) -> Phase {
         holder_gone_seconds,
     };
     close_for_the_quiet_turn(listener.dry_run, &quiet);
+    if !listener.dry_run && !boundaries.seat.speech_in_progress() {
+        listener.lull.invite(boundaries);
+    }
     next_check(boundaries)
 }
 
@@ -117,6 +123,7 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
     let entries = boundaries.seat.transcript_entries()?;
     for entry in listener.conversation.new_entries(&entries) {
         report_conversation(boundaries.effects, entry);
+        listener.lull.heard(entry, boundaries.effects.monotonic());
         if entry.speaker.as_deref() == Some(AVATAR_SPEAKER) {
             listener.addressing.holder_words.clone_from(&entry.text);
         }
