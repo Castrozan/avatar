@@ -15,6 +15,8 @@ const CONSENT: &str = "SOCS=CAI";
 const SHORTEST_PAUSE: u64 = 1_000;
 const LONGEST_PAUSE: u64 = 8_000;
 const USUAL_PAUSE: u64 = 3_000;
+const CHAT_START: &str =
+    r#""liveChatRenderer":\{"continuations":\[\{"\w+":\{"continuation":"([^"]+)""#;
 const NOT_LIVE: &str = "that YouTube video has no open live chat";
 
 struct Chat {
@@ -42,10 +44,10 @@ pub(crate) async fn live_video(channel: &str) -> Result<String, Failure> {
 
 async fn open(video: &str) -> Result<Chat, Failure> {
     let client = places::client()?;
-    let address = format!("{SITE}/live_chat?is_popout=1&v={video}");
+    let address = format!("{SITE}/watch?v={video}");
     let text = page(&client, &address).await?;
     let version = found(r#""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, &text);
-    let continuation = found(r#""continuation":"([^"]+)""#, &text);
+    let continuation = found(CHAT_START, &text);
     Ok(Chat {
         client,
         version: version.ok_or(NOT_LIVE)?,

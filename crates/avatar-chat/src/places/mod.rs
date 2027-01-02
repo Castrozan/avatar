@@ -6,7 +6,11 @@ use reqwest::Client;
 
 pub(crate) type Failure = Box<dyn std::error::Error + Send + Sync>;
 
-const NAME: &str = concat!("avatar/", env!("CARGO_PKG_VERSION"));
+const NAME: &str = concat!(
+    "Mozilla/5.0 (compatible; avatar/",
+    env!("CARGO_PKG_VERSION"),
+    ")"
+);
 
 pub(crate) fn client() -> Result<Client, Failure> {
     Ok(Client::builder().user_agent(NAME).build()?)
