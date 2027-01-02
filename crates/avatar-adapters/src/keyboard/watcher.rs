@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use avatar_wake::addressing::HeldKeys;
 
+use super::microphone::Microphone;
 use super::presses::Presses;
 use super::state::{READABLE, held_now};
 use crate::clock::wall_seconds;
@@ -37,9 +38,19 @@ impl HeldKeysWatch {
 }
 
 fn sample(presses: &Mutex<Presses>) {
+    let mut microphone = Microphone::default();
     loop {
         let held = held_now();
-        locked(presses).observe(&held, wall_seconds());
+        let now = wall_seconds();
+        let mut watched = locked(presses);
+        watched.observe(&held, now);
+        let may_open = watched.may_open_the_microphone(now);
+        drop(watched);
+        if may_open && microphone.opened_by_a_key(now) {
+            locked(presses).opened_the_microphone(now);
+        } else if held.is_empty() {
+            microphone.released(now);
+        }
         thread::sleep(Duration::from_secs_f64(SAMPLE_SECONDS));
     }
 }
