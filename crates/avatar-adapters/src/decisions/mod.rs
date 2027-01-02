@@ -20,6 +20,7 @@ pub const CONVERSATION_PATIENCE: Duration = Duration::from_secs(5);
 const IDLE_CONNECTION: Duration = Duration::from_secs(300);
 const KEEPALIVE_PROBE: Duration = Duration::from_secs(15);
 const WARM_FOR_SECONDS: f64 = 20.0;
+const MODEL_UNLOADS_AFTER_SECONDS: f64 = 600.0;
 
 static CLIENT: LazyLock<reqwest::Result<Client>> = LazyLock::new(|| {
     Client::builder()
@@ -45,6 +46,7 @@ pub struct DecisionsApi {
     key_file: Option<PathBuf>,
     timeout: Duration,
     used_at_millis: Arc<AtomicU64>,
+    asked_at_millis: Arc<AtomicU64>,
 }
 
 impl DecisionsApi {
@@ -55,6 +57,7 @@ impl DecisionsApi {
             key_file: Some(key_file.into()),
             timeout: CLOUD_TIMEOUT,
             used_at_millis: Arc::default(),
+            asked_at_millis: Arc::default(),
         }
     }
 
@@ -65,15 +68,25 @@ impl DecisionsApi {
             key_file: None,
             timeout: LOCAL_TIMEOUT,
             used_at_millis: Arc::default(),
+            asked_at_millis: Arc::default(),
         }
     }
 
     #[must_use]
     pub fn within(&self, patience: Duration) -> Self {
+        if self.model_may_be_loading() {
+            return self.clone();
+        }
         Self {
             timeout: self.timeout.min(patience),
             ..self.clone()
         }
+    }
+
+    fn model_may_be_loading(&self) -> bool {
+        let asked = self.asked_at_millis.load(Ordering::SeqCst);
+        let since = millis_of(monotonic_seconds()).saturating_sub(asked);
+        asked == 0 || since >= millis_of(MODEL_UNLOADS_AFTER_SECONDS)
     }
 
     pub fn warm(&self) {
@@ -106,8 +119,9 @@ impl DecisionsApi {
     }
 
     fn send(&self, body: &Value) -> Result<Value, String> {
-        self.used_at_millis
-            .store(millis_of(monotonic_seconds()), Ordering::SeqCst);
+        let now = millis_of(monotonic_seconds());
+        self.used_at_millis.store(now, Ordering::SeqCst);
+        self.asked_at_millis.store(now, Ordering::SeqCst);
         let request = authorized(client()?.post(&self.url), self.key_file.as_deref())?
             .timeout(self.timeout);
         let reply = post_json(request, body).map_err(|error| self.reason(&error))?;
