@@ -61,8 +61,13 @@ pub(crate) fn is_standing() -> io::Result<bool> {
     Ok(false)
 }
 
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn step_off() -> io::Result<()> {
+    Ok(())
+}
+
 #[cfg(target_os = "macos")]
-pub(crate) use mac::is_standing;
+pub(crate) use mac::{is_standing, off as step_off};
 
 #[cfg(target_os = "macos")]
 mod mac {
@@ -121,7 +126,7 @@ mod mac {
         Ok(())
     }
 
-    pub(super) fn off() -> io::Result<()> {
+    pub(crate) fn off() -> io::Result<()> {
         if lock()?.is_some() {
             return Ok(());
         }
