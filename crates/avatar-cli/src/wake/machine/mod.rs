@@ -17,7 +17,7 @@ mod transcript;
 
 pub(crate) use capture::LocalCapture;
 pub(super) use claims::{claim_here, with_site};
-pub(crate) use commands::{Shell, exit_status, on_host};
+pub(crate) use commands::{Shell, on_host};
 pub(crate) use sessions::{local_sessions, sessions_in_every_pane};
 pub(super) use transcript::heard_entries;
 

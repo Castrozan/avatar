@@ -8,6 +8,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use avatar_adapters::commands::{A2aLookup, Programs, TalkProcess};
+use avatar_adapters::process::run_captured;
 use avatar_conversation::talk::ports::AgentPane;
 use avatar_floor::agent_pane::{agent_pane, caller_host};
 use avatar_play::{Answer, Player, Request, ask, serve};
@@ -17,13 +18,15 @@ use tokio::runtime::Builder;
 use crate::stage::{bring_on, conversation_is_open, leave_stage, show_page};
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
-use crate::wake::{exit_status, on_host};
+use crate::wake::on_host;
 
 const GAME_PORT: u16 = 8000;
 const TURN_WAIT: f64 = 45.0;
 const OPENING: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_millis(50);
-const TELL_SECONDS: u64 = 30;
+const TELL_ATTEMPTS: u32 = 4;
+const TELL_PATIENCE: Duration = Duration::from_secs(60);
+const TELL_PAUSE: Duration = Duration::from_secs(5);
 const SOCKET_FILE: &str = "play.sock";
 const LOG_FILE: &str = "play.log";
 const ONLY_OWNER: u32 = 0o700;
@@ -125,9 +128,23 @@ fn run_table(pane: String, host: Option<String>, port: u16) -> io::Result<()> {
     let tell = move |news: &str| {
         let text = format!("{news}\n\nAnswer with avatar play act. {MATERIAL}");
         let words = ["a2a", "send", "--sender", "game", &pane, &text];
-        let sent = exit_status(&on_host(host.as_deref(), &words), TELL_SECONDS);
-        if !matches!(sent, Ok(0)) {
-            eprintln!("could not tell the agent about its turn: {sent:?}");
+        let command = on_host(host.as_deref(), &words);
+        for attempt in 1..=TELL_ATTEMPTS {
+            let reason = match run_captured(&command, &[], TELL_PATIENCE) {
+                Ok(sent) if sent.succeeded() => return,
+                Ok(sent) => format!(
+                    "exit {}: {}",
+                    sent.exit_code,
+                    String::from_utf8_lossy(&sent.stderr).trim()
+                ),
+                Err(failure) => failure.to_string(),
+            };
+            eprintln!(
+                "attempt {attempt} of {TELL_ATTEMPTS} to tell the agent about its turn failed: {reason}"
+            );
+            if attempt < TELL_ATTEMPTS {
+                thread::sleep(TELL_PAUSE);
+            }
         }
     };
     let player = Player {

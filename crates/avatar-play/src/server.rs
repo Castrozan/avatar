@@ -255,7 +255,7 @@ fn ready_news(shared: &Shared) -> Option<String> {
         .flatten()
 }
 
-async fn push_news(shared: &Shared) {
+async fn push_news(shared: &Arc<Shared>) {
     let mut chatted: Option<Instant> = None;
     loop {
         let changed = shared.changed.notified();
@@ -270,7 +270,11 @@ async fn push_news(shared: &Shared) {
             let news = alone.then(|| shared.table().news()).flatten();
             if let Some(news) = news {
                 chatted = Some(Instant::now());
-                (shared.player.tell)(&news);
+                let teller = Arc::clone(shared);
+                let told = tokio::task::spawn_blocking(move || (teller.player.tell)(&news));
+                if let Err(failure) = told.await {
+                    eprintln!("telling the agent about its turn broke: {failure}");
+                }
             }
             continue;
         }
