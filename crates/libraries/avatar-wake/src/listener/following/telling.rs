@@ -1,18 +1,16 @@
 use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_routing::hearing::wake_phrase::WakeMatch;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::MEETING_SOURCE;
-use crate::listener::boundaries::Boundaries;
+use crate::listener::boundaries::{Boundaries, SpokenLine};
 use crate::listener::failure::Boundary;
-use crate::listener::hearing::prompts::handed_the_prompt_at;
 use crate::listener::machine::WakeListener;
 
 pub(super) const STRANGER_DETAIL: &str = "stranger";
 const UNKNOWN_SPEAKER_TAG: &str = " [unknown speaker]";
 const CALLER_DETAIL: &str = "caller";
-const SPEECH_ENDED: &str = "speech_ended";
 
 #[derive(Debug)]
 pub(in crate::listener) struct Untold {
@@ -22,7 +20,6 @@ pub(in crate::listener) struct Untold {
     woken_pane: Option<String>,
     meant_pane: Option<String>,
     in_a_meeting: bool,
-    spoken_until: Option<f64>,
 }
 
 impl Untold {
@@ -48,7 +45,6 @@ impl Untold {
             meant_pane: woken_pane.clone().or_else(holder_pane),
             woken_pane,
             in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),
-            spoken_until: turn.details.get(SPEECH_ENDED).and_then(Value::as_f64),
         }
     }
 
@@ -57,6 +53,21 @@ impl Untold {
             if pane.as_deref() == Some(from) {
                 *pane = Some(to.to_owned());
             }
+        }
+    }
+
+    fn spoken_to(&self, joined: &Joined, host: Option<&str>) -> SpokenLine {
+        let servant = match &self.to {
+            AddressedTo::Servant(name) => name.clone(),
+            _ => joined.pane.clone(),
+        };
+        SpokenLine {
+            pane: joined.pane.clone(),
+            host: host.map(str::to_owned),
+            servant,
+            text: self.line.clone(),
+            purpose: json!("conversation"),
+            sequence: i64::try_from(self.sequence).ok(),
         }
     }
 
@@ -81,8 +92,7 @@ fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()
     let host = host_of(boundaries, joined);
     if untold.woken_pane.as_deref() != Some(&joined.pane) {
         if untold.asks_for_an_answer(&joined.pane) {
-            let how = handed_the_prompt_at(boundaries.effects, (&joined.pane, host), &untold.line)?;
-            report_told(boundaries, untold, &joined.pane, how);
+            boundaries.effects.hand_over(untold.spoken_to(joined, host));
         } else {
             report_left_alone(boundaries, untold, &joined.pane);
         }
@@ -91,16 +101,11 @@ fn tell(boundaries: Boundaries, untold: &Untold, joined: &Joined) -> Boundary<()
 }
 
 fn report_left_alone(boundaries: Boundaries, untold: &Untold, pane: &str) {
-    let line = format!("Left {pane} out of line {}: {}", untold.sequence, untold.to.tag());
-    boundaries.effects.report(&line);
-}
-
-fn report_told(boundaries: Boundaries, untold: &Untold, pane: &str, how: &str) {
-    let since = untold.spoken_until.map_or_else(String::new, |ended| {
-        let waited = boundaries.effects.wall_seconds() - ended;
-        format!(", {waited:.1} s after the speech ended")
-    });
-    let line = format!("Told {pane} line {} by {how}{since}", untold.sequence);
+    let line = format!(
+        "Left {pane} out of line {}: {}",
+        untold.sequence,
+        untold.to.tag()
+    );
     boundaries.effects.report(&line);
 }
 

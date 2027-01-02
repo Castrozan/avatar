@@ -73,10 +73,14 @@ fn hand_together(together: &[Waiting], room: Option<&str>) {
             }
         }
         Err(failure) => {
-            report_to_log(&format!(
-                "Dropped a conversation turn: {}",
-                failure.message()
-            ));
+            for Waiting { line, .. } in together {
+                let number = line.sequence.unwrap_or_default();
+                report_to_log(&format!(
+                    "Dropped line {number} for {}: {}",
+                    line.pane,
+                    failure.message()
+                ));
+            }
             alerted(&format!("{} did not get what you just said", line.servant));
         }
     }

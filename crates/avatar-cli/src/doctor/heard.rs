@@ -99,7 +99,7 @@ fn happened(line: String, previous: f64) -> (f64, Happened) {
         .ok()
         .and_then(|record| logged_at(&record).map(|logged| (record, logged)));
     let Some((record, logged)) = stamped else {
-        let told = line.starts_with("Told") || line.starts_with("Dropped");
+        let told = line.starts_with("Dropped");
         let shown = told.then(|| line.clone());
         let plain = Happened {
             at: previous,
