@@ -133,7 +133,7 @@ through the control server's `voiceLevel` command, and `avatar claim-floor` give
 
 On a Mac, `avatar desktop on [--height POINTS]` stands the whole character over every window and on every Space, with
 nothing behind it. Clicks pass through it, its eyes follow the pointer, and holding Option lets you drag it. What it
-says appears as a caption at its feet. `avatar desktop off` takes it away.
+says appears as a caption at its feet. `avatar desktop off` takes it away, and so does `avatar play open chess`, whose page shows the character itself.
 
 The window is a native panel in `crates/platforms/avatar-desktop` showing the renderer's `/?viewer&desktop` page, so it
 opens no browser. No microphone opens: without a conversation, `avatar command speak TEXT EMOTION speakers` plays on
