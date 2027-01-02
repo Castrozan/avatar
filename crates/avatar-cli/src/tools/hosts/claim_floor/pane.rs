@@ -45,6 +45,10 @@ fn pane_of_this_process() -> Option<String> {
     agent_pane(|name| std::env::var(name).ok())
 }
 
+pub(super) fn servant_of_this_process() -> Option<String> {
+    servant_of_pane(&pane_of_this_process()?)
+}
+
 pub(super) fn claim_for_this_pane(
     directory: &Path,
     configuration: &Configuration,

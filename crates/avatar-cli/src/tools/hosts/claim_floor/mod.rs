@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use avatar_floor::floor::{show_the_holder, show_the_speaker};
+use avatar_floor::floor::{ServantCharacter, show_the_holder, show_the_speaker};
 use avatar_wake::floor_cli::ClaimOutcome;
 
 mod character;
@@ -57,6 +57,12 @@ pub(crate) fn run(configuration: &Configuration) -> io::Result<ExitCode> {
     let characters = ListedCharacter::new(configuration.asset_locations());
     let outcome = pane::claim_for_this_pane(&directory, configuration)?;
     conclude(&directory, outcome, &characters)
+}
+
+pub(crate) fn show_caller(configuration: &Configuration) {
+    if let Some(servant) = pane::servant_of_this_process() {
+        ListedCharacter::new(configuration.asset_locations()).show_for(&servant);
+    }
 }
 
 pub(crate) fn claim_floor_for_speaking(configuration: &Configuration) -> io::Result<bool> {
