@@ -9,7 +9,7 @@ use super::profile_file::{profile_text, write_profile};
 use crate::listener::speaker_identity::arithmetic::cosine_similarity;
 use crate::listener::speaker_identity::error::VoiceError;
 
-pub const MATCH_THRESHOLD: f64 = 0.55;
+pub const MATCH_THRESHOLD: f64 = 0.5;
 const PROFILE_SUFFIX: &str = ".json";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
