@@ -13,6 +13,7 @@ const MODERATOR: i32 = 1;
 const ECHOED: i32 = 1;
 const LINKED: i32 = -2;
 const TOO_SHORT: i32 = -3;
+const ONE_WORD: i32 = -2;
 const ONLY_SYMBOLS: i32 = -6;
 const COMMAND: i32 = -8;
 const SHORT_LETTERS: usize = 6;
@@ -26,13 +27,17 @@ pub struct Batch {
 }
 
 fn is_link(word: &str) -> bool {
-    word.contains("://") || word.starts_with("www.")
+    word.contains("://") || (word.contains('.') && word.contains('/'))
 }
 
-fn without_links(text: &str) -> String {
+fn is_emote(word: &str) -> bool {
+    word.starts_with("[emote:") || (word.starts_with(':') && word.ends_with(':'))
+}
+
+fn spoken_words(text: &str) -> String {
     let words: Vec<&str> = text
         .split_whitespace()
-        .filter(|word| !is_link(word))
+        .filter(|word| !is_link(word) && !is_emote(word))
         .collect();
     words.join(" ")
 }
@@ -48,7 +53,7 @@ fn names(text: &str, called: &[String]) -> bool {
 }
 
 fn worth(message: &ChatMessage, echoes: usize, called: &[String]) -> i32 {
-    let text = without_links(&message.text);
+    let text = spoken_words(&message.text);
     let marks = [
         (message.paid.is_some(), PAID),
         (names(&text, called), NAMED),
@@ -58,6 +63,7 @@ fn worth(message: &ChatMessage, echoes: usize, called: &[String]) -> i32 {
         (echoes > 1, ECHOED),
         (message.text.split_whitespace().any(is_link), LINKED),
         (letters(&text) < SHORT_LETTERS, TOO_SHORT),
+        (!text.contains(' '), ONE_WORD),
         (letters(&text) == 0, ONLY_SYMBOLS),
         (text.starts_with('!'), COMMAND),
     ];
