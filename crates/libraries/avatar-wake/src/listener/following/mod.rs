@@ -129,6 +129,7 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
         let heard_at = boundaries.effects.now();
         let turn = listener.conversation.completed_turn(entry, heard_at);
         decide_whom_it_addresses(listener, boundaries, turn)?;
+        tell_the_joined(listener, boundaries);
     }
     let quiet_turn = quiet_turn(listener, boundaries);
     decide_whom_it_addresses(listener, boundaries, quiet_turn)
