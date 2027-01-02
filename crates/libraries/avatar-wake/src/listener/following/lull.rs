@@ -1,4 +1,4 @@
-use avatar_floor::quiet::{AVATAR_SPEAKER, Entry};
+use avatar_floor::quiet::{AVATAR_SPEAKER, Entry, ListenerPurpose};
 
 use crate::listener::boundaries::Boundaries;
 
@@ -13,6 +13,13 @@ const INVITATION: &str = "[lull] The room has been quiet for a while and you may
 pub(in crate::listener) struct Lull {
     quiet_since: Option<f64>,
     invited: u32,
+}
+
+fn in_a_conversation(boundaries: Boundaries) -> bool {
+    matches!(
+        boundaries.seat.listening_purpose(),
+        Ok(Some(ListenerPurpose::Conversation))
+    )
 }
 
 impl Lull {
@@ -40,7 +47,8 @@ impl Lull {
     pub(super) fn invite(&mut self, boundaries: Boundaries) {
         let now = boundaries.effects.monotonic();
         let since = self.quiet_since.unwrap_or_default();
-        if !boundaries.effects.speaks_first() || !self.is_due(now, since.fract().abs()) {
+        let may_speak = in_a_conversation(boundaries) && boundaries.effects.speaks_first();
+        if !may_speak || !self.is_due(now, since.fract().abs()) {
             return;
         }
         let Some(holder) = boundaries.seat.addressee().ok().flatten() else {
