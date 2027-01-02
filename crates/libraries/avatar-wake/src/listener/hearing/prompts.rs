@@ -1,7 +1,7 @@
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
-use super::super::boundaries::WakeEffects;
+use super::super::boundaries::{SpokenLine, WakeEffects};
 use super::super::failure::Boundary;
 use super::super::records::{Delivery, report_delivery};
 use super::setting::{Setting, spoken_prompt};
@@ -68,19 +68,41 @@ impl Dispatch<'_> {
     }
 }
 
-pub(in crate::listener) fn deliver(
-    effects: &dyn WakeEffects,
-    dispatch: &Dispatch,
-) -> Boundary<bool> {
+fn announced(effects: &dyn WakeEffects, dispatch: &Dispatch) -> bool {
     let target = dispatch.target();
     if dispatch.dry_run {
         effects.report(&format!(
             "would wake {target}: {}",
             dispatch.matched.message
         ));
-        return Ok(false);
+        return false;
     }
     effects.report(&format!("wake {target}"));
+    true
+}
+
+pub(in crate::listener) fn hand_over(effects: &dyn WakeEffects, dispatch: &Dispatch) {
+    if !announced(effects, dispatch) {
+        return;
+    }
+    let session = &dispatch.matched.session;
+    effects.hand_over(SpokenLine {
+        pane: session.pane.clone(),
+        host: session.host.clone(),
+        servant: session.servant.clone(),
+        text: dispatch.prompt(effects),
+        purpose: dispatch.setting.purpose_name(),
+        sequence: dispatch.sequence,
+    });
+}
+
+pub(in crate::listener) fn deliver(
+    effects: &dyn WakeEffects,
+    dispatch: &Dispatch,
+) -> Boundary<bool> {
+    if !announced(effects, dispatch) {
+        return Ok(false);
+    }
     send(effects, dispatch).map(|()| true)
 }
 

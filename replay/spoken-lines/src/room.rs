@@ -6,7 +6,7 @@ use avatar_routing::addressing::decision::{CLOUD_FLOORS, ConfidenceFloors, LOCAL
 use avatar_routing::addressing::request::{HOLDER, NOBODY, QUESTION};
 use avatar_routing::names::session::Session;
 use avatar_wake::addressing::{
-    AddressingBoundaries, DecisionUnavailable, Dictation, SessionSource,
+    AddressingBoundaries, DecisionUnavailable, Dictation, Reply as AgentReply, SessionSource,
 };
 use serde_json::{Value, json};
 
@@ -161,6 +161,19 @@ impl AddressingBoundaries for Room<'_> {
                 ended_at: dictation.ended,
                 app: dictation.app.clone(),
                 text: dictation.text.clone(),
+            })
+            .collect()
+    }
+
+    fn replies(&self, since: f64, until: f64) -> Vec<AgentReply> {
+        self.past
+            .replies
+            .iter()
+            .filter(|reply| reply.at > since && reply.at < until)
+            .map(|reply| AgentReply {
+                at: reply.at,
+                servant: reply.servant.clone(),
+                text: reply.text.clone(),
             })
             .collect()
     }

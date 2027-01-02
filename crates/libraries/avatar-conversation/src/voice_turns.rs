@@ -86,3 +86,9 @@ pub fn speech_command(request: &SpeechRequest, speech_output: &str) -> Vec<Strin
         .map(str::to_owned)
         .collect()
 }
+
+#[must_use]
+pub fn spoken_text(command: &[String]) -> Option<&str> {
+    let (prefix, rest) = command.split_at_checked(COMMAND_PREFIX.len())?;
+    (prefix == COMMAND_PREFIX).then(|| rest.first().map(String::as_str))?
+}

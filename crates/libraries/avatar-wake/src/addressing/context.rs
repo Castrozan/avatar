@@ -1,3 +1,4 @@
+use avatar_floor::addressee::Addressee;
 use avatar_routing::addressing::request::{NOBODY, Turn};
 use avatar_routing::names::spoken_names::called_name;
 
@@ -8,13 +9,16 @@ use super::voice::VoiceAddressing;
 const HEARD_TURNS: usize = 12;
 const CONTEXT_TURNS: usize = 6;
 const CONTEXT_DICTATIONS: usize = 4;
+const CONTEXT_REPLIES: usize = 2;
 const DICTATION_CHARACTERS: usize = 300;
+const REPLY_CHARACTERS: usize = 300;
 const WINDOW_SECONDS: f64 = 600.0;
 const LEAD_SECONDS: f64 = 30.0;
 const LONE_LINE_SECONDS: f64 = 120.0;
 const CLOCK_SLACK_SECONDS: f64 = 3.0;
 const DICTATED_SHARE: f64 = 0.5;
 const SIDE_TALK_SECONDS: f64 = 120.0;
+const COMPANY_SECONDS: f64 = 30.0;
 const MINUTE_SECONDS: f64 = 60.0;
 const HOUR_SECONDS: f64 = 3600.0;
 const UNKNOWN_VOICE: &str = "Unknown voice";
@@ -24,6 +28,13 @@ pub struct Dictation {
     pub started_at: f64,
     pub ended_at: f64,
     pub app: String,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Reply {
+    pub at: f64,
+    pub servant: String,
     pub text: String,
 }
 
@@ -102,6 +113,26 @@ pub(super) fn long_unrecognized(
     })
 }
 
+pub(super) fn own_voice(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+    holder: Option<&Addressee>,
+) -> Option<String> {
+    let agent = called_name(&holder?.servant)?;
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    let others_talk = addressing
+        .recent_turns
+        .iter()
+        .any(|turn| turn.speaker.is_none() && line_started - turn.ended_at < COMPANY_SECONDS);
+    (entry.speaker.is_some() && !entry.signals.pushed_to_talk && !others_talk).then(|| {
+        format!(
+            "The voice is the person's own. What they say about what they and {agent} are watching or doing, or in answer to {agent}, is for {agent}, even when it names no one."
+        )
+    })
+}
+
 pub(super) fn follows_talk_to_others(
     addressing: &VoiceAddressing,
     entry: &ConversationEntry,
@@ -116,8 +147,7 @@ pub(super) fn follows_talk_to_others(
         .is_some();
     judged_here
         && addressing.recent_turns.iter().any(|turn| {
-            turn.to.as_deref() == Some(NOBODY)
-                && line_started - turn.ended_at < SIDE_TALK_SECONDS
+            turn.to.as_deref() == Some(NOBODY) && line_started - turn.ended_at < SIDE_TALK_SECONDS
         })
 }
 
@@ -143,9 +173,11 @@ pub(super) fn turns_before(addressing: &VoiceAddressing, entry: &ConversationEnt
         .filter(|turn| turn.started_at > opened && !was_dictated(turn, &dictations))
         .collect();
     let spoken = last(&spoken, CONTEXT_TURNS);
-    let since = spoken.first().map_or(line_started - LONE_LINE_SECONDS, |turn| {
-        turn.started_at - LEAD_SECONDS
-    });
+    let since = spoken
+        .first()
+        .map_or(line_started - LONE_LINE_SECONDS, |turn| {
+            turn.started_at - LEAD_SECONDS
+        });
     let dictated: Vec<&Dictation> = dictations
         .iter()
         .filter(|dictation| dictation.ended_at > since)
@@ -157,6 +189,11 @@ pub(super) fn turns_before(addressing: &VoiceAddressing, entry: &ConversationEnt
             last(&dictated, CONTEXT_DICTATIONS)
                 .iter()
                 .map(|dictation| (dictation.ended_at, dictated_turn(dictation))),
+        )
+        .chain(
+            last(&replies_before(addressing, line_started), CONTEXT_REPLIES)
+                .iter()
+                .map(|reply| (reply.at, reply_turn(reply))),
         )
         .collect();
     timed.sort_by(|one, other| one.0.total_cmp(&other.0));
@@ -175,6 +212,34 @@ fn spoken_turn(turn: &HeardTurn) -> Turn {
             None => speaker.to_owned(),
         }),
         text: turn.text.clone(),
+    }
+}
+
+fn replies_before(addressing: &VoiceAddressing, line_started: f64) -> Vec<Reply> {
+    addressing
+        .boundaries
+        .replies(line_started - WINDOW_SECONDS, line_started)
+}
+
+pub(super) fn last_words_of(
+    addressing: &VoiceAddressing,
+    holder: &Addressee,
+    entry: &ConversationEntry,
+) -> Option<String> {
+    let line_started = entry
+        .started_at
+        .unwrap_or_else(|| addressing.boundaries.now());
+    replies_before(addressing, line_started)
+        .into_iter()
+        .rfind(|reply| reply.servant == holder.servant)
+        .map(|reply| reply.text)
+}
+
+fn reply_turn(reply: &Reply) -> Turn {
+    let name = called_name(&reply.servant).unwrap_or_else(|| reply.servant.clone());
+    Turn {
+        speaker: Some(format!("{name} to the person")),
+        text: reply.text.chars().take(REPLY_CHARACTERS).collect(),
     }
 }
 

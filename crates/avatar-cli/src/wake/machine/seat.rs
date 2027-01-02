@@ -5,7 +5,9 @@ use avatar_conversation::talk::ports::Floor;
 use avatar_conversation::talk::state::seat::configured;
 use avatar_floor::addressee::Addressee as StoredAddressee;
 use avatar_floor::addressee::{Addressee, current};
-use avatar_floor::channel::{AddressedTo, Joined, advance, join, joined_before, judged_through, note};
+use avatar_floor::channel::{
+    AddressedTo, Joined, Spoken, advance, join, joined_before, judged_through, note, spoken_between,
+};
 use avatar_floor::floor::{RemoteAgent, follow_session};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_listening::conversation_state::ListenerPurpose as StoredPurpose;
@@ -121,6 +123,10 @@ impl ConversationSeat for Machine {
             member.listening = is_listening(&self.directory, &member.pane);
         }
         Ok(joined)
+    }
+
+    fn spoken(&self, since: f64, until: f64) -> Boundary<Vec<Spoken>> {
+        spoken_between(&self.directory, since, until).map_err(|error| unavailable(&error))
     }
 
     fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()> {

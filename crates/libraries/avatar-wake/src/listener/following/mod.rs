@@ -1,7 +1,7 @@
 use avatar_floor::channel::AddressedTo;
 use avatar_floor::quiet::{
-    ARM_CHECK_SECONDS, AVATAR_SPEAKER, Entry, SEGMENT_OPENED, TRANSCRIPT_POLL_SECONDS,
-    close_when_the_call_ended, close_when_the_holder_left,
+    ARM_CHECK_SECONDS, Entry, SEGMENT_OPENED, TRANSCRIPT_POLL_SECONDS, close_when_the_call_ended,
+    close_when_the_holder_left,
 };
 use closing::{QuietView, holder_gone_seconds};
 use serde_json::Value;
@@ -36,7 +36,6 @@ pub(super) fn begin(listener: &mut WakeListener, boundaries: Boundaries) -> Phas
     resume_the_conversation(listener, boundaries);
     listener.untold.clear();
     listener.addressing.recent_turns.clear();
-    listener.addressing.holder_words.clear();
     listener.addressing.last_recognized = None;
     listener.holder_absence = HolderAbsence::default();
     listener.lull.begin(boundaries.effects.monotonic());
@@ -52,7 +51,10 @@ fn resume_the_conversation(listener: &mut WakeListener, boundaries: Boundaries) 
             listener.conversation.resume_after(through);
         }
         Err(failure) => {
-            let line = format!("Could not read which lines were judged: {}", failure.message());
+            let line = format!(
+                "Could not read which lines were judged: {}",
+                failure.message()
+            );
             boundaries.effects.report(&line);
             let entries = boundaries.seat.transcript_entries().unwrap_or_default();
             listener.conversation.start(&entries);
@@ -124,9 +126,6 @@ fn turn_on_new_entries(listener: &mut WakeListener, boundaries: Boundaries) -> B
     for entry in listener.conversation.new_entries(&entries) {
         report_conversation(boundaries.effects, entry);
         listener.lull.heard(entry, boundaries.effects.monotonic());
-        if entry.speaker.as_deref() == Some(AVATAR_SPEAKER) {
-            listener.addressing.holder_words.clone_from(&entry.text);
-        }
         let heard_at = boundaries.effects.now();
         let turn = listener.conversation.completed_turn(entry, heard_at);
         decide_whom_it_addresses(listener, boundaries, turn)?;

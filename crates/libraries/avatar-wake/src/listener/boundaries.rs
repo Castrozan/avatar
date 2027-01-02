@@ -1,6 +1,6 @@
 use crate::arbitration::pane_moves::AgentPane;
 use avatar_floor::addressee::Addressee;
-use avatar_floor::channel::{AddressedTo, Joined};
+use avatar_floor::channel::{AddressedTo, Joined, Spoken};
 use avatar_floor::quiet::{Entry, ListenerPurpose, Seat};
 use avatar_routing::addressing::decision::ConfidenceFloors;
 use avatar_routing::names::session::Session;
@@ -9,6 +9,16 @@ use serde_json::Value;
 
 use super::failure::Boundary;
 use crate::addressing::{DecisionUnavailable, Dictation, HeldKeys, Phase};
+
+#[derive(Clone, Debug)]
+pub struct SpokenLine {
+    pub pane: String,
+    pub host: Option<String>,
+    pub servant: String,
+    pub text: String,
+    pub purpose: Value,
+    pub sequence: Option<i64>,
+}
 
 pub trait WakeEffects {
     fn sessions(&self) -> Vec<Session>;
@@ -22,6 +32,7 @@ pub trait WakeEffects {
     fn claim_wake(&self, session: &Session, heard_within: f64) -> bool;
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool>;
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()>;
+    fn hand_over(&self, line: SpokenLine);
     fn agent_panes(&self) -> Option<Vec<AgentPane>>;
     fn begin_opening(&self) -> Boundary<()>;
     fn end_opening(&self);
@@ -53,6 +64,7 @@ pub trait ConversationSeat {
     fn judged_through(&self) -> Boundary<u64>;
     fn note_addressee(&self, sequence: u64, to: &AddressedTo) -> Boundary<()>;
     fn sessions_to_tell(&self, sequence: u64) -> Boundary<Vec<Joined>>;
+    fn spoken(&self, since: f64, until: f64) -> Boundary<Vec<Spoken>>;
     fn note_told(&self, pane: &str, sequence: u64) -> Boundary<()>;
 }
 

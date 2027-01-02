@@ -6,9 +6,9 @@ use super::{MEETING_SOURCE, SEGMENT_OPENED, SPEECH_ENDED};
 use crate::addressing::{ConversationEntry, Signals};
 use crate::listener::boundaries::Boundaries;
 use crate::listener::failure::Boundary;
-use crate::listener::hearing::{addressee_of, room_open_for};
-use crate::listener::hearing::prompts::{Dispatch, deliver};
+use crate::listener::hearing::prompts::{Dispatch, hand_over};
 use crate::listener::hearing::setting::Setting;
+use crate::listener::hearing::{addressee_of, room_open_for};
 
 pub(super) fn hand_and_deliver(
     dry_run: bool,
@@ -23,11 +23,7 @@ pub(super) fn hand_and_deliver(
     deliver_to_the_purpose(dry_run, boundaries, (matched, turn), ordinary)
 }
 
-fn already_holding(
-    boundaries: Boundaries,
-    matched: &WakeMatch,
-    turn: &Entry,
-) -> Boundary<bool> {
+fn already_holding(boundaries: Boundaries, matched: &WakeMatch, turn: &Entry) -> Boundary<bool> {
     if from_the_meeting(turn) {
         return Ok(false);
     }
@@ -50,7 +46,8 @@ fn deliver_to_the_purpose(
         sequence: Some(turn.sequence),
         ordinary,
     };
-    deliver(boundaries.effects, &dispatch).map(|_| ())
+    hand_over(boundaries.effects, &dispatch);
+    Ok(())
 }
 
 fn setting_of(boundaries: Boundaries, turn: &Entry) -> Boundary<Option<Setting>> {

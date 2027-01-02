@@ -12,7 +12,7 @@ use avatar_transcript::archive::ports::UtteranceKeeper;
 use avatar_transcript::archive::utterance::HeardUtterance;
 use avatar_wake::addressing::{DecisionUnavailable, Dictation, HeldKeys, Phase, answers};
 use avatar_wake::arbitration::pane_moves::AgentPane;
-use avatar_wake::listener::{Boundary, BoundaryFailure, WakeEffects};
+use avatar_wake::listener::{Boundary, BoundaryFailure, SpokenLine, WakeEffects};
 use serde_json::Value;
 
 use super::Machine;
@@ -53,6 +53,29 @@ const fn alert_words(line: &str) -> [&str; 8] {
 
 fn agent_command(host: Option<&str>, words: &[&str]) -> Boundary<i32> {
     exit_status(&on_host(host, words), COMMAND_SECONDS).map_err(|error| unavailable(&error))
+}
+
+pub(super) fn prompted(pane: &str, text: &str, host: Option<&str>) -> Boundary<bool> {
+    let words = ["a2a", "send", "--sender", "voice", pane, text];
+    agent_command(host, &words).map(|code| code == 0)
+}
+
+pub(super) fn notified(pane: &str, text: &str, host: Option<&str>) -> Boundary<()> {
+    let words = ["a2a", "notify", "--sender", "voice", pane, text];
+    let code = agent_command(host, &words)?;
+    if code == 0 {
+        return Ok(());
+    }
+    Err(BoundaryFailure::Unavailable(format!(
+        "a2a notify exited with status {code}"
+    )))
+}
+
+pub(super) fn alerted(line: &str) {
+    report_to_log(line);
+    if !matches!(agent_command(None, &alert_words(line)), Ok(0)) {
+        report_to_log("Could not show the alert on the screen");
+    }
 }
 
 impl WakeEffects for Machine {
@@ -108,19 +131,15 @@ impl WakeEffects for Machine {
     }
 
     fn prompt_now(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<bool> {
-        let words = ["a2a", "send", "--sender", "voice", pane, text];
-        agent_command(host, &words).map(|code| code == 0)
+        prompted(pane, text, host)
     }
 
     fn notify_at_idle(&self, pane: &str, text: &str, host: Option<&str>) -> Boundary<()> {
-        let words = ["a2a", "notify", "--sender", "voice", pane, text];
-        let code = agent_command(host, &words)?;
-        if code == 0 {
-            return Ok(());
-        }
-        Err(BoundaryFailure::Unavailable(format!(
-            "a2a notify exited with status {code}"
-        )))
+        notified(pane, text, host)
+    }
+
+    fn hand_over(&self, line: SpokenLine) {
+        self.outbox.put(line);
     }
 
     fn agent_panes(&self) -> Option<Vec<AgentPane>> {
@@ -165,10 +184,7 @@ impl WakeEffects for Machine {
     }
 
     fn alert(&self, line: &str) {
-        self.report(line);
-        if !matches!(agent_command(None, &alert_words(line)), Ok(0)) {
-            self.report("Could not show the alert on the screen");
-        }
+        alerted(line);
     }
 
     fn room_name(&self) -> Option<String> {

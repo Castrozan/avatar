@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use avatar_conversation::talk::TalkFailure;
 use avatar_conversation::talk::ports::Channel;
-use avatar_floor::channel::{self, AddressedTo};
+use avatar_floor::channel::{self, AddressedTo, Spoken};
 
 use super::lock::is_listening;
 use crate::commands::panes::{AgentDirectory, Listings};
@@ -78,6 +78,10 @@ impl Channel for RoomChannel {
     fn leave(&mut self, member: &str) -> Result<usize, TalkFailure> {
         channel::leave(&self.directory, member).map_err(|error| failure_of(&error))?;
         self.prune_the_dead(None)
+    }
+
+    fn note_spoken(&mut self, spoken: &Spoken) -> Result<(), TalkFailure> {
+        channel::note_spoken(&self.directory, spoken).map_err(|error| failure_of(&error))
     }
 
     fn addressed_to(&mut self, sequence: u64) -> Result<Option<AddressedTo>, TalkFailure> {

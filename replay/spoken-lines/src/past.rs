@@ -9,9 +9,18 @@ pub struct Past {
     #[serde(default)]
     pub dictations: Vec<PastDictation>,
     #[serde(default)]
+    pub replies: Vec<PastReply>,
+    #[serde(default)]
     pub lines: Vec<PastLine>,
     #[serde(default)]
     pub heard: Vec<PastCall>,
+}
+
+#[derive(Deserialize)]
+pub struct PastReply {
+    pub at: f64,
+    pub servant: String,
+    pub text: String,
 }
 
 #[derive(Deserialize)]

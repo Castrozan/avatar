@@ -9,6 +9,7 @@ mod capture;
 mod claims;
 mod commands;
 mod effects;
+mod outbox;
 mod peers;
 mod seat;
 mod sessions;
@@ -27,12 +28,14 @@ use crate::support::hex::fastest_hex;
 use crate::support::runtime::session_directory;
 use crate::talk::TalkBoundaries;
 pub(crate) use capture::SystemdCapture;
+use outbox::Outbox;
 use peers::Peers;
 
 pub(crate) struct Machine {
     capture: Box<dyn LocalCapture>,
     directory: PathBuf,
     peers: Peers,
+    outbox: Outbox,
     decisions: DecisionsApi,
     transcriber: RunningHex<ReqwestSender>,
     archive: OnDemandArchive,
@@ -76,6 +79,7 @@ impl Machine {
         Ok(Self {
             capture,
             directory: session_directory(),
+            outbox: Outbox::new(configuration.machine.name.clone()),
             peers: Peers::new(configuration.machine.peers.clone()),
             decisions: decisions_of(configuration),
             transcriber: fastest_hex(),

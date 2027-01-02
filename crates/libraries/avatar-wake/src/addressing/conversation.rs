@@ -5,7 +5,8 @@ use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
 use super::context::{
-    follows_talk_to_others, long_unrecognized, remember_turn, turns_before,
+    follows_talk_to_others, last_words_of, long_unrecognized, own_voice, remember_turn,
+    turns_before,
 };
 use super::decide::{chosen, decided};
 use super::utterance::{ConversationEntry, Phase, Utterance, by_called_name, unheld};
@@ -34,11 +35,7 @@ pub(super) fn conversation_match(
 ) -> Heard {
     if !entry.from_the_microphone() {
         let holder_of = || addressing.boundaries.addressee();
-        return Heard::turned_or_kept(greeted_in_conversation(
-            addressing,
-            &entry.text,
-            &holder_of,
-        ));
+        return Heard::turned_or_kept(greeted_in_conversation(addressing, &entry.text, &holder_of));
     }
     let named = live_sessions_named(addressing, &entry.text);
     let heard = judged(addressing, entry, &named);
@@ -49,7 +46,10 @@ pub(super) fn conversation_match(
 fn judged(addressing: &VoiceAddressing, entry: &ConversationEntry, named: &[Session]) -> Heard {
     let holder = addressing.boundaries.addressee();
     let candidates = by_called_name(&unheld(named, holder.as_ref()));
-    if candidates.is_empty() && !entry.signals.is_doubtful() && continues_the_holder(addressing, entry) {
+    if candidates.is_empty()
+        && !entry.signals.is_doubtful()
+        && continues_the_holder(addressing, entry, holder.as_ref())
+    {
         return Heard::Kept;
     }
     if !candidates.is_empty() && addressing.boundaries.open_seat() == Some(Seat::Discord) {
@@ -72,13 +72,19 @@ fn words_of(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn continues_the_holder(addressing: &VoiceAddressing, entry: &ConversationEntry) -> bool {
+fn continues_the_holder(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+    holder: Option<&Addressee>,
+) -> bool {
     let words = words_of(&entry.text);
     if words.len() <= SHORT_REPLY_WORDS {
         return long_unrecognized(addressing, entry).is_none()
             && !follows_talk_to_others(addressing, entry);
     }
-    let said = words_of(&addressing.holder_words);
+    let said = holder
+        .and_then(|held| last_words_of(addressing, held, entry))
+        .map_or_else(Vec::new, |words| words_of(&words));
     words
         .iter()
         .any(|word| word.chars().count() >= SHARED_WORD_LETTERS && said.contains(word))
@@ -102,7 +108,6 @@ fn conversation_utterance(
         phase: Phase::Conversation,
         text: entry.text.clone(),
         sequence: entry.sequence,
-        holder,
         context: turns_before(addressing, entry),
         observations: entry
             .signals
@@ -110,12 +115,18 @@ fn conversation_utterance(
             .iter()
             .cloned()
             .chain(long_unrecognized(addressing, entry))
+            .chain(own_voice(addressing, entry, holder.as_ref()))
             .collect(),
+        holder,
         wake_floor: addressing.boundaries.confidence_floors().conversation,
     }
 }
 
-fn undecided(addressing: &VoiceAddressing, entry: &ConversationEntry, utterance: &Utterance) -> Heard {
+fn undecided(
+    addressing: &VoiceAddressing,
+    entry: &ConversationEntry,
+    utterance: &Utterance,
+) -> Heard {
     if entry.signals.pushed_to_talk {
         return Heard::Nobody;
     }
@@ -134,8 +145,12 @@ fn routed(
     candidates: &[(String, Session)],
 ) -> Heard {
     match verdict.route {
-        Route::Nobody if is_sure(addressing, verdict) || entry.signals.pushed_to_talk => Heard::Nobody,
-        Route::Candidate => Heard::turned_or_kept(chosen(addressing, verdict, candidates, &entry.text)),
+        Route::Nobody if is_sure(addressing, verdict) || entry.signals.pushed_to_talk => {
+            Heard::Nobody
+        }
+        Route::Candidate => {
+            Heard::turned_or_kept(chosen(addressing, verdict, candidates, &entry.text))
+        }
         Route::Nobody | Route::Keep => Heard::Kept,
     }
 }

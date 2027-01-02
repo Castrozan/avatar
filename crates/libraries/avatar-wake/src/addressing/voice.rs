@@ -16,7 +16,6 @@ pub struct VoiceAddressing<'a> {
     pub(super) vocabulary: Option<Vocabulary>,
     pub(super) recent_turns: VecDeque<HeardTurn>,
     pub(super) room: RoomSpeech,
-    pub(super) holder_words: String,
     pub(super) last_recognized: Option<RecognizedLine>,
 }
 
@@ -25,7 +24,6 @@ pub struct AddressingState {
     pub vocabulary: Option<Vocabulary>,
     pub recent_turns: VecDeque<HeardTurn>,
     pub room: RoomSpeech,
-    pub holder_words: String,
     pub last_recognized: Option<RecognizedLine>,
 }
 
@@ -42,7 +40,6 @@ impl<'a> VoiceAddressing<'a> {
             vocabulary,
             recent_turns: VecDeque::new(),
             room: RoomSpeech::default(),
-            holder_words: String::new(),
             last_recognized: None,
         }
     }
@@ -59,7 +56,6 @@ impl<'a> VoiceAddressing<'a> {
             vocabulary: state.vocabulary,
             recent_turns: state.recent_turns,
             room: state.room,
-            holder_words: state.holder_words,
             last_recognized: state.last_recognized,
         }
     }
@@ -70,7 +66,6 @@ impl<'a> VoiceAddressing<'a> {
             vocabulary: self.vocabulary,
             recent_turns: self.recent_turns,
             room: self.room,
-            holder_words: self.holder_words,
             last_recognized: self.last_recognized,
         }
     }

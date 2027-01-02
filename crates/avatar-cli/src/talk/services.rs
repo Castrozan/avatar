@@ -5,7 +5,7 @@ use avatar_conversation::talk::ports::{
     RoomClaim, RoomClaims, Units,
 };
 use avatar_floor::addressee::Addressee;
-use avatar_floor::channel::AddressedTo;
+use avatar_floor::channel::{AddressedTo, Spoken};
 
 use super::boundaries::TalkBoundaries;
 use crate::tools::hosts::claim_floor::claim_the_room;
@@ -99,6 +99,10 @@ impl<Booted, Listening> Channel for TalkBoundaries<Booted, Listening> {
 
     fn leave(&mut self, member: &str) -> Result<usize, TalkFailure> {
         self.channel.leave(member)
+    }
+
+    fn note_spoken(&mut self, spoken: &Spoken) -> Result<(), TalkFailure> {
+        self.channel.note_spoken(spoken)
     }
 
     fn addressed_to(&mut self, sequence: u64) -> Result<Option<AddressedTo>, TalkFailure> {

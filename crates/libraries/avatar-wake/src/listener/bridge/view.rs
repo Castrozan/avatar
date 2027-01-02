@@ -1,11 +1,14 @@
 use avatar_floor::addressee::Addressee;
+use avatar_floor::channel::Spoken;
 use avatar_floor::quiet::Seat;
 use avatar_routing::addressing::decision::ConfidenceFloors;
 use avatar_routing::names::session::Session;
 use serde_json::Value;
 
 use super::View;
-use crate::addressing::{AddressingBoundaries, DecisionUnavailable, Dictation, SessionSource};
+use crate::addressing::{
+    AddressingBoundaries, DecisionUnavailable, Dictation, Reply, SessionSource,
+};
 use crate::arbitration::room_holding::HoldingBoundaries;
 use crate::listener::records::report_addressing;
 
@@ -38,6 +41,20 @@ impl View<'_> {
     }
 }
 
+fn named(spoken: Vec<Spoken>, sessions: &[Session]) -> Vec<Reply> {
+    spoken
+        .into_iter()
+        .filter_map(|said| {
+            let session = sessions.iter().find(|session| session.pane == said.pane)?;
+            Some(Reply {
+                at: said.at,
+                servant: session.servant.clone(),
+                text: said.text,
+            })
+        })
+        .collect()
+}
+
 impl AddressingBoundaries for View<'_> {
     fn addressee(&self) -> Option<Addressee> {
         let held = self.boundaries.seat.addressee().ok().flatten();
@@ -58,6 +75,18 @@ impl AddressingBoundaries for View<'_> {
 
     fn dictations(&self, since: f64, until: f64) -> Vec<Dictation> {
         self.boundaries.effects.dictations(since, until)
+    }
+
+    fn replies(&self, since: f64, until: f64) -> Vec<Reply> {
+        match self.boundaries.seat.spoken(since, until) {
+            Ok(spoken) if spoken.is_empty() => Vec::new(),
+            Ok(spoken) => named(spoken, &self.known()),
+            Err(failure) => {
+                let line = format!("Could not read what was said aloud: {}", failure.message());
+                self.boundaries.effects.report(&line);
+                Vec::new()
+            }
+        }
     }
 
     fn confidence_floors(&self) -> ConfidenceFloors {

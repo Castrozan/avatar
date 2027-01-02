@@ -11,7 +11,7 @@ mod voice;
 mod wake;
 
 pub use boundaries::{AddressingBoundaries, SessionSource};
-pub use context::{Dictation, HeardTurn, RecognizedLine};
+pub use context::{Dictation, HeardTurn, RecognizedLine, Reply};
 pub use conversation::Heard;
 pub use decisions::{DecisionEndpoint, DecisionUnavailable, MODEL, answers, answers_in};
 pub use room::{HeardLine, RoomSpeech};

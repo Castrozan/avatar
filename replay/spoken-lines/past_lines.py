@@ -85,8 +85,8 @@ def fragment(record: dict) -> dict:
     }
 
 
-def conversations() -> list[list[dict]]:
-    found, current, by_sequence = [], [], {}
+def conversations() -> tuple[list[list[dict]], list[dict]]:
+    found, current, by_sequence, replies = [], [], {}, []
     names_of_panes, holder = {}, None
     for event in log_events():
         if isinstance(event, str):
@@ -100,6 +100,12 @@ def conversations() -> list[list[dict]]:
         elif event.get("servant") and event.get("pane"):
             holder = event["servant"]
             names_of_panes[event["pane"]] = holder
+        elif event.get("phase") == "speech":
+            if event.get("text") and event.get("pane") in names_of_panes:
+                servant = names_of_panes[event["pane"]]
+                replies.append(
+                    {"at": event["invoked"], "servant": servant, "text": event["text"]}
+                )
         elif "segment_closed" in event:
             line = fragment(event)
             if current and line["sequence"] <= current[-1]["sequence"]:
@@ -113,7 +119,7 @@ def conversations() -> list[list[dict]]:
             if line := by_sequence.get(event.get("sequence")):
                 line["answer"] = recorded_answer(event)
                 line.update(signals(event))
-    return found
+    return found, replies
 
 
 def give_start_times(lines: list[dict]) -> None:
@@ -195,7 +201,7 @@ def with_what_came_before(turns: list[dict], index: int) -> list[dict]:
 
 
 def inputs():
-    found = conversations()
+    found, replies = conversations()
     give_start_times([line for lines in found for line in lines])
     turns_of = [
         [turn for turn in joined_turns(lines) if turn["holder"]] for lines in found
@@ -217,6 +223,9 @@ def inputs():
                     dictation
                     for dictation in dictated
                     if opened < dictation["ended"] < turn["ended"]
+                ],
+                "replies": [
+                    reply for reply in replies if opened < reply["at"] < turn["ended"]
                 ],
                 "lines": lines,
             }
