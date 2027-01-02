@@ -1,10 +1,10 @@
 use avatar_floor::channel::{AddressedTo, Joined};
 use avatar_floor::quiet::{Entry, ListenerPurpose};
 use avatar_routing::hearing::wake_phrase::WakeMatch;
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::MEETING_SOURCE;
-use crate::listener::boundaries::{Boundaries, SpokenLine};
+use super::{MEETING_SOURCE, SPEECH_ENDED};
+use crate::listener::boundaries::{Boundaries, SpokenKind, SpokenLine};
 use crate::listener::failure::Boundary;
 use crate::listener::machine::WakeListener;
 
@@ -20,6 +20,7 @@ pub(in crate::listener) struct Untold {
     woken_pane: Option<String>,
     meant_pane: Option<String>,
     in_a_meeting: bool,
+    spoken_until: Option<f64>,
 }
 
 impl Untold {
@@ -45,6 +46,7 @@ impl Untold {
             meant_pane: woken_pane.clone().or_else(holder_pane),
             woken_pane,
             in_a_meeting: turn.source.as_deref() == Some(MEETING_SOURCE),
+            spoken_until: turn.details.get(SPEECH_ENDED).and_then(Value::as_f64),
         }
     }
 
@@ -66,8 +68,10 @@ impl Untold {
             host: host.map(str::to_owned),
             servant,
             text: self.line.clone(),
-            purpose: json!("conversation"),
             sequence: i64::try_from(self.sequence).ok(),
+            kind: SpokenKind::Told {
+                spoken_until: self.spoken_until,
+            },
         }
     }
 

@@ -1,7 +1,7 @@
 use avatar_routing::hearing::wake_phrase::WakeMatch;
 use avatar_routing::names::session::Session;
 
-use super::super::boundaries::{SpokenLine, WakeEffects};
+use super::super::boundaries::{SpokenKind, SpokenLine, WakeEffects};
 use super::super::failure::Boundary;
 use super::super::records::{Delivery, report_delivery};
 use super::setting::{Setting, spoken_prompt};
@@ -84,8 +84,10 @@ pub(in crate::listener) fn hand_over(effects: &dyn WakeEffects, dispatch: &Dispa
         host: session.host.clone(),
         servant: session.servant.clone(),
         text: dispatch.prompt(effects),
-        purpose: dispatch.setting.purpose_name(),
         sequence: dispatch.sequence,
+        kind: SpokenKind::Woken {
+            purpose: dispatch.setting.purpose_name(),
+        },
     });
 }
 

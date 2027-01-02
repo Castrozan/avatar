@@ -1,1 +1,1 @@
-{"does":"So the wait from speaking to the agent can be measured, every Told line in the wake log names the seconds since that speech ended.","paths":["crates/libraries/avatar-wake/src/listener/following/telling.rs"]}
+{"does":"So the wait from speaking to the agent can be measured, every Told line in the wake log names the seconds since that speech ended.","paths":["crates/libraries/avatar-wake/src/listener/following/telling.rs","crates/avatar-cli/src/wake/machine/outbox.rs","crates/avatar-cli/src/doctor/heard.rs"]}

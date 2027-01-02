@@ -16,8 +16,14 @@ pub struct SpokenLine {
     pub host: Option<String>,
     pub servant: String,
     pub text: String,
-    pub purpose: Value,
     pub sequence: Option<i64>,
+    pub kind: SpokenKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum SpokenKind {
+    Woken { purpose: Value },
+    Told { spoken_until: Option<f64> },
 }
 
 pub trait WakeEffects {

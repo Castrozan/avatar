@@ -4,7 +4,8 @@ use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Instant;
 
-use avatar_wake::listener::{Boundary, SpokenLine};
+use avatar_adapters::clock::wall_seconds;
+use avatar_wake::listener::{Boundary, SpokenKind, SpokenLine};
 use serde_json::{Value, json};
 
 use super::effects::{alerted, notified, prompted};
@@ -69,7 +70,7 @@ fn hand_together(together: &[Waiting], room: Option<&str>) {
     match handed(line, &texts.join("\n")) {
         Ok(delivered) => {
             for one in together {
-                report_to_log(&delivery(one, delivered, room));
+                report_to_log(&handed_over(one, delivered, room));
             }
         }
         Err(failure) => {
@@ -94,11 +95,26 @@ fn handed(line: &SpokenLine, text: &str) -> Boundary<&'static str> {
     Ok("notify")
 }
 
-fn delivery(one: &Waiting, delivered: &str, room: Option<&str>) -> String {
+fn handed_over(one: &Waiting, delivered: &str, room: Option<&str>) -> String {
+    match &one.line.kind {
+        SpokenKind::Woken { purpose } => delivery(one, purpose, delivered, room),
+        SpokenKind::Told { spoken_until } => told(&one.line, *spoken_until, delivered),
+    }
+}
+
+fn told(line: &SpokenLine, spoken_until: Option<f64>, delivered: &str) -> String {
+    let since = spoken_until.map_or_else(String::new, |ended| {
+        format!(", {:.1} s after the speech ended", wall_seconds() - ended)
+    });
+    let number = line.sequence.unwrap_or_default();
+    format!("Told {} line {number} by {delivered}{since}", line.pane)
+}
+
+fn delivery(one: &Waiting, purpose: &Value, delivered: &str, room: Option<&str>) -> String {
     let line = &one.line;
     let milliseconds = u64::try_from(one.ready_at.elapsed().as_millis()).unwrap_or(u64::MAX);
     let details = json!({
-        "purpose": line.purpose,
+        "purpose": purpose,
         "sequence": line.sequence,
         "servant": line.servant,
         "pane": line.pane,
