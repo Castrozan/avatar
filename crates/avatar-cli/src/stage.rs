@@ -2,16 +2,33 @@ use std::io;
 use std::process::{Command, Stdio};
 
 use crate::support::configuration::Configuration;
+use crate::tools::hosts::claim_floor::show_caller;
 use crate::wake::LocalCapture;
 
 const ON_A_MAC: bool = cfg!(target_os = "macos");
 
-pub(crate) fn start_renderer(configuration: &Configuration) -> io::Result<()> {
+fn start_renderer(configuration: &Configuration) -> io::Result<()> {
     if ON_A_MAC {
         crate::mac::start_renderer(configuration)
     } else {
         crate::talk::start_renderer(configuration)
     }
+}
+
+pub(crate) fn conversation_is_open() -> io::Result<bool> {
+    let status = Command::new(std::env::current_exe()?)
+        .arg("status")
+        .output()?;
+    let status: serde_json::Value = serde_json::from_slice(&status.stdout)?;
+    Ok(status["open"] == true)
+}
+
+pub(crate) fn bring_on(configuration: &Configuration) -> io::Result<()> {
+    start_renderer(configuration)?;
+    if !conversation_is_open()? {
+        show_caller(configuration);
+    }
+    Ok(())
 }
 
 pub(crate) fn show_page(page: &str, configuration: &Configuration) -> io::Result<()> {

@@ -78,7 +78,7 @@ mod mac {
     use nix::sys::signal::{Signal, kill};
     use nix::unistd::Pid;
 
-    use crate::stage::start_renderer;
+    use crate::stage::bring_on;
     use crate::support::configuration::Configuration;
     use crate::support::runtime::session_directory;
 
@@ -109,7 +109,7 @@ mod mac {
     }
 
     pub(super) fn on(height: f64, configuration: &Configuration) -> io::Result<()> {
-        start_renderer(configuration)?;
+        bring_on(configuration)?;
         off()?;
         Command::new(std::env::current_exe()?)
             .args(["desktop", "stand", "--height", &height.to_string()])

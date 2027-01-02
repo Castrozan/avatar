@@ -14,7 +14,7 @@ use avatar_play::{Answer, Player, Request, ask, serve};
 use clap::{Args, Subcommand};
 use tokio::runtime::Builder;
 
-use crate::stage::{leave_stage, show_page, start_renderer};
+use crate::stage::{bring_on, conversation_is_open, leave_stage, show_page};
 use crate::support::configuration::Configuration;
 use crate::support::runtime::session_directory;
 use crate::wake::{exit_status, on_host};
@@ -182,7 +182,8 @@ fn open(game: Option<&str>, port: u16, configuration: &Configuration) -> io::Res
     }
     start_table(port, configuration)?;
     if let Some(game) = game {
-        start_renderer(configuration)?;
+        crate::desktop::step_off()?;
+        bring_on(configuration)?;
         show_page(&format!("games/{game}/?port={port}"), configuration)?;
     }
     let text = format!(
@@ -191,14 +192,6 @@ fn open(game: Option<&str>, port: u16, configuration: &Configuration) -> io::Res
          or wait for it with avatar play next. {MATERIAL}"
     );
     answered(&Answer { done: true, text })
-}
-
-fn conversation_is_open() -> io::Result<bool> {
-    let status = Command::new(std::env::current_exe()?)
-        .arg("status")
-        .output()?;
-    let status: serde_json::Value = serde_json::from_slice(&status.stdout)?;
-    Ok(status["open"] == true)
 }
 
 fn speak(text: &str, emotion: &str) -> io::Result<Child> {

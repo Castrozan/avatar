@@ -61,8 +61,13 @@ fn adopt_without_renderer(
         return selection.send(Target::Client(client), error(&text, now_ms));
     }
     hub.avatar.apply_character(Some(name));
-    selection.send(
-        Target::Client(client),
-        message("characterChanged", named_fields(&["name", "id"], command)),
-    )
+    selection
+        .send(
+            Target::DisplayCopies,
+            message("setCharacter", named_fields(&["name"], command)),
+        )
+        .send(
+            Target::Client(client),
+            message("characterChanged", named_fields(&["name", "id"], command)),
+        )
 }
