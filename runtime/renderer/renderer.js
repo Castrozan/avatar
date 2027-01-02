@@ -186,7 +186,7 @@ loadAvatar()
     status.textContent = error.message;
     window.avatarStatus.error = error.message;
   });
-startFrameClock(60, () => {
+startFrameClock(onDesktop ? 30 : 60, () => {
   render(performance.now());
   cameraFrames?.sendFrame();
 });
