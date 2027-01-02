@@ -32,7 +32,12 @@ pub trait WakeEffects {
     fn open_seat(&self) -> Option<Seat>;
     fn discord_call_ended(&self) -> bool;
     fn transcribe(&self, segment: &[u8]) -> Boundary<String>;
-    fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
+    fn decide(
+        &self,
+        phase: Phase,
+        input: &Value,
+        questions: &Value,
+    ) -> Result<Value, DecisionUnavailable>;
     fn dictations(&self, since: f64, until: f64) -> Vec<Dictation>;
     fn confidence_floors(&self) -> ConfidenceFloors;
     fn claim_wake(&self, session: &Session, heard_within: f64) -> bool;

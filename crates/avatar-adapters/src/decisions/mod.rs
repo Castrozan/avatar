@@ -16,6 +16,7 @@ use crate::secret_file::read_trimmed;
 pub const URL: &str = "https://api.openai.com/v1/decisions";
 pub const CLOUD_TIMEOUT: Duration = Duration::from_secs(3);
 pub const LOCAL_TIMEOUT: Duration = Duration::from_secs(15);
+pub const CONVERSATION_PATIENCE: Duration = Duration::from_secs(5);
 const IDLE_CONNECTION: Duration = Duration::from_secs(300);
 const KEEPALIVE_PROBE: Duration = Duration::from_secs(15);
 const WARM_FOR_SECONDS: f64 = 20.0;
@@ -64,6 +65,14 @@ impl DecisionsApi {
             key_file: None,
             timeout: LOCAL_TIMEOUT,
             used_at_millis: Arc::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn within(&self, patience: Duration) -> Self {
+        Self {
+            timeout: self.timeout.min(patience),
+            ..self.clone()
         }
     }
 

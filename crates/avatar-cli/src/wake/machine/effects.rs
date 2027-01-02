@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use avatar_adapters::clock::{monotonic_seconds, wall_seconds};
 use avatar_adapters::commands::{Programs, TalkProcess};
+use avatar_adapters::decisions::CONVERSATION_PATIENCE;
 use avatar_adapters::dictations::finished_between;
 use avatar_conversation::talk::surfaces::discord::listener_left_the_call;
 use avatar_floor::quiet::Seat;
@@ -100,8 +101,17 @@ impl WakeEffects for Machine {
         transcribed(&self.runtime, &self.transcriber, segment).map_err(BoundaryFailure::Unavailable)
     }
 
-    fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable> {
-        answers(&self.decisions, input, questions)
+    fn decide(
+        &self,
+        phase: Phase,
+        input: &Value,
+        questions: &Value,
+    ) -> Result<Value, DecisionUnavailable> {
+        let decisions = match phase {
+            Phase::Wake => self.decisions.clone(),
+            Phase::Conversation => self.decisions.within(CONVERSATION_PATIENCE),
+        };
+        answers(&decisions, input, questions)
     }
 
     fn dictations(&self, since: f64, until: f64) -> Vec<Dictation> {

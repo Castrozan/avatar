@@ -20,7 +20,10 @@ pub(super) fn decided(
     let names: Vec<String> = candidates.iter().map(|(name, _)| name.clone()).collect();
     let (input, questions) = request_for(utterance, &names);
     let report = DecisionReport::begin(addressing.boundaries, utterance, &names);
-    match addressing.boundaries.decide(&input, &questions) {
+    match addressing
+        .boundaries
+        .decide(utterance.phase, &input, &questions)
+    {
         Ok(answers) => Some(report.answered(&answers)),
         Err(unavailable) => {
             report.unavailable(&unavailable);

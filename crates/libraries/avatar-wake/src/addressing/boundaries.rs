@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::context::{Dictation, Reply};
 use super::decisions::DecisionUnavailable;
+use super::utterance::Phase;
 
 pub trait SessionSource {
     fn known_sessions(&self) -> Vec<Session>;
@@ -16,7 +17,12 @@ pub trait AddressingBoundaries {
     fn addressee(&self) -> Option<Addressee>;
     fn open_seat(&self) -> Option<Seat>;
     fn now(&self) -> f64;
-    fn decide(&self, input: &Value, questions: &Value) -> Result<Value, DecisionUnavailable>;
+    fn decide(
+        &self,
+        phase: Phase,
+        input: &Value,
+        questions: &Value,
+    ) -> Result<Value, DecisionUnavailable>;
     fn dictations(&self, since: f64, until: f64) -> Vec<Dictation>;
     fn replies(&self, since: f64, until: f64) -> Vec<Reply>;
     fn confidence_floors(&self) -> ConfidenceFloors;
