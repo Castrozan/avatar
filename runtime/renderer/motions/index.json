@@ -22,7 +22,7 @@
   "seconds": 2.5,
   "loop": true,
   "body": "full",
-  "kind": "idle",
+  "kind": "action",
   "description": "Standing with arms crossed, listening",
   "ground": true
  },
