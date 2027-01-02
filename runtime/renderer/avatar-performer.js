@@ -16,6 +16,9 @@ import { emotionMouthTarget, followLevel } from "./renderer-controls.js";
 const MOUTH_SHAPES = ["aa", "ih", "ou", "ee", "oh"];
 const SHAPE_CHANGE_SECONDS = 0.06;
 const BLINK_MILLISECONDS = 160;
+const BLINK_INTERVAL = { shortest: 2200, spread: 3800, speakingShare: 0.65 };
+const DOUBLE_BLINK = { chance: 0.15, gap: 90 };
+const EYE_CLOSING_EXPRESSIONS = ["happy", "excited", "wink", "sleepy"];
 
 export class AvatarPerformer {
   constructor({
@@ -31,8 +34,9 @@ export class AvatarPerformer {
     registerFaceExpressions(vrm, morphNames, createExpression);
     vrm.lookAt.target = gazeTarget;
     this.gaze = new Gaze(gazeTarget, gazeOrigin);
-    this.body = new BodyPerformance((bone) =>
-      vrm.humanoid.getNormalizedBoneNode(bone),
+    this.body = new BodyPerformance(
+      (bone) => vrm.humanoid.getNormalizedBoneNode(bone),
+      { facesBackward: vrm.meta.metaVersion === "0" },
     );
     this.expression = "neutral";
     this.expressionIntensity = 0;
@@ -41,6 +45,7 @@ export class AvatarPerformer {
     this.speech = { startedAt: 0, vowels: [] };
     this.shapeWeights = { aa: 1, ih: 0, ou: 0, ee: 0, oh: 0 };
     this.nextBlinkTime = 3000;
+    this.blinkingTwice = false;
   }
 
   setExpression(expression, intensity = 1) {
@@ -74,10 +79,12 @@ export class AvatarPerformer {
       gesture: () => this.body.playGesture(name, performance.now()),
       pose: () => this.body.setPose(name),
       look: () => this.gaze.look(name),
+      motion: () => this.body.motions.play(name),
       capabilities: () => ({
         expressions: expressionNames(),
         gestures: Object.keys(GESTURES),
         poses: Object.keys(POSES),
+        motions: this.body.motions.names(),
         gaze: Object.keys(GAZE_TARGETS),
         idle: idleModes(),
         characters: this.characters,
@@ -109,28 +116,46 @@ export class AvatarPerformer {
     );
   }
 
-  updateBlink(timestamp, random = Math.random) {
+  eyesAlreadyClosed() {
+    return (
+      EYE_CLOSING_EXPRESSIONS.includes(this.expression) &&
+      this.expressionIntensity > 0.4
+    );
+  }
+
+  nextBlinkDelay(speaking, random) {
+    this.blinkingTwice =
+      !this.blinkingTwice && random() < DOUBLE_BLINK.chance;
+    if (this.blinkingTwice) return DOUBLE_BLINK.gap;
+    const { shortest, spread, speakingShare } = BLINK_INTERVAL;
+    return (shortest + random() * spread) * (speaking ? speakingShare : 1);
+  }
+
+  updateBlink(timestamp, speaking, random = Math.random) {
     const closing = timestamp - this.nextBlinkTime;
     const closed =
-      closing >= 0 && closing < BLINK_MILLISECONDS
+      closing >= 0 && closing < BLINK_MILLISECONDS && !this.eyesAlreadyClosed()
         ? Math.sin((closing / BLINK_MILLISECONDS) * Math.PI)
         : 0;
     this.vrm.expressionManager.setValue("blink", closed);
     if (closing >= BLINK_MILLISECONDS)
-      this.nextBlinkTime = timestamp + 2200 + random() * 3800;
+      this.nextBlinkTime = timestamp + this.nextBlinkDelay(speaking, random);
   }
 
   update(timestamp, delta, state) {
     this.updateMouth(timestamp, delta, state);
-    this.updateBlink(timestamp);
-    this.gaze.update(timestamp, delta);
+    this.updateBlink(timestamp, state.speaking);
+    this.gaze.update(timestamp, delta, state.speaking);
+    const lift =
+      state.idleMode === "floating" ? Math.sin(timestamp / 1500) * 0.03 : 0;
+    this.vrm.scene.position.y = lift;
     this.body.update(timestamp, delta, {
       idleMode: state.idleMode,
       mouth: state.mouth,
       headTurn: this.gaze.headTurn(),
+      speaking: state.speaking,
+      lift,
     });
-    this.vrm.scene.position.y =
-      state.idleMode === "floating" ? Math.sin(timestamp / 1500) * 0.03 : 0;
     this.vrm.update(delta);
   }
 }

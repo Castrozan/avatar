@@ -1,0 +1,285 @@
+[
+ {
+  "name": "idle",
+  "seconds": 2.5,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Calm standing idle",
+  "ground": true
+ },
+ {
+  "name": "idle-other-side",
+  "seconds": 2.5,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Calm standing idle, other foot forward",
+  "ground": true
+ },
+ {
+  "name": "idle-arms-crossed",
+  "seconds": 2.5,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Standing with arms crossed, listening",
+  "ground": true
+ },
+ {
+  "name": "idle-relaxed",
+  "seconds": 4.167,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Slow weight-shifting idle",
+  "ground": true
+ },
+ {
+  "name": "idle-relaxed-other-side",
+  "seconds": 4.167,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Slow weight shift to the other side",
+  "ground": true
+ },
+ {
+  "name": "idle-attentive",
+  "seconds": 3.333,
+  "loop": true,
+  "body": "full",
+  "kind": "idle",
+  "description": "Attentive idle",
+  "ground": true
+ },
+ {
+  "name": "talking",
+  "seconds": 2.933,
+  "loop": true,
+  "body": "upper",
+  "kind": "talking",
+  "description": "Talking with hand movements"
+ },
+ {
+  "name": "talking-mirrored",
+  "seconds": 2.933,
+  "loop": true,
+  "body": "upper",
+  "kind": "talking",
+  "description": "Talking, leading with the other hand"
+ },
+ {
+  "name": "talking-sitting",
+  "seconds": 2.933,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Sitting on a chair and talking",
+  "ground": true
+ },
+ {
+  "name": "talking-phone",
+  "seconds": 2.933,
+  "loop": true,
+  "body": "upper",
+  "kind": "action",
+  "description": "Talking on a phone"
+ },
+ {
+  "name": "nod-yes",
+  "seconds": 1.667,
+  "loop": false,
+  "body": "upper",
+  "kind": "action",
+  "description": "Nodding yes"
+ },
+ {
+  "name": "shake-no",
+  "seconds": 2.5,
+  "loop": false,
+  "body": "upper",
+  "kind": "action",
+  "description": "Shaking the head no"
+ },
+ {
+  "name": "waving",
+  "seconds": 2.133,
+  "loop": false,
+  "body": "upper",
+  "kind": "action",
+  "description": "Waving hello"
+ },
+ {
+  "name": "clapping",
+  "seconds": 1.667,
+  "loop": true,
+  "body": "upper",
+  "kind": "action",
+  "description": "Clapping"
+ },
+ {
+  "name": "cheering",
+  "seconds": 1.667,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Cheering",
+  "ground": true
+ },
+ {
+  "name": "thumbs-up",
+  "seconds": 1.583,
+  "loop": false,
+  "body": "upper",
+  "kind": "action",
+  "description": "Thumbs up",
+  "hands": {
+   "right": "thumb"
+  }
+ },
+ {
+  "name": "dance",
+  "seconds": 1.0,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Disco dance",
+  "ground": true
+ },
+ {
+  "name": "dance-groove",
+  "seconds": 3.333,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Bouncy groove dance",
+  "ground": true
+ },
+ {
+  "name": "sitting",
+  "seconds": 1.667,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Sitting on a chair",
+  "ground": true
+ },
+ {
+  "name": "sitting-working",
+  "seconds": 1.667,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Sitting and typing or working",
+  "ground": true
+ },
+ {
+  "name": "working",
+  "seconds": 1.5,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Standing and working with both hands",
+  "ground": true
+ },
+ {
+  "name": "kneeling-work",
+  "seconds": 5.2,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Kneeling to fix something",
+  "ground": true
+ },
+ {
+  "name": "pointing",
+  "seconds": 2.1,
+  "loop": true,
+  "body": "upper",
+  "kind": "action",
+  "description": "Arm stretched forward, pointing",
+  "hands": {
+   "left": "point"
+  }
+ },
+ {
+  "name": "interact",
+  "seconds": 2.0,
+  "loop": false,
+  "body": "full",
+  "kind": "action",
+  "description": "Reaching out to press something",
+  "ground": true
+ },
+ {
+  "name": "drinking",
+  "seconds": 1.333,
+  "loop": false,
+  "body": "upper",
+  "kind": "action",
+  "description": "Taking a drink"
+ },
+ {
+  "name": "lying",
+  "seconds": 2.667,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Lying down asleep",
+  "ground": "seat"
+ },
+ {
+  "name": "getting-up",
+  "seconds": 1.533,
+  "loop": false,
+  "body": "full",
+  "kind": "action",
+  "description": "Getting up from the ground",
+  "ground": true
+ },
+ {
+  "name": "walking",
+  "seconds": 1.333,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Walking in place",
+  "ground": true
+ },
+ {
+  "name": "walking-formal",
+  "seconds": 1.333,
+  "loop": true,
+  "body": "full",
+  "kind": "action",
+  "description": "Upright formal walk",
+  "ground": true
+ },
+ {
+  "name": "jumping",
+  "seconds": 2.6,
+  "loop": false,
+  "body": "full",
+  "kind": "action",
+  "description": "Jumping"
+ },
+ {
+  "name": "surprised",
+  "seconds": 1.213,
+  "loop": false,
+  "body": "full",
+  "kind": "action",
+  "description": "Startled recoil",
+  "ground": true
+ },
+ {
+  "name": "defeat",
+  "seconds": 2.4,
+  "loop": false,
+  "body": "full",
+  "kind": "action",
+  "description": "Collapsing in defeat",
+  "ground": true
+ }
+]

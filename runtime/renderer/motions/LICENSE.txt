@@ -1,0 +1,21 @@
+The clips in this directory are retargeted from these sources, all dedicated to the public domain under
+CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+
+Universal Animation Library and Universal Animation Library 2, Standard editions, by Quaternius
+https://quaternius.itch.io/universal-animation-library
+https://quaternius.itch.io/universal-animation-library-2
+License.txt in each download: "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+
+KayKit Character Animations 1.1 by Kay Lousberg (www.kaylousberg.com)
+https://kaylousberg.itch.io/kaykit-character-animations
+License.txt in the download: "License: (Creative Commons Zero, CC0)"
+
+RobotExpressive by Tomas Laulhe (Quaternius), modified by Don McCurdy
+https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive
+README.md beside the model: "CC0 1.0."
+Clips: idle-attentive, nod-yes, thumbs-up, dance-groove
+
+Animated Man by Quaternius
+https://poly.pizza/m/HMnuH5geEG
+Licence on the model page: "CC0 1.0"
+Clips: idle-relaxed, idle-relaxed-other-side, clapping

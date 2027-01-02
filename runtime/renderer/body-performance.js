@@ -1,4 +1,7 @@
+import { ARM_BONE, MotionPlayer } from "./motion-player.js";
+
 const POSE_BLEND_RATE = 5;
+const GESTURE_TAKEOVER = 3;
 const ARMS_DOWN = {
   leftUpperArm: [0, 0, 1.2],
   rightUpperArm: [0, 0, -1.2],
@@ -128,9 +131,12 @@ function idleMotion(timestamp, depth) {
 }
 
 export class BodyPerformance {
-  constructor(boneByName) {
+  constructor(boneByName, { facesBackward }) {
     this.boneByName = boneByName;
+    this.facesBackward = facesBackward;
+    this.motions = new MotionPlayer({ boneByName, mirrored: facesBackward });
     this.pose = POSES.relaxed;
+    this.poseShare = 0;
     this.gesture = null;
     this.blended = Object.fromEntries(
       Object.entries(POSES.relaxed).map(([bone, angle]) => [bone, [...angle]]),
@@ -150,6 +156,8 @@ export class BodyPerformance {
 
   blendTowardPose(delta) {
     const share = 1 - Math.exp(-POSE_BLEND_RATE * delta);
+    const posed = this.pose === POSES.relaxed ? 0 : 1;
+    this.poseShare += (posed - this.poseShare) * share;
     for (const bone of new Set([
       ...Object.keys(this.blended),
       ...Object.keys(this.pose),
@@ -163,24 +171,69 @@ export class BodyPerformance {
   }
 
   gestureMotion(timestamp) {
-    if (!this.gesture) return {};
+    if (!this.gesture) return { additions: {}, strength: 0 };
     const phase = (timestamp - this.gesture.startedAt) / 1000 / this.gesture.seconds;
     if (phase >= 1) {
       this.gesture = null;
-      return {};
+      return { additions: {}, strength: 0 };
     }
-    return this.gesture.motion(phase);
+    return {
+      additions: this.gesture.motion(phase),
+      strength: Math.min(1, easeInOut(phase) * GESTURE_TAKEOVER),
+    };
   }
 
-  update(timestamp, delta, { idleMode, mouth, headTurn }) {
-    this.blendTowardPose(delta);
+  overrideArms(coverage, gesture) {
     const angles = {};
     addAngles(angles, this.blended);
-    addAngles(angles, idleMotion(timestamp, IDLE_DEPTH[idleMode] ?? 0));
-    addAngles(angles, { head: [-mouth * 0.04 + headTurn.pitch, headTurn.yaw, 0] });
-    addAngles(angles, this.gestureMotion(timestamp));
-    for (const [bone, angle] of Object.entries(angles))
-      this.boneByName(bone)?.rotation.set(...angle);
+    addAngles(angles, gesture.additions);
+    for (const [bone, angle] of Object.entries(angles)) {
+      if (!ARM_BONE.test(bone)) continue;
+      const share = Math.max(
+        1 - (coverage.get(bone) ?? 0),
+        Object.hasOwn(this.pose, bone) ? this.poseShare : 0,
+        Object.hasOwn(gesture.additions, bone) ? gesture.strength : 0,
+      );
+      this.turnBone(bone, angle, (node, turn) =>
+        node.quaternion.slerp(turn, share),
+      );
+    }
+  }
+
+  addOffsets(layers) {
+    const angles = {};
+    for (const layer of layers) addAngles(angles, layer);
+    for (const [bone, angle] of Object.entries(angles)) {
+      if (ARM_BONE.test(bone)) continue;
+      this.turnBone(bone, angle, (node, turn) =>
+        node.quaternion.multiply(turn),
+      );
+    }
+  }
+
+  turnBone(bone, [x, y, z], apply) {
+    const node = this.boneByName(bone);
+    if (!node) return;
+    const flip = this.facesBackward ? 1 : -1;
+    const euler = node.rotation.clone().set(x * flip, y, z * flip);
+    apply(node, node.quaternion.clone().setFromEuler(euler));
+  }
+
+  update(timestamp, delta, { idleMode, mouth, headTurn, speaking, lift }) {
+    this.blendTowardPose(delta);
+    const coverage = this.motions.update(timestamp, delta, {
+      automatic: idleMode !== "still",
+      speaking,
+    });
+    const gesture = this.gestureMotion(timestamp);
+    this.overrideArms(coverage, gesture);
+    this.addOffsets([
+      this.blended,
+      idleMotion(timestamp, IDLE_DEPTH[idleMode] ?? 0),
+      { head: [-mouth * 0.04 + headTurn.pitch, headTurn.yaw, 0] },
+      gesture.additions,
+    ]);
+    this.motions.settle(lift);
   }
 }
 
